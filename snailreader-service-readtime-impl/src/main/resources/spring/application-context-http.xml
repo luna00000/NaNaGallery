@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+    <!-- 普通请求 -->
+    <bean id="httpClientService" class="com.netease.snailreader.common.component.http.HttpClientService">
+        <property name="httpClient">
+            <bean class="com.netease.snailreader.common.component.http.httpclient.HttpClientFactoryBean">
+                <property name="maxThreadsPerHost" value="1000"/>
+                <property name="connTimeoutSecs" value="5"/>
+                <property name="soTimeoutSecs" value="10"/>
+            </bean>
+        </property>
+    </bean>
+
+    <!-- 读请求（重试） -->
+    <bean id="httpClientReadService" class="com.netease.snailreader.common.component.http.HttpClientService">
+        <property name="httpClient">
+            <bean class="com.netease.snailreader.common.component.http.httpclient.HttpClientFactoryBean">
+                <property name="maxThreadsPerHost" value="1500"/>
+                <property name="connTimeoutSecs" value="1"/>
+                <property name="soTimeoutSecs" value="3"/>
+                <property name="retryCount" value="1"/>
+                <property name="requestSentRetryEnabled" value="true"/>
+                <property name="connectionTimeoutRetryEnabled" value="true"/>
+                <property name="socketTimeoutRetryEnabled" value="true"/>
+            </bean>
+        </property>
+    </bean>
+
+    <!-- 写请求 -->
+    <!-- 只有在发生connectionTimeout时候重试请求 -->
+    <bean id="httpClientWriteService" class="com.netease.snailreader.common.component.http.HttpClientService">
+        <property name="httpClient">
+            <bean class="com.netease.snailreader.common.component.http.httpclient.HttpClientFactoryBean">
+                <property name="maxThreadsPerHost" value="1500"/>
+                <property name="connTimeoutSecs" value="2"/>
+                <property name="soTimeoutSecs" value="5"/>
+                <property name="retryCount" value="1"/>
+                <property name="connectionTimeoutRetryEnabled" value="true"/>
+            </bean>
+        </property>
+    </bean>
+</beans>

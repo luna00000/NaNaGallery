@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:dubbo="http://code.alibabatech.com/schema/dubbo"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+        http://code.alibabatech.com/schema/dubbo http://dubbok.hz.netease.com/dubbo.xsd ">
+
+    <dubbo:application name="${dubbo.application.name}" organization="comic" logger="slf4j" environment="${dubbo.application.environment}"/>
+    <dubbo:registry address="${dubbo.registry.address}" check="false" register="${dubbo.registry.register}" client="curator" file="${user.home}/.dubbo/${dubbo.application.name}/registry.cache"/>
+    <dubbo:protocol name="dubbo" port="-1" host="#{T(com.netease.comic.commons.dubbo.DubboUtils).getHost('${mode}' != 'online')}"/>
+    <dubbo:provider delay="-1" group="${dubbo.provider.group}" retries="0" version="1.0.0" timeout="5000"/>
+
+    <bean class="com.netease.comic.commons.dubbo.DubboServiceExporter"/>
+
+    <dubbo:consumer group="${dubbo.consumer.group}" version="1.0.0" retries="0"/>
+
+    <!-- <dubbo:reference id="smsService" interface="com.netease.comic.service.yuedu.api.SmsService" version="1.0.0" /> -->
+
+</beans>

@@ -1,0 +1,3 @@
+用于存放mapper中共享的部分如公共sql,因为这部分需要在mapper前加载
+添加的mapper需在mybatis-config.xml中显式声明
+具体使用参考SqlQueryMapper.xml

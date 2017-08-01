@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+        http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd">
+
+    <context:component-scan base-package="com.netease.snailreader.service.login.impl"/>
+
+    <bean id="sharedExecutorService" class="java.util.concurrent.Executors" factory-method="newFixedThreadPool">
+        <constructor-arg index="0" value="30"/>
+    </bean>
+
+    <bean id="nkvService" class="com.netease.snailreader.common.component.nkv.NkvService">
+        <constructor-arg name="masterServerUrl" value="${nkv.server.master}"/>
+        <constructor-arg name="slaveServerUrl" value="${nkv.server.slave}"/>
+        <constructor-arg name="group_name" value="${nkv.group}"/>
+        <constructor-arg name="namespace" value="${nkv.ns}"/>
+        <constructor-arg name="timeout" value="1000"/>
+        <constructor-arg name="compressKey" value="true"/>
+    </bean>
+
+    <bean id="publicNosService" class="com.netease.snailreader.common.component.nos.NosService">
+        <constructor-arg name="accessKey" value="${nos.accessKey}"/>
+        <constructor-arg name="secretKey" value="${nos.secretKey}"/>
+        <constructor-arg name="bucketName" value="${nos.publicBucket}"/>
+    </bean>
+</beans>

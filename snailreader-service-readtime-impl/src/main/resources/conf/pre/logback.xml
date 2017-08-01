@@ -1,0 +1,11 @@
+<configuration>
+    <property resource="constants.properties"/>
+
+    <root level="INFO">
+        <appender class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%date %5level \(%file:%line\)[%method] - %msg%n</pattern>
+            </encoder>
+        </appender>
+    </root>
+</configuration>

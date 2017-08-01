@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:tx="http://www.springframework.org/schema/tx"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+       http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd">
+
+    <bean id="masterDataSource" class="org.apache.commons.dbcp2.BasicDataSource" destroy-method="close">
+        <property name="driverClassName" value="${db.driver}"/>
+        <property name="url" value="${db.url}"/>
+        <property name="connectionProperties" value="LoginTimeout=5"/>
+        <property name="defaultReadOnly" value="false"/>
+        <property name="initialSize" value="10"/>
+        <property name="maxTotal" value="100"/>
+        <property name="maxIdle" value="100"/>
+        <property name="minIdle" value="10"/>
+        <property name="maxWaitMillis" value="60000"/>
+        <property name="validationQuery" value="SELECT 1"/>
+        <property name="testOnCreate" value="false"/>
+        <property name="testOnBorrow" value="false"/>
+        <property name="testOnReturn" value="false"/>
+        <property name="testWhileIdle" value="true"/>
+        <property name="timeBetweenEvictionRunsMillis" value="60000"/>
+        <property name="numTestsPerEvictionRun" value="5"/>
+        <property name="minEvictableIdleTimeMillis" value="1800000"/>
+        <property name="removeAbandonedOnMaintenance" value="true"/>
+        <property name="removeAbandonedOnBorrow" value="true"/>
+        <property name="removeAbandonedTimeout" value="180"/>
+    </bean>
+
+    <bean id="dataSource" class="com.netease.snailreader.common.ext.spring.jdbc.datasource.DynamicDataSource">
+        <property name="targetDataSources">
+            <map>
+                <entry key="masterDataSource" value-ref="masterDataSource"/>
+            </map>
+        </property>
+        <property name="defaultTargetDataSource" ref="masterDataSource"/>
+    </bean>
+
+    <bean id="txManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+    <tx:annotation-driven transaction-manager="txManager" mode="proxy" proxy-target-class="false"/>
+
+    <bean id="sqlSessionFactory" class="com.netease.snailreader.common.ext.mybatis.CustomSqlSessionFactoryBean">
+        <property name="dataSource" ref="dataSource"/>
+        <property name="configLocation" value="classpath:mybatis/mybatis-config.xml"/>
+        <property name="mapperLocations" value="classpath*:mybatis/mapper/**/*.xml"/>
+        <property name="handledTypesPackages" value="com.netease.snailreader.service.login.impl.constant"/>
+        <property name="handledTypesBaseClasses">
+            <list>
+                <value>com.netease.snailreader.common.component.enumeration.IntEnum</value>
+                <value>com.netease.snailreader.common.component.enumeration.StringEnum</value>
+            </list>
+        </property>
+    </bean>
+
+    <bean class="org.mybatis.spring.mapper.MapperScannerConfigurer">
+        <property name="basePackage" value="com.netease.snailreader.service.login.impl.dao.mapper"/>
+        <!--
+        <property name="annotationClass" value="com.netease.snailreader.common.ext.mybatis.annotation.DDBMaster"/>
+        -->
+        <!-- optional unless there are multiple session factories defined -->
+        <property name="sqlSessionFactoryBeanName" value="sqlSessionFactory"/>
+    </bean>
+</beans>
