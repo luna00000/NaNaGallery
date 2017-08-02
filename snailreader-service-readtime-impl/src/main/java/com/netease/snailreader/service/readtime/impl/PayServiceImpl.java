@@ -123,8 +123,8 @@ public class PayServiceImpl implements PayService {
     }
 
     @Override
-    public List<String> iapCallback(String receipt, long userId, String clientPlatform, String deviceId,
-                                    String ip) throws Exception {
+    public List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
+                                         String ip) throws Exception {
         List<IAP> iapList = itunesService.verifyReceipt(receipt, false);
         if (iapList == null) {
             logger.warn("verify receipt fail, receipt:{}, userId:{}", receipt, userId);
@@ -137,7 +137,7 @@ public class PayServiceImpl implements PayService {
     }
 
     @Override
-    public void iapFinish(long userId, Set<String> transactionIds) {
+    public void appleIapFinish(long userId, Set<String> transactionIds) {
         List<Payment> payments = paymentService.getPayments(PayPlatform.APPLE, transactionIds);
         if (CollectionUtils.isEmpty(payments)) {
             String msg = String

@@ -46,8 +46,8 @@ public interface PayService {
      * @param ip             提交验证的客户端ip
      * @return 本次验证通过且生成时长订单的transactionIds
      */
-    List<String> iapCallback(String receipt, long userId, String clientPlatform, String deviceId,
-                             String ip) throws Exception;
+    List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
+                                  String ip) throws Exception;
 
     /**
      * 苹果iap交易结束（已经结束掉的交易，客户端后续不会再上报凭证）
@@ -55,5 +55,5 @@ public interface PayService {
      * @param userId         提交交易结束的用户id
      * @param transactionIds 需要结束的交易的transactionId
      */
-    void iapFinish(long userId, Set<String> transactionIds);
+    void appleIapFinish(long userId, Set<String> transactionIds);
 }
