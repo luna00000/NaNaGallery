@@ -3,7 +3,7 @@
 
 <mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeTradeMapper">
 
-    <insert id="addTrade" useGeneratedKeys="true" keyProperty="tradeId">
+    <insert id="addReadTimeTrade" useGeneratedKeys="true" keyProperty="tradeId">
         <![CDATA[
             insert into ReadTimeTrade
             (TradeId, TradeNo, UserId, Days, Money, TradeStatus, PayMethod, Platform, DeviceId, Ip, CreateTime, UpdateTime, Status)
