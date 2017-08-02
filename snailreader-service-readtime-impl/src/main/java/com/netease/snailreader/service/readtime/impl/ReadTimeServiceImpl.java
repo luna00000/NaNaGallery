@@ -1,8 +1,8 @@
-package com.netease.snailreader.service.login.impl;
+package com.netease.snailreader.service.readtime.impl;
 
 import org.springframework.stereotype.Service;
 
-import com.netease.snailreader.service.login.api.ReadTimeService;
+import com.netease.snailreader.service.readtime.api.ReadTimeService;
 
 /**
  * @author baizhichao

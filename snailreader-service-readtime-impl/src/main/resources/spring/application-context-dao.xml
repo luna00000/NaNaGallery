@@ -45,7 +45,7 @@
         <property name="dataSource" ref="dataSource"/>
         <property name="configLocation" value="classpath:mybatis/mybatis-config.xml"/>
         <property name="mapperLocations" value="classpath*:mybatis/mapper/**/*.xml"/>
-        <property name="handledTypesPackages" value="com.netease.snailreader.service.login.impl.constant"/>
+        <property name="handledTypesPackages" value="com.netease.snailreader.service.readtime.impl.constant"/>
         <property name="handledTypesBaseClasses">
             <list>
                 <value>com.netease.snailreader.common.component.enumeration.IntEnum</value>
@@ -55,7 +55,7 @@
     </bean>
 
     <bean class="org.mybatis.spring.mapper.MapperScannerConfigurer">
-        <property name="basePackage" value="com.netease.snailreader.service.login.impl.dao.mapper"/>
+        <property name="basePackage" value="com.netease.snailreader.service.readtime.impl.dao.mapper"/>
         <!--
         <property name="annotationClass" value="com.netease.snailreader.common.ext.mybatis.annotation.DDBMaster"/>
         -->

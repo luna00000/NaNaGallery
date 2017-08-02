@@ -1,0 +1,121 @@
+package com.netease.snailreader.service.readtime.impl;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
+import com.netease.snailreader.service.readtime.api.PayService;
+import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
+import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.entity.Payment;
+import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
+import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
+import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayNotify;
+import com.netease.snailreader.service.readtime.impl.helper.pay.huawei.HuaweipayNotify;
+import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayNotify;
+
+/**
+ * @author baizhichao
+ */
+@Service
+public class PayServiceImpl implements PayService {
+
+    private static final Logger logger = LoggerFactory.getLogger("PAY");
+
+    @Autowired
+    private ReadTimeTradeService readTimeTradeService;
+
+    @Autowired
+    private ReadTimeFacade readTimeFacade;
+
+    @Autowired
+    private List<PayHelper> payHelpers;
+
+    @Override
+    public Object getAppPayParams(long userId, int days, int money, String payMethod, String clientPlatform,
+                                  String deviceId, String ip, String notifyUrl) throws Exception {
+        ReadTimeTrade trade = newReadTimeTrade(userId, days, money, payMethod, clientPlatform, deviceId, ip);
+
+        for (PayHelper payHelper : payHelpers) {
+            if (payHelper.support(payMethod)) {
+                return payHelper.getAppPayParams(trade, notifyUrl);
+            }
+        }
+        throw new IllegalArgumentException(payMethod + " pay method not support");
+    }
+
+    private ReadTimeTrade newReadTimeTrade(long userId, int days, int money, String payMethod, String clientPlatform,
+                                           String deviceId, String ip) {
+        ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, days, money, payMethod, clientPlatform, deviceId, ip);
+        readTimeTradeService.addReadTimeTrade(trade);
+        return trade;
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public String payCallback(Object callback, String payPlatform) {
+        AbstractPayNotify notify = null;
+        String msg = null;
+        if (PayPlatform.ALIPAY.is(payPlatform)) {
+            notify = new WeixinpayNotify((String) callback);
+            msg = "<xml><return_code><![CDATA[SUCCESS]]></return_code><return_msg><![CDATA[OK]]></return_msg></xml>";
+        } else if (PayPlatform.WEIXINPAY.is(payPlatform)) {
+            notify = new AlipayNotify((Map<String, String>) callback);
+            msg = "success";
+        } else if (PayPlatform.HUAWEI.is(payPlatform)) {
+            notify = new HuaweipayNotify((Map<String, String>) callback);
+            msg = "{\"result\":0}";
+        } else {
+            throw new IllegalArgumentException("payPlatform of " + payPlatform + " not support");
+        }
+        return payCallback(notify, msg);
+    }
+
+    private String payCallback(AbstractPayNotify notify, String msg) {
+        String className = notify.getClass().getSimpleName();
+        if (!notify.validateSign()) {
+            logger.error("{} validate sign error, tradeNo:{}", className, notify.getTradeNo());
+            return null;
+        }
+
+        if (!notify.isSuccess()) {
+            logger.warn("{} callback non success, tradeNo:{}", className, notify.getTradeNo());
+            return msg;
+        }
+
+        ReadTimeTrade trade = readTimeTradeService.getTradeByTradeNo(notify.getTradeNo());
+        if (trade == null) {
+            logger.error("can not find tradeNo:{}", notify.getTradeNo());
+            return null;
+        } else if (trade.getMoney() != notify.getMoneyInCents()) {
+            logger.error("trade money mismatch, tradeNo:{}", notify.getTradeNo());
+            return null;
+        } else if (trade.getTradeStatus() != TradeStatus.UNPAID) {
+            return msg;
+        }
+
+        long time = System.currentTimeMillis();
+        Payment payment = Payment.newInstance(trade, notify, time);
+        readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime(), time);
+
+        return msg;
+    }
+
+    @Override
+    public List<String> iapCallback(String receipt, long userId, String clientPlatform, String deviceId, String ip) {
+        return null;
+    }
+
+    @Override
+    public void iapFinish(Set<String> transactionIds) {
+
+    }
+}

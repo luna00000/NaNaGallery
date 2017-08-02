@@ -12,5 +12,4 @@
 
     <rabbit:template id="rabbitTemplate" connection-factory="rabbitConnectionFactory" message-converter="jackson2JsonMessageConverter"/>
 
-    <rabbit:queue name="${rabbitmq.queue.ndir.index}" durable="true"/>
 </beans>

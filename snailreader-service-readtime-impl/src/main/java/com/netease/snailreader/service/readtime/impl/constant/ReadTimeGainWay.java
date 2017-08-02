@@ -1,0 +1,63 @@
+package com.netease.snailreader.service.readtime.impl.constant;
+
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.netease.snailreader.common.component.enumeration.IntEnum;
+
+/**
+ * @author baizhichao
+ */
+public enum ReadTimeGainWay implements IntEnum {
+    //对用户的奖励或补偿
+    AWARD(-2, ReadTimeType.DEAD_LINE),
+
+    //调试或内部人员测试设置的时长
+    DEBUG(-1, ReadTimeType.DEAD_LINE),
+
+    //每日免费时长
+    DAILY_GIFT(0, ReadTimeType.COUNT_DOWN),
+
+    //购买
+    BUY(1, ReadTimeType.DEAD_LINE),
+
+    //WEB每日免费时长
+    DAILY_GIFT_WEB(10, ReadTimeType.DEAD_LINE),
+
+    //首次发表书评
+    FIRST_PUBLISH_BOOK_REVIEW(20, ReadTimeType.COUNT_DOWN),
+
+    //点赞消费
+    LIKE_CONSUME(30, ReadTimeType.COUNT_DOWN),
+
+    //点赞收入
+    LIKE_INCOME(31, ReadTimeType.COUNT_DOWN),
+
+    //活动截止日期型
+    ACTIVITY_DEADLINE(50, ReadTimeType.DEAD_LINE),
+
+    //活动计时型
+    ACTIVITY_COUNTDOWN(51, ReadTimeType.COUNT_DOWN);
+
+    private ReadTimeGainWay(int intValue, ReadTimeType type) {
+        this.intValue = intValue;
+        this.type = type;
+    }
+
+    private int intValue;
+
+    private ReadTimeType type;
+
+    @Override
+    @JsonValue
+    public int getIntValue() {
+        return intValue;
+    }
+
+    public ReadTimeType getType() {
+        return type;
+    }
+
+    @Override
+    public boolean isNull() {
+        return false;
+    }
+}

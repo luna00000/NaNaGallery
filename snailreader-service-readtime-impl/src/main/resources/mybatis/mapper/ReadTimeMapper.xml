@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeMapper">
+
+    <insert id="addReadTime">
+        <![CDATA[
+            insert into ReadTime
+            (Id, UserId, Platform, DeviceId, GainTimes, GainWay, RelatedId, CreateTime, StartTime, EndTime, Type)
+            values
+            (seq, #{userId}, #{platform}, #{deviceId}, #{gainTimes}, #{gainWay}, #{relatedId}, #{createTime}, #{startTime}, #{endTime}, #{type})
+        ]]>
+    </insert>
+
+    <select id="sumReadTimesBySqlQuery" resultType="Integer">
+        <![CDATA[
+            select sum(GainTimes) from ReadTime
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+    </select>
+
+    <select id="getByPageQuery" resultType="ReadTime">
+        <![CDATA[
+            select * from ReadTime
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <include refid="SqlQueryMapper.orderCondition"/>
+        <![CDATA[
+            limit #{offset}, #{limit}
+        ]]>
+    </select>
+
+    <select id="countBySqlQuery" resultType="int">
+        <![CDATA[
+            select count(1) from ReadTime
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+    </select>
+
+    <select id="getBySqlQuery" resultType="ReadTime">
+        <![CDATA[
+            select * from ReadTime
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <include refid="SqlQueryMapper.orderCondition"/>
+        <![CDATA[
+            limit 1
+        ]]>
+    </select>
+
+    <select id="getReadTimeMap" parameterType="map" resultType="ReadTime">
+        <![CDATA[
+            select * from ReadTime
+            where UserId = #{userId} and GainWay = #{gainWay} and RelatedId in
+        ]]>
+        <foreach collection="relatedIds" item="relatedId" open="(" separator="," close=")">
+            <![CDATA[
+                #{relatedId}
+            ]]>
+        </foreach>
+    </select>
+</mapper>

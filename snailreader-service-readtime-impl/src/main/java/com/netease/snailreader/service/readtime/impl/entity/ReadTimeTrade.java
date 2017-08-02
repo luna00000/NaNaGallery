@@ -1,0 +1,199 @@
+package com.netease.snailreader.service.readtime.impl.entity;
+
+import java.io.Serializable;
+import java.security.SecureRandom;
+import java.util.Random;
+
+import org.apache.commons.lang3.RandomStringUtils;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+
+/**
+ * @author baizhichao
+ */
+public class ReadTimeTrade implements Serializable {
+    private static final long serialVersionUID = -9031713835923136975L;
+
+    @JsonIgnore
+    private long tradeId;
+
+    private String tradeNo;
+
+    @JsonIgnore
+    private long userId;
+
+    private int days;
+
+    private int money;
+
+    @JsonIgnore
+    private TradeStatus tradeStatus;
+
+    @JsonIgnore
+    private String payMethod;
+
+    @JsonIgnore
+    private String platform;
+
+    @JsonIgnore
+    private String deviceId;
+
+    @JsonIgnore
+    private String ip;
+
+    @JsonIgnore
+    private long payTime;
+
+    private long createTime;
+
+    @JsonIgnore
+    private long updateTime;
+
+    @JsonIgnore
+    private int status;
+
+    public long getTradeId() {
+        return tradeId;
+    }
+
+    public void setTradeId(long tradeId) {
+        this.tradeId = tradeId;
+    }
+
+    public String getTradeNo() {
+        return tradeNo;
+    }
+
+    public void setTradeNo(String tradeNo) {
+        this.tradeNo = tradeNo;
+    }
+
+    public long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(long userId) {
+        this.userId = userId;
+    }
+
+    public int getDays() {
+        return days;
+    }
+
+    public void setDays(int days) {
+        this.days = days;
+    }
+
+    public int getMoney() {
+        return money;
+    }
+
+    public void setMoney(int money) {
+        this.money = money;
+    }
+
+    public TradeStatus getTradeStatus() {
+        return tradeStatus;
+    }
+
+    public void setTradeStatus(TradeStatus tradeStatus) {
+        this.tradeStatus = tradeStatus;
+    }
+
+    public String getPayMethod() {
+        return payMethod;
+    }
+
+    public void setPayMethod(String payMethod) {
+        this.payMethod = payMethod;
+    }
+
+    public String getPlatform() {
+        return platform;
+    }
+
+    public void setPlatform(String platform) {
+        this.platform = platform;
+    }
+
+    public String getDeviceId() {
+        return deviceId;
+    }
+
+    public void setDeviceId(String deviceId) {
+        this.deviceId = deviceId;
+    }
+
+    public String getIp() {
+        return ip;
+    }
+
+    public void setIp(String ip) {
+        this.ip = ip;
+    }
+
+    public long getPayTime() {
+        return payTime;
+    }
+
+    public void setPayTime(long payTime) {
+        this.payTime = payTime;
+    }
+
+    public long getCreateTime() {
+        return createTime;
+    }
+
+    public void setCreateTime(long createTime) {
+        this.createTime = createTime;
+    }
+
+    public long getUpdateTime() {
+        return updateTime;
+    }
+
+    public void setUpdateTime(long updateTime) {
+        this.updateTime = updateTime;
+    }
+
+    public int getStatus() {
+        return status;
+    }
+
+    public void setStatus(int status) {
+        this.status = status;
+    }
+
+    public static ReadTimeTrade newInstance(long userId, int days, int money, String payMethod, String clientPlatform,
+                                            String deviceId, String ip) {
+        long time = System.currentTimeMillis();
+        ReadTimeTrade trade = new ReadTimeTrade();
+        trade.setTradeNo(genTradeNo(userId, time));
+        trade.setUserId(userId);
+        trade.setDays(days);
+        trade.setMoney(money);
+        trade.setTradeStatus(TradeStatus.UNPAID);
+        trade.setPayMethod(payMethod);
+        trade.setPlatform(clientPlatform);
+        trade.setDeviceId(deviceId);
+        trade.setIp(ip);
+        trade.setPayTime(0);
+        trade.setCreateTime(time);
+        trade.setUpdateTime(time);
+        trade.setStatus(0);
+        return trade;
+    }
+
+    private static final Random random = new SecureRandom();
+
+    public static String genTradeNo(long userId, long time) {
+        StringBuilder builder = new StringBuilder();
+        builder.append("WN");
+        builder.append(DateUtil.formatTime(time, "yyyyMMddHHmmssSSS"));
+        builder.append(RandomStringUtils.random(3, 0, 0, false, true, null, random));
+        builder.append(String.format("%03d", userId % 1000));
+        return builder.toString();
+    }
+}

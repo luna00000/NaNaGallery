@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeTradeMapper">
+
+    <insert id="addTrade" useGeneratedKeys="true" keyProperty="tradeId">
+        <![CDATA[
+            insert into ReadTimeTrade
+            (TradeId, TradeNo, UserId, Days, Money, TradeStatus, PayMethod, Platform, DeviceId, Ip, CreateTime, UpdateTime, Status)
+            values
+            (seq, #{tradeNo}, #{userId}, #{days}, #{money}, #{tradeStatus}, #{payMethod}, #{platform}, #{deviceId}, #{ip}, #{createTime}, #{updateTime}, #{status})
+        ]]>
+    </insert>
+
+    <select id="getTradeByTradeNo" parameterType="map" resultType="ReadTimeTrade">
+        <![CDATA[
+            select * from ReadTimeTrade
+            where TradeNo = #{tradeNo}
+        ]]>
+    </select>
+
+    <update id="updateReadTimeTradeAsPaid" parameterType="map">
+        <![CDATA[
+            update ReadTimeTrade
+            set TradeStatus = 10, PayTime = #{payTime}, UpdateTime = #{time}
+            where TradeId = #{tradeId} and TradeStatus = 0
+        ]]>
+    </update>
+</mapper>
