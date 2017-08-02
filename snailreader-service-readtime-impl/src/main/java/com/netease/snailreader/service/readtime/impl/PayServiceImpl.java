@@ -1,9 +1,13 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,9 +16,12 @@ import org.springframework.stereotype.Service;
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
 import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
+import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
+import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.entity.IAP;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
@@ -38,6 +45,12 @@ public class PayServiceImpl implements PayService {
 
     @Autowired
     private List<PayHelper> payHelpers;
+
+    @Autowired
+    private ItunesService itunesService;
+
+    @Autowired
+    private PaymentService paymentService;
 
     @Override
     public Object getAppPayParams(long userId, int days, int money, String payMethod, String clientPlatform,
@@ -110,12 +123,38 @@ public class PayServiceImpl implements PayService {
     }
 
     @Override
-    public List<String> iapCallback(String receipt, long userId, String clientPlatform, String deviceId, String ip) {
-        return null;
+    public List<String> iapCallback(String receipt, long userId, String clientPlatform, String deviceId,
+                                    String ip) throws Exception {
+        List<IAP> iapList = itunesService.verifyReceipt(receipt, false);
+        if (iapList == null) {
+            logger.warn("verify receipt fail, receipt:{}, userId:{}", receipt, userId);
+            return null;
+        } else if (iapList.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        return readTimeFacade.addIapTrades(userId, iapList, clientPlatform, deviceId, ip);
     }
 
     @Override
-    public void iapFinish(Set<String> transactionIds) {
+    public void iapFinish(long userId, Set<String> transactionIds) {
+        List<Payment> payments = paymentService.getPayments(PayPlatform.APPLE, transactionIds);
+        if (CollectionUtils.isEmpty(payments)) {
+            String msg = String
+                    .format("payment not exists, transactionIds:%s, userId:%s", StringUtils.join(transactionIds, ','),
+                            userId);
+            throw new IllegalArgumentException(msg);
+        }
 
+        for (Iterator<Payment> it = payments.iterator(); it.hasNext(); ) {
+            Payment payment = it.next();
+            if (payment.isFinish()) {
+                it.remove();
+            }
+        }
+
+        if (!payments.isEmpty()) {
+            paymentService.finishPayments(payments);
+        }
     }
 }

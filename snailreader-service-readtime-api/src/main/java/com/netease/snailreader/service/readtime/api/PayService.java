@@ -36,7 +36,10 @@ public interface PayService {
      */
     String payCallback(Object callback, String payPlatform);
 
-    List<String> iapCallback(String receipt, long userId, String clientPlatform, String deviceId, String ip);
 
-    void iapFinish(Set<String> transactionIds);
+    List<String> iapCallback(String receipt, long userId, String clientPlatform, String deviceId,
+                             String ip) throws Exception;
+
+
+    void iapFinish(long userId, Set<String> transactionIds);
 }

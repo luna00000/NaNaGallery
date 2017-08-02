@@ -176,7 +176,11 @@ public class ReadTimeFacade {
             updateReadTimeTradeAsPaid(trade, payment, iap.getPayTime(), time);
             return true;
         } catch (Exception e) {
-            nkvService.removeMulti(lockKeys);
+            for (int i = 0; i < 3; i++) {
+                if (nkvService.removeMulti(lockKeys)) {
+                    break;
+                }
+            }
             throw e;
         }
     }
