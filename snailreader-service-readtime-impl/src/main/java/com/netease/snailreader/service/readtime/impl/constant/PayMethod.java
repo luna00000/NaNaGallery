@@ -15,7 +15,13 @@ public enum PayMethod implements StringEnum {
 
     WEIXINPAY_SDK(PayPlatform.WEIXINPAY, "sdk"),
 
+    WEIXINPAY_JSAPI(PayPlatform.WEIXINPAY, "jsapi"),
+
+    WEIXINPAY_NATIVE(PayPlatform.WEIXINPAY, "native"),
+
     ALIPAY_SDK(PayPlatform.ALIPAY, "sdk"),
+
+    ALIPAY_WAP(PayPlatform.ALIPAY, "wap"),
 
     HUAWEI_IAP(PayPlatform.HUAWEI, "iap");
 
@@ -49,5 +55,14 @@ public enum PayMethod implements StringEnum {
 
     public boolean is(String stringValue) {
         return StringUtils.equals(getStringValue(), stringValue);
+    }
+
+    public static PayMethod parse(String stringValue) {
+        for (PayMethod payMethod : values()) {
+            if (payMethod.is(stringValue)) {
+                return payMethod;
+            }
+        }
+        return null;
     }
 }

@@ -8,6 +8,7 @@ import org.apache.commons.lang3.RandomStringUtils;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 
 /**
@@ -32,7 +33,7 @@ public class ReadTimeTrade implements Serializable {
     private TradeStatus tradeStatus;
 
     @JsonIgnore
-    private String payMethod;
+    private PayMethod payMethod;
 
     @JsonIgnore
     private String platform;
@@ -102,11 +103,11 @@ public class ReadTimeTrade implements Serializable {
         this.tradeStatus = tradeStatus;
     }
 
-    public String getPayMethod() {
+    public PayMethod getPayMethod() {
         return payMethod;
     }
 
-    public void setPayMethod(String payMethod) {
+    public void setPayMethod(PayMethod payMethod) {
         this.payMethod = payMethod;
     }
 
@@ -166,8 +167,8 @@ public class ReadTimeTrade implements Serializable {
         this.status = status;
     }
 
-    public static ReadTimeTrade newInstance(long userId, int days, int money, String payMethod, String clientPlatform,
-                                            String deviceId, String ip) {
+    public static ReadTimeTrade newInstance(long userId, int days, int money, PayMethod payMethod,
+                                            String clientPlatform, String deviceId, String ip) {
         long time = System.currentTimeMillis();
         ReadTimeTrade trade = new ReadTimeTrade();
         trade.setTradeNo(genTradeNo(userId, time));

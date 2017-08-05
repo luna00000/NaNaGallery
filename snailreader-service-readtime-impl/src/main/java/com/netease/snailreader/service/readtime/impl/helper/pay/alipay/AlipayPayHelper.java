@@ -1,10 +1,13 @@
 package com.netease.snailreader.service.readtime.impl.helper.pay.alipay;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.pay.alipay2.AlipayPay;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
@@ -18,18 +21,30 @@ public class AlipayPayHelper implements PayHelper {
     private AlipayPay alipayPay;
 
     @Override
-    public boolean support(String payMethod) {
-        return PayMethod.ALIPAY_SDK.is(payMethod);
+    public boolean support(PayMethod payMethod) {
+        return payMethod.getPayPlatform() == PayPlatform.ALIPAY;
     }
 
     @Override
-    public Object getAppPayParams(ReadTimeTrade trade, String notifyUrl) throws Exception {
-        AlipayConfig config = AlipayConfig.APP;
+    public Object getPayParams(ReadTimeTrade trade, String notifyUrl, Map<String, String> extraMap) throws Exception {
         String tradeNo = trade.getTradeNo();
         long tradeTime = trade.getCreateTime();
         int moneyInCents = trade.getMoney();
         String goodsName = AlipayConstants.GOODS_NAME;
+        AlipayConfig config = AlipayConfig.APP;
         return alipayPay
-                .getAppPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl, null);
+                .getAppPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl, extraMap);
+    }
+
+    @Override
+    public String getPayUrl(ReadTimeTrade trade, String notifyUrl, String returnUrl,
+                            Map<String, String> extraMap) throws Exception {
+        String tradeNo = trade.getTradeNo();
+        long tradeTime = trade.getCreateTime();
+        int moneyInCents = trade.getMoney();
+        String goodsName = AlipayConstants.GOODS_NAME;
+        AlipayConfig config = AlipayConfig.WAP;
+        return alipayPay.getPayUrl(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, returnUrl, notifyUrl,
+                                   extraMap);
     }
 }

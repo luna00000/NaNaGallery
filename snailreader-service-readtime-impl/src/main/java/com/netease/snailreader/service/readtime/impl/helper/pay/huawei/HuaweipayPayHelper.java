@@ -1,10 +1,13 @@
 package com.netease.snailreader.service.readtime.impl.helper.pay.huawei;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.pay.huawei.HuaweipayPay;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
@@ -18,18 +21,24 @@ public class HuaweipayPayHelper implements PayHelper {
     private HuaweipayPay huaweipayPay;
 
     @Override
-    public boolean support(String payMethod) {
-        return PayMethod.HUAWEI_IAP.is(payMethod);
+    public boolean support(PayMethod payMethod) {
+        return payMethod.getPayPlatform() == PayPlatform.HUAWEI;
     }
 
     @Override
-    public Object getAppPayParams(ReadTimeTrade trade, String notifyUrl) throws Exception {
-        HuaweipayConfig config = HuaweipayConfig.IAP;
+    public Object getPayParams(ReadTimeTrade trade, String notifyUrl, Map<String, String> extraMap) throws Exception {
         String tradeNo = trade.getTradeNo();
         long tradeTime = trade.getCreateTime();
         int moneyInCents = trade.getMoney();
         String goodsName = HuaweipayConstants.GOODS_NAME;
+        HuaweipayConfig config = HuaweipayConfig.IAP;
         return huaweipayPay
                 .getPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl, null);
+    }
+
+    @Override
+    public String getPayUrl(ReadTimeTrade trade, String notifyUrl, String returnUrl,
+                            Map<String, String> extraMap) throws Exception {
+        throw new UnsupportedOperationException();
     }
 }

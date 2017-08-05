@@ -1,10 +1,13 @@
 package com.netease.snailreader.service.readtime.impl.helper.pay.weixin;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
@@ -18,17 +21,35 @@ public class WeixinpayPayHelper implements PayHelper {
     private WeixinpayPay weixinpayPay;
 
     @Override
-    public boolean support(String payMethod) {
-        return PayMethod.WEIXINPAY_SDK.is(payMethod);
+    public boolean support(PayMethod payMethod) {
+        return payMethod.getPayPlatform() == PayPlatform.WEIXINPAY;
     }
 
     @Override
-    public Object getAppPayParams(ReadTimeTrade trade, String notifyUrl) throws Exception {
-        WeixinpayConfig config = WeixinpayConfig.APP;
+    public Object getPayParams(ReadTimeTrade trade, String notifyUrl, Map<String, String> extraMap) throws Exception {
         String tradeNo = trade.getTradeNo();
         int moneyInCents = trade.getMoney();
         String ip = trade.getIp();
         String body = WeixinpayConstants.BODY;
-        return weixinpayPay.getAppPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, null);
+        if (trade.getPayMethod() == PayMethod.WEIXINPAY_SDK) {
+            WeixinpayConfig config = WeixinpayConfig.APP;
+            return weixinpayPay.getAppPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+        } else if (trade.getPayMethod() == PayMethod.WEIXINPAY_JSAPI) {
+            WeixinpayConfig config = WeixinpayConfig.JSAPI;
+            String openId = extraMap.remove("openId");
+            return weixinpayPay.getJsapiParams(config, openId, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+        }
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public String getPayUrl(ReadTimeTrade trade, String notifyUrl, String returnUrl,
+                            Map<String, String> extraMap) throws Exception {
+        WeixinpayConfig config = WeixinpayConfig.NATIVE;
+        String tradeNo = trade.getTradeNo();
+        int moneyInCents = trade.getMoney();
+        String ip = trade.getIp();
+        String body = WeixinpayConstants.BODY;
+        return weixinpayPay.getCodePayUrl(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
     }
 }

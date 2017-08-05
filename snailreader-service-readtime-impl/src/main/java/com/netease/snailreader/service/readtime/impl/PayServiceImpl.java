@@ -15,10 +15,14 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
 import com.netease.snailreader.service.readtime.api.PayService;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
+import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
+import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.IAP;
@@ -53,19 +57,59 @@ public class PayServiceImpl implements PayService {
     private PaymentService paymentService;
 
     @Override
-    public Object getAppPayParams(long userId, int days, int money, String payMethod, String clientPlatform,
-                                  String deviceId, String ip, String notifyUrl) throws Exception {
-        ReadTimeTrade trade = newReadTimeTrade(userId, days, money, payMethod, clientPlatform, deviceId, ip);
-
-        for (PayHelper payHelper : payHelpers) {
-            if (payHelper.support(payMethod)) {
-                return payHelper.getAppPayParams(trade, notifyUrl);
-            }
+    public PayInfo getPayParams(long userId, int days, int money, String payMethod, String clientPlatform,
+                                String deviceId, String ip, String notifyUrl,
+                                Map<String, String> extraMap) throws ReadTimeServiceException {
+        PayMethod payMethodEnum = parsePayMethod(payMethod);
+        PayHelper payHelper = getPayHelper(payMethodEnum);
+        try {
+            ReadTimeTrade trade = newReadTimeTrade(userId, days, money, payMethodEnum, clientPlatform, deviceId, ip);
+            Object payParams = payHelper.getPayParams(trade, notifyUrl, extraMap);
+            return new PayInfo(trade.getTradeNo(), payParams);
+        } catch (Exception e) {
+            logger.error("get pay params error", e);
+            throw new ReadTimeServiceException(e);
         }
-        throw new IllegalArgumentException(payMethod + " pay method not support");
     }
 
-    private ReadTimeTrade newReadTimeTrade(long userId, int days, int money, String payMethod, String clientPlatform,
+    @Override
+    public PayInfo getPayUrl(long userId, int days, int money, String payMethod, String clientPlatform, String deviceId,
+                             String ip, String notifyUrl, String returnUrl,
+                             Map<String, String> extraMap) throws ReadTimeServiceException {
+        PayMethod payMethodEnum = parsePayMethod(payMethod);
+        PayHelper payHelper = getPayHelper(payMethodEnum);
+        try {
+            ReadTimeTrade trade = newReadTimeTrade(userId, days, money, payMethodEnum, clientPlatform, deviceId, ip);
+            String payUrl = payHelper.getPayUrl(trade, notifyUrl, returnUrl, extraMap);
+            return new PayInfo(trade.getTradeNo(), payUrl);
+        } catch (Exception e) {
+            logger.error("get pay url error", e);
+            throw new ReadTimeServiceException(e);
+        }
+    }
+
+    private PayMethod parsePayMethod(String payMethod) {
+        PayMethod payMethodEnum = PayMethod.parse(payMethod);
+        if (payMethodEnum == null) {
+            throw new ReadTimeServiceException(payMethod + " pay method not support");
+        }
+        return payMethodEnum;
+    }
+
+    private PayHelper getPayHelper(PayMethod payMethod) {
+        PayHelper helper = null;
+        for (PayHelper payHelper : payHelpers) {
+            if (payHelper.support(payMethod)) {
+                helper = payHelper;
+            }
+        }
+        if (helper == null) {
+            throw new ReadTimeServiceException(payMethod + " pay method not support");
+        }
+        return helper;
+    }
+
+    private ReadTimeTrade newReadTimeTrade(long userId, int days, int money, PayMethod payMethod, String clientPlatform,
                                            String deviceId, String ip) {
         ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, days, money, payMethod, clientPlatform, deviceId, ip);
         readTimeTradeService.addReadTimeTrade(trade);
@@ -74,58 +118,65 @@ public class PayServiceImpl implements PayService {
 
     @SuppressWarnings("unchecked")
     @Override
-    public String payCallback(Object callback, String payPlatform) {
+    public PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException {
         AbstractPayNotify notify = null;
-        String msg = null;
-        if (PayPlatform.ALIPAY.is(payPlatform)) {
+        String returnMsg = null;
+        if (PayPlatform.WEIXINPAY.is(payPlatform)) {
             notify = new WeixinpayNotify((String) callback);
-            msg = "<xml><return_code><![CDATA[SUCCESS]]></return_code><return_msg><![CDATA[OK]]></return_msg></xml>";
-        } else if (PayPlatform.WEIXINPAY.is(payPlatform)) {
+            returnMsg = "<xml><return_code><![CDATA[SUCCESS]]></return_code><return_msg><![CDATA[OK]]></return_msg></xml>";
+        } else if (PayPlatform.ALIPAY.is(payPlatform)) {
             notify = new AlipayNotify((Map<String, String>) callback);
-            msg = "success";
+            returnMsg = "success";
         } else if (PayPlatform.HUAWEI.is(payPlatform)) {
             notify = new HuaweipayNotify((Map<String, String>) callback);
-            msg = "{\"result\":0}";
+            returnMsg = "{\"result\":0}";
         } else {
             throw new IllegalArgumentException("payPlatform of " + payPlatform + " not support");
         }
-        return payCallback(notify, msg);
+        return payCallback(notify, returnMsg);
     }
 
-    private String payCallback(AbstractPayNotify notify, String msg) {
+    private PayCallbackResult payCallback(AbstractPayNotify notify, String msg) {
+        PayCallbackResult result = new PayCallbackResult(notify.getTradeNo());
+
         String className = notify.getClass().getSimpleName();
         if (!notify.validateSign()) {
             logger.error("{} validate sign error, tradeNo:{}", className, notify.getTradeNo());
-            return null;
+            return result;
         }
 
         if (!notify.isSuccess()) {
             logger.warn("{} callback non success, tradeNo:{}", className, notify.getTradeNo());
-            return msg;
+            return result.setReturnMsg(msg);
         }
 
         ReadTimeTrade trade = readTimeTradeService.getTradeByTradeNo(notify.getTradeNo());
         if (trade == null) {
             logger.error("can not find tradeNo:{}", notify.getTradeNo());
-            return null;
+            return result;
         } else if (trade.getMoney() != notify.getMoneyInCents()) {
             logger.error("trade money mismatch, tradeNo:{}", notify.getTradeNo());
-            return null;
+            return result;
         } else if (trade.getTradeStatus() != TradeStatus.UNPAID) {
-            return msg;
+            return result.setReturnMsg(msg);
         }
 
         long time = System.currentTimeMillis();
         Payment payment = Payment.newInstance(trade, notify, time);
         readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime(), time);
 
-        return msg;
+        return result.setSuccess(true).setReturnMsg(msg);
     }
 
     @Override
     public List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
-                                         String ip) throws Exception {
-        List<IAP> iapList = itunesService.verifyReceipt(receipt, false);
+                                         String ip) throws ReadTimeServiceException {
+        List<IAP> iapList = null;
+        try {
+            iapList = itunesService.verifyReceipt(receipt, false);
+        } catch (Exception e) {
+            throw new ReadTimeServiceException(e);
+        }
         if (iapList == null) {
             logger.warn("verify receipt fail, receipt:{}, userId:{}", receipt, userId);
             return null;
@@ -137,7 +188,7 @@ public class PayServiceImpl implements PayService {
     }
 
     @Override
-    public void appleIapFinish(long userId, Set<String> transactionIds) {
+    public void appleIapFinish(long userId, Set<String> transactionIds) throws ReadTimeServiceException {
         List<Payment> payments = paymentService.getPayments(PayPlatform.APPLE, transactionIds);
         if (CollectionUtils.isEmpty(payments)) {
             String msg = String
