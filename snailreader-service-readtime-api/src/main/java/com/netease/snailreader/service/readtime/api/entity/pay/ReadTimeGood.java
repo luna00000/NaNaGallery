@@ -1,8 +1,6 @@
-package com.netease.snailreader.service.readtime.impl.entity;
+package com.netease.snailreader.service.readtime.api.entity.pay;
 
 import java.io.Serializable;
-
-import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
  * @author baizhichao
@@ -22,7 +20,6 @@ public class ReadTimeGood implements Serializable {
 
     private int money;
 
-    @JsonIgnore
     private int status;
 
     public long getGoodId() {
@@ -81,7 +78,6 @@ public class ReadTimeGood implements Serializable {
         this.status = status;
     }
 
-    @JsonIgnore
     public boolean isAvailable() {
         return getStatus() == 0;
     }

@@ -13,15 +13,15 @@ import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConstants;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeGoodMapper;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTimeGood;
+import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 
 /**
  * @author baizhichao
  */
 @Service
-public class ReadTimeGoodService {
+public class LocalReadTimeGoodService {
 
-    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(ReadTimeGoodService.class);
+    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(LocalReadTimeGoodService.class);
 
     @Autowired
     private ReadTimeGoodMapper readTimeGoodMapper;

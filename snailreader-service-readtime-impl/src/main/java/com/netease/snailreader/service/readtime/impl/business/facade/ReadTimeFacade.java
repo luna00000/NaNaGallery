@@ -19,7 +19,7 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
-import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
+import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
@@ -32,7 +32,7 @@ import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.IAP;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTimeGood;
+import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 
 /**
@@ -52,7 +52,7 @@ public class ReadTimeFacade {
     private ReadTimeTradeService readTimeTradeService;
 
     @Autowired
-    private ReadTimeGoodService readTimeGoodService;
+    private LocalReadTimeGoodService localReadTimeGoodService;
 
     @Autowired
     private LocalReadTimeService readTimeService;
@@ -164,7 +164,7 @@ public class ReadTimeFacade {
         }
 
         long time = System.currentTimeMillis();
-        ReadTimeGood good = readTimeGoodService.getGood(iap.getProductId());
+        ReadTimeGood good = localReadTimeGoodService.getGood(iap.getProductId());
         if (good == null) {
             logger.warn("can not find good, iap:{}, userId:{}", iap.toJsonString(), userId);
             return false;
