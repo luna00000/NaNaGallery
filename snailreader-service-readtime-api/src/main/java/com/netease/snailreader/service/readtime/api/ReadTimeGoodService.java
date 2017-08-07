@@ -16,7 +16,7 @@ public interface ReadTimeGoodService {
      *
      * @return 时长商品列表
      */
-    List<ReadTimeGood> getReadTimeGoods();
+    List<ReadTimeGood> getGoods();
 
     /**
      * 获取指定商品id的商品信息

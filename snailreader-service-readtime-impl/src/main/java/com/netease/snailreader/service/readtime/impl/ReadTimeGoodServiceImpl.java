@@ -19,7 +19,7 @@ public class ReadTimeGoodServiceImpl implements ReadTimeGoodService {
     private LocalReadTimeGoodService localReadTimeGoodService;
 
     @Override
-    public List<ReadTimeGood> getReadTimeGoods() {
+    public List<ReadTimeGood> getGoods() {
         return localReadTimeGoodService.getGoods();
     }
 
