@@ -3,7 +3,6 @@ package com.netease.snailreader.service.readtime.impl.entity;
 import java.io.Serializable;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 
 /**
@@ -26,7 +25,7 @@ public class ReadTime implements Serializable {
 
     private int gainTimes;
 
-    private ReadTimeGainWay gainWay;
+    private int gainWay;
 
     @JsonIgnore
     private String relatedId;
@@ -80,11 +79,11 @@ public class ReadTime implements Serializable {
         this.gainTimes = gainTimes;
     }
 
-    public ReadTimeGainWay getGainWay() {
+    public int getGainWay() {
         return gainWay;
     }
 
-    public void setGainWay(ReadTimeGainWay gainWay) {
+    public void setGainWay(int gainWay) {
         this.gainWay = gainWay;
     }
 
@@ -132,8 +131,8 @@ public class ReadTime implements Serializable {
      * @param startTime 阅读时长开始时间,调用方需保证传的时间是当天0时时间
      * @param endTime   阅读时长结束时间,调用方需保证传的时间是当天0时时间
      */
-    public static ReadTime newInstance(long userId, String platform, String deviceId, long time,
-                                       ReadTimeGainWay gainWay, String relatedId, int gainTimes, long startTime,
+    public static ReadTime newInstance(long userId, String platform, String deviceId, long time, int gainWay,
+                                       ReadTimeType type, String relatedId, int gainTimes, long startTime,
                                        long endTime) {
         ReadTime readTime = new ReadTime();
         readTime.setUserId(userId);
@@ -145,27 +144,7 @@ public class ReadTime implements Serializable {
         readTime.setCreateTime(time);
         readTime.setStartTime(startTime);
         readTime.setEndTime(endTime);
-        readTime.setType(gainWay.getType());
-        return readTime;
-    }
-
-    /**
-     * @param startTime 阅读时长开始时间,调用方需保证传的时间是当天0时时间
-     * @param endTime   阅读时长结束时间,调用方需保证传的时间是当天0时时间
-     */
-    public static ReadTime newInstance(ReadTimeTrade trade, long time, long startTime, long endTime) {
-        ReadTime readTime = new ReadTime();
-        readTime.setUserId(trade.getUserId());
-        readTime.setPlatform(trade.getPlatform());
-        readTime.setDeviceId(trade.getDeviceId());
-        readTime.setGainTimes(0);
-        ReadTimeGainWay gainWay = ReadTimeGainWay.BUY;
-        readTime.setGainWay(gainWay);
-        readTime.setRelatedId(String.valueOf(trade.getTradeId()));
-        readTime.setCreateTime(time);
-        readTime.setStartTime(startTime);
-        readTime.setEndTime(endTime);
-        readTime.setType(gainWay.getType());
+        readTime.setType(type);
         return readTime;
     }
 }

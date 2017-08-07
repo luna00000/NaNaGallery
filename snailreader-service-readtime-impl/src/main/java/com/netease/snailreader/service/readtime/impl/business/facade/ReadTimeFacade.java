@@ -21,10 +21,13 @@ import com.netease.snailreader.service.readtime.impl.business.service.LocalReadT
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
+import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
+import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.IAP;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
@@ -84,18 +87,22 @@ public class ReadTimeFacade {
         if (count != 1) {
             throw new IllegalStateException("update trade status error, tradeNo:" + trade.getTradeNo());
         }
-
-        ReadTime readTime = buildReadTime(trade, time);
-        readTimeService.addReadTime(readTime);
-
         paymentService.addPayment(payment);
+
+        long userId = trade.getUserId();
+        int days = trade.getDays();
+        int gainWay = ReadTimeGainWay.BUY.getIntValue();
+        String relatedId = String.valueOf(trade.getTradeId());
+        String platform = trade.getPlatform();
+        String deviceId = trade.getDeviceId();
+        addReadTime(userId, days, gainWay, time, relatedId, platform, deviceId);
     }
 
-    private ReadTime buildReadTime(ReadTimeTrade trade, long time) {
-        long userId = trade.getUserId();
-        ReadTime readTime = readTimeService.getLatestDeadLineReadTime(userId, false);
+    public ReadTime addReadTime(long userId, int days, int gainWay, long time, String relatedId, String platform,
+                                String deviceId) {
+        boolean app = ClientPlatform.getAppClient().contains(ClientPlatform.parse(platform));
+        ReadTime readTime = readTimeService.getLatestDeadLineReadTime(userId, app, false);
         long startTime = 0;
-        int days = trade.getDays();
         if (readTime != null && readTime.getEndTime() > time) {
             startTime = readTime.getEndTime();
         } else {
@@ -107,7 +114,11 @@ public class ReadTimeFacade {
             }
         }
         long endTime = startTime + days * DateUtils.MILLIS_PER_DAY;
-        return ReadTime.newInstance(trade, time, startTime, endTime);
+        readTime = ReadTime
+                .newInstance(userId, platform, deviceId, time, gainWay, ReadTimeType.DEAD_LINE, relatedId, 0, startTime,
+                             endTime);
+        readTimeService.addReadTime(readTime);
+        return readTime;
     }
 
     /**

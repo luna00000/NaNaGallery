@@ -48,15 +48,4 @@
         ]]>
     </select>
 
-    <select id="getReadTimeMap" parameterType="map" resultType="ReadTime">
-        <![CDATA[
-            select * from ReadTime
-            where UserId = #{userId} and GainWay = #{gainWay} and RelatedId in
-        ]]>
-        <foreach collection="relatedIds" item="relatedId" open="(" separator="," close=")">
-            <![CDATA[
-                #{relatedId}
-            ]]>
-        </foreach>
-    </select>
 </mapper>

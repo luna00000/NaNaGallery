@@ -1,9 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
-import java.util.Collection;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -14,7 +12,6 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.OrderRule;
 import com.netease.snailreader.common.component.sql.SqlQuery;
-import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
@@ -32,8 +29,6 @@ public class LocalReadTimeService {
 
     private static final String NAMESPACE_COUNTDOWN_READ_TIMES = "countDownReadTimes_v2";
 
-    private static final String NAMESPACE_DEADLINE_READ_TIME = "deadLineReadTime_v2";
-
     private static final String NAMESPACE_LATEST_DEADLINE_READ_TIME = "latestDeadLineReadTime_v2";
 
     @Autowired
@@ -50,23 +45,23 @@ public class LocalReadTimeService {
             removeCountDownReadTimeCache(userId, readTime.getStartTime());
         } else if (readTime.getType() == ReadTimeType.DEAD_LINE) {
             removeLatestDeadLineReadTimeCache(userId);
-            removeDeadLineReadTime(userId, readTime.getStartTime());
         }
     }
 
-    public int sumCountDownReadTimes(long userId, long time) {
+    public int sumCountDownReadTimes(long userId, long time, Boolean app) {
         int dayTime = DateUtil.getIntDate(time);
-        String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime);
+        String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime + "#" + app);
         Object obj = nkvService.get(key);
         if (obj instanceof Integer) {
             return (int) obj;
         }
 
-        Set<ClientPlatform> platforms = CollectionUtil
-                .createSet(ClientPlatform.ANDROID, ClientPlatform.IPHONE, ClientPlatform.CLIENT);
         SqlQuery sqlQuery = new SqlQuery();
-        sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.COUNT_DOWN).andIn("Platform", platforms)
-                .andLessThanEquals("StartTime", time).andGreaterThan("EndTime", time);
+        sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.COUNT_DOWN);
+        if (app != null) {
+            sqlQuery.andIn("Platform", app ? ClientPlatform.getAppClient() : ClientPlatform.getWebClient());
+        }
+        sqlQuery.andLessThanEquals("StartTime", time).andGreaterThan("EndTime", time);
         Integer readTimes = readTimeMapper.sumReadTimesBySqlQuery(sqlQuery);
         if (readTimes == null) {
             readTimes = 0;
@@ -77,16 +72,19 @@ public class LocalReadTimeService {
 
     private void removeCountDownReadTimeCache(long userId, long time) {
         int dayTime = DateUtil.getIntDate(time);
-        String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime);
+        List<String> keys = new ArrayList<String>();
+        for (Boolean app : new Boolean[]{ Boolean.TRUE, Boolean.FALSE, null }) {
+            keys.add(keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime + "#" + app));
+        }
         for (int i = 0; i < 3; i++) {
-            if (nkvService.remove(key)) {
+            if (nkvService.removeMulti(keys)) {
                 return;
             }
         }
     }
 
-    public ReadTime getLatestDeadLineReadTime(long userId, boolean useCache) {
-        String key = keyMaker.make(NAMESPACE_LATEST_DEADLINE_READ_TIME, userId);
+    public ReadTime getLatestDeadLineReadTime(long userId, Boolean app, boolean useCache) {
+        String key = keyMaker.make(NAMESPACE_LATEST_DEADLINE_READ_TIME, userId + "#" + app + "#" + app);
         if (useCache) {
             Object obj = nkvService.get(key);
             if (obj instanceof ReadTime) {
@@ -96,50 +94,24 @@ public class LocalReadTimeService {
             }
         }
 
-        Set<ClientPlatform> platforms = CollectionUtil
-                .createSet(ClientPlatform.ANDROID, ClientPlatform.IPHONE, ClientPlatform.CLIENT);
         SqlQuery sqlQuery = new SqlQuery();
-        sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.DEAD_LINE).andIn("Platform", platforms)
-                .order("EndTime", OrderRule.DESC);
+        sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.DEAD_LINE);
+        if (app != null) {
+            sqlQuery.andIn("Platform", app ? ClientPlatform.getAppClient() : ClientPlatform.getWebClient());
+        }
+        sqlQuery.order("EndTime", OrderRule.DESC);
         ReadTime readTime = getBySqlQuery(sqlQuery);
         nkvService.set(key, readTime == null ? "1" : readTime, DateConstants.SECONDS_FIVE_MINUTES);
         return readTime;
     }
 
     private void removeLatestDeadLineReadTimeCache(long userId) {
-        String key = keyMaker.make(NAMESPACE_LATEST_DEADLINE_READ_TIME, userId);
-        for (int i = 0; i < 3; i++) {
-            if (nkvService.remove(key)) {
-                return;
-            }
+        List<String> keys = new ArrayList<String>();
+        for (Boolean app : new Boolean[]{ Boolean.TRUE, Boolean.FALSE, null }) {
+            keys.add(keyMaker.make(NAMESPACE_LATEST_DEADLINE_READ_TIME, userId + "#" + app));
         }
-    }
-
-    public ReadTime getDeadLineReadTime(long userId, long time) {
-        int dayTime = DateUtil.getIntDate(time);
-        String key = keyMaker.make(NAMESPACE_DEADLINE_READ_TIME, userId + "#" + dayTime);
-        Object obj = nkvService.get(key);
-        if (obj instanceof ReadTime) {
-            return (ReadTime) obj;
-        } else if (obj != null) {
-            return null;
-        }
-
-        Set<ClientPlatform> platforms = CollectionUtil
-                .createSet(ClientPlatform.ANDROID, ClientPlatform.IPHONE, ClientPlatform.CLIENT);
-        SqlQuery sqlQuery = new SqlQuery();
-        sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.DEAD_LINE).andIn("Platform", platforms)
-                .andLessThan("StartTime", time).andGreaterThanEquals("EndTime", time);
-        ReadTime readTime = getBySqlQuery(sqlQuery);
-        nkvService.set(key, readTime == null ? "1" : readTime, DateConstants.SECONDS_FIVE_MINUTES);
-        return readTime;
-    }
-
-    private void removeDeadLineReadTime(long userId, long time) {
-        int dayTime = DateUtil.getIntDate(time);
-        String key = keyMaker.make(NAMESPACE_DEADLINE_READ_TIME, userId + "#" + dayTime);
         for (int i = 0; i < 3; i++) {
-            if (nkvService.remove(key)) {
+            if (nkvService.removeMulti(keys)) {
                 return;
             }
         }
@@ -172,9 +144,5 @@ public class LocalReadTimeService {
 
     public ReadTime getBySqlQuery(SqlQuery sqlQuery) {
         return readTimeMapper.getBySqlQuery(sqlQuery);
-    }
-
-    public Map<String, ReadTime> getReadTimeMap(long userId, ReadTimeGainWay gainWay, Collection<String> relatedIds) {
-        return readTimeMapper.getReadTimeMap(userId, gainWay, relatedIds);
     }
 }

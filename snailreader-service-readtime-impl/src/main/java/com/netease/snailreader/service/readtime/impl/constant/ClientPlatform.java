@@ -1,10 +1,13 @@
 package com.netease.snailreader.service.readtime.impl.constant;
 
+import java.util.Set;
+
 import org.apache.commons.lang3.StringUtils;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.netease.snailreader.common.component.enumeration.StringEnum;
+import com.netease.snailreader.common.util.CollectionUtil;
 
 public enum ClientPlatform implements StringEnum {
     ANDROID("android", "Android", "official"),
@@ -13,6 +16,8 @@ public enum ClientPlatform implements StringEnum {
 
     //客户端通用平台标识
     CLIENT("_client", "", ""),
+
+    WEB("web", "web", null),
 
     UNKNOWN("_unknown", "", "");
 
@@ -65,4 +70,15 @@ public enum ClientPlatform implements StringEnum {
         return defaultValue;
     }
 
+    private static Set<ClientPlatform> APP_CLIENT = CollectionUtil.createSet(ANDROID, IPHONE, CLIENT);
+
+    private static Set<ClientPlatform> WEB_CLIENT = CollectionUtil.createSet(WEB);
+
+    public static Set<ClientPlatform> getAppClient() {
+        return APP_CLIENT;
+    }
+
+    public static Set<ClientPlatform> getWebClient() {
+        return WEB_CLIENT;
+    }
 }
