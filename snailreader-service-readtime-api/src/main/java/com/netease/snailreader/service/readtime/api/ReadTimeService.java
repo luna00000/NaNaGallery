@@ -51,7 +51,7 @@ public interface ReadTimeService {
      *
      * @param userId 获取时长的用户id
      * @param app    是否为客户端时长，传null表示所有
-     * @return 返回当前用户截止型时长的截止时间戳
+     * @return 返回当前用户截止型时长的截止时间戳，如果没有记录则返回0
      */
     long getDeadLineReadTime(long userId, Boolean app) throws ReadTimeServiceException;
 }

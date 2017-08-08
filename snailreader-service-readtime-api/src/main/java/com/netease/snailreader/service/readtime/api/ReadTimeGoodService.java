@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
 /**
  * @author baizhichao
@@ -16,7 +17,7 @@ public interface ReadTimeGoodService {
      *
      * @return 时长商品列表
      */
-    List<ReadTimeGood> getGoods();
+    List<ReadTimeGood> getGoods() throws ReadTimeServiceException;
 
     /**
      * 获取指定商品id的商品信息
@@ -24,5 +25,5 @@ public interface ReadTimeGoodService {
      * @param goodId 商品id
      * @return 商品信息
      */
-    ReadTimeGood getGood(long goodId);
+    ReadTimeGood getGood(long goodId) throws ReadTimeServiceException;
 }
