@@ -34,8 +34,8 @@ public interface ActivityReadTimeService {
      * @param nowTime      活动参与时间
      * @return 活动参与记录(UserActivityRecord)的id
      */
-    public long addInviteCodeReadTime(String activityCode, long inviteeId, String deviceId, long inviterId,
-                                      String inviteCode, int giftDays, long nowTime) throws ReadTimeServiceException;
+    long addInviteCodeReadTime(String activityCode, long inviteeId, String deviceId, long inviterId, String inviteCode,
+                               int giftDays, long nowTime) throws ReadTimeServiceException;
 
     /**
      * <b>此接口不做任何校验，调用方必须保证传入参数全部有效，且满足参与活动条件</b>
@@ -58,6 +58,22 @@ public interface ActivityReadTimeService {
      * @param nowTime      活动参与时间
      * @return 活动参与记录(UserActivityRecord)的id
      */
-    public long addGiftCodeReadTime(String activityCode, long userId, String deviceId, String giftCode, int giftDays,
-                                    long nowTime) throws ReadTimeServiceException;
+    long addGiftCodeReadTime(String activityCode, long userId, String deviceId, String giftCode, int giftDays,
+                             long nowTime) throws ReadTimeServiceException;
+
+    /**
+     * 添加客户端渠道礼包时长
+     *
+     * @param activityCode  活动代码
+     * @param userId        用户id
+     * @param platform      客户端平台
+     * @param channelId     客户端渠道
+     * @param clientVersion 客户端版本
+     * @param deviceId      设备id
+     * @param days          赠送时长（天）
+     * @param nowTime       当前时间
+     */
+    void addChannelGiftReadTime(String activityCode, long userId, String platform, String channelId,
+                                String clientVersion, String deviceId, int days,
+                                long nowTime) throws ReadTimeServiceException;
 }

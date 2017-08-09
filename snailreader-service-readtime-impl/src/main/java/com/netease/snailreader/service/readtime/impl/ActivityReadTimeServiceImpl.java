@@ -99,4 +99,33 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
             }
         });
     }
+
+    @Override
+    public void addChannelGiftReadTime(final String activityCode, final long userId, final String platform,
+                                       final String channelId, final String clientVersion, final String deviceId,
+                                       final int days, final long nowTime) throws ReadTimeServiceException {
+        transactionSupport.doWithTransaction(new Runnable() {
+            @Override
+            public void run() {
+                UserActivityRecord record = new UserActivityRecord();
+                record.setActivityCode(activityCode);
+                record.setUserId(userId);
+                record.setRelatedId(activityCode);
+                record.setDeviceId(deviceId);
+                Map<String, Object> extraInfo = new HashMap<>();
+                extraInfo.put("platform", platform);
+                extraInfo.put("channelId", channelId);
+                extraInfo.put("clientVersion", clientVersion);
+                record.setStatus(2);
+                record.setCreateTime(nowTime);
+                record.setUpdateTime(nowTime);
+
+                userActivityRecordService.add(record);
+
+                String relatedId = String.valueOf(record.getId());
+                int gainWay = ReadTimeGainWay.ACTIVITY_DEADLINE.getIntValue();
+                readTimeFacade.addReadTime(userId, days, gainWay, nowTime, relatedId, platform, deviceId);
+            }
+        });
+    }
 }
