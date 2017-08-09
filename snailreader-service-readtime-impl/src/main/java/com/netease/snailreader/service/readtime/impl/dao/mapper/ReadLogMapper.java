@@ -1,0 +1,27 @@
+package com.netease.snailreader.service.readtime.impl.dao.mapper;
+
+import java.util.Collection;
+
+import org.apache.ibatis.annotations.Param;
+
+import com.netease.snailreader.common.component.intercept.InterceptableComponent;
+import com.netease.snailreader.common.component.intercept.prevalid.annotation.NotEmpty;
+import com.netease.snailreader.common.component.intercept.split.annotation.SplitParam;
+import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
+
+/**
+ * @author baizhichao
+ */
+public interface ReadLogMapper extends InterceptableComponent {
+
+    int countBySqlQuery(@Param("sqlQuery") SqlQuery sqlQuery);
+
+    int restoreReadLog(@Param("userId") long userId, @Param("createTime") long createTime);
+
+    int addReadLog(@Param("userId") long userId, @NotEmpty @SplitParam @Param("readLogs") Collection<ReadLog> readLogs);
+
+    Integer sumReadTimesBySqlQuery(@Param("sqlQuery") SqlQuery sqlQuery);
+
+    Integer sumReadWordsBySqlQuery(@Param("sqlQuery") SqlQuery sqlQuery);
+}

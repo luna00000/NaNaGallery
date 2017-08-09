@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogMapper">
+
+    <select id="countBySqlQuery" resultType="int">
+        <![CDATA[
+            select count(1) from ReadLog
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+    </select>
+
+    <delete id="restoreReadLog" parameterType="map">
+        <![CDATA[
+            delete from ReadLog
+            where UserId = #{userId} and CreateTime < #{createTime}
+        ]]>
+    </delete>
+
+    <insert id="addReadLog" parameterType="map">
+        <![CDATA[
+            insert into ReadLog
+            (Id, UserId, BookId, ArticleId, Percent, ReadTimes, EffectiveReadTimes, ReadWords, StartTime, EndTime, CreateTime)
+            values
+        ]]>
+        <foreach collection="readLogs" item="readLog" separator=",">
+            <![CDATA[
+                 (seq, #{userId}, #{readLog.bookId}, #{readLog.articleId}, #{readLog.percent}, #{readLog.readTimes}, #{readLog.effectiveReadTimes}, #{readLog.readWords}, #{readLog.startTime}, #{readLog.endTime}, #{readLog.createTime})
+             ]]>
+        </foreach>
+    </insert>
+
+    <select id="sumReadTimesBySqlQuery" resultType="Integer">
+        <![CDATA[
+            select sum(ReadTimes) from ReadLog
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+    </select>
+
+    <select id="sumReadWordsBySqlQuery" resultType="Integer">
+        <![CDATA[
+            select sum(ReadWords) from ReadLog
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+    </select>
+</mapper>

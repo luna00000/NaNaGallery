@@ -19,9 +19,9 @@ import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
  * @author baizhichao
  */
 @Service
-public class LocalReadTimeGoodService {
+public class ReadTimeGoodService {
 
-    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(LocalReadTimeGoodService.class);
+    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(ReadTimeGoodService.class);
 
     @Autowired
     private ReadTimeGoodMapper readTimeGoodMapper;

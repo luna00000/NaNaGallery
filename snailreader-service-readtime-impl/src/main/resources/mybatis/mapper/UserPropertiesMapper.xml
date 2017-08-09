@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.UserPropertiesMapper">
+
+    <insert id="addUserProperty" parameterType="map">
+        <![CDATA[
+            replace into UserProperties
+            (Id, UserId, Name, Value, CreateTime, UpdateTime)
+            values
+            (seq, #{userId}, #{name}, #{value}, unix_timestamp()*1000, unix_timestamp()*1000)
+        ]]>
+    </insert>
+
+    <select id="getUserProperty" parameterType="map" resultType="string">
+        <![CDATA[
+            select Value from UserProperties
+            where UserId = #{userId} and Name = #{name}
+            limit 1
+        ]]>
+    </select>
+
+    <update id="incrementUserProperty" parameterType="map">
+        <![CDATA[
+            update UserProperties
+            set Value = Value + 1, UpdateTime = unix_timestamp()*1000
+            where UserId = #{userId} and Name = #{name}
+        ]]>
+    </update>
+
+    <update id="decrementUserProperty" parameterType="map">
+        <![CDATA[
+            update UserProperties
+            set Value = Value - 1, UpdateTime = unix_timestamp()*1000
+            where UserId = #{userId} and Name = #{name}
+        ]]>
+    </update>
+
+</mapper>

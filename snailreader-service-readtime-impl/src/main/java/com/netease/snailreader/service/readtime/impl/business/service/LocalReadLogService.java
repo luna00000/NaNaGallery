@@ -1,0 +1,81 @@
+package com.netease.snailreader.service.readtime.impl.business.service;
+
+import java.util.Collection;
+import java.util.concurrent.ExecutorService;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.service.readtime.api.ReadLogService;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogMapper;
+import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
+import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
+
+/**
+ * @author baizhichao
+ */
+@Service
+public class LocalReadLogService {
+    private static final Logger logger = LoggerFactory.getLogger(ReadLogService.class);
+
+    @Autowired
+    private ReadLogMapper readLogMapper;
+
+    @Autowired
+    @Qualifier("sharedExecutorService")
+    private ExecutorService executorService;
+
+    @Transactional(rollbackFor = Exception.class)
+    public void addReadLog(long userId, Collection<ReadLog> readLogs) {
+        if (CollectionUtils.isEmpty(readLogs)) {
+            return;
+        }
+
+        for (ReadLog readLog : readLogs) {
+            readLog.setUserId(userId);
+            readLog.setCreateTime(System.currentTimeMillis());
+            if (!readLog.validate()) {
+                logger.warn("invalidate readlog, userId:{}, readlog:{}", userId, JacksonUtil.toString(readLog));
+                throw new IllegalArgumentException("bad value of readlog");
+            }
+        }
+
+        readLogMapper.addReadLog(userId, readLogs);
+
+        restoreReadLog(userId); //FIXME 涉及付费统计问题
+    }
+
+    private void restoreReadLog(final long userId) {
+        executorService.execute(new Runnable() {
+            @Override
+            public void run() {
+                SqlQuery sqlQuery = new SqlQuery().whereEquals("UserId", userId);
+                int count = readLogMapper.countBySqlQuery(sqlQuery);
+                if (count <= 1000) {
+                    return;
+                }
+
+                long time = System.currentTimeMillis();
+                long beforeTime = DateUtil.getDayZeroTime(time).plusDays(-90).getMillis();
+                readLogMapper.restoreReadLog(userId, beforeTime);
+            }
+        });
+    }
+
+    public int sumReadTimesBySqlQuery(SqlQuery sqlQuery) {
+        Integer result = readLogMapper.sumReadTimesBySqlQuery(sqlQuery);
+        return result == null ? 0 : result;
+    }
+
+    public int sumReadWordsBySqlQuery(SqlQuery sqlQuery) {
+        Integer result = readLogMapper.sumReadWordsBySqlQuery(sqlQuery);
+        return result == null ? 0 : result;
+    }
+}

@@ -1,10 +1,28 @@
 package com.netease.snailreader.service.readtime.api;
 
+import java.util.List;
+
 import com.netease.comic.commons.dubbo.annotation.DubboService;
+import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
 @DubboService
 public interface ReadTimeService {
+
+    /**
+     * 获取所有的时长商品，客户端需根据场景过滤
+     *
+     * @return 时长商品列表
+     */
+    List<ReadTimeGood> getGoods() throws ReadTimeServiceException;
+
+    /**
+     * 获取指定商品id的商品信息
+     *
+     * @param goodId 商品id
+     * @return 商品信息
+     */
+    ReadTimeGood getGood(long goodId) throws ReadTimeServiceException;
 
     /**
      * 添加计时类型时长
@@ -54,4 +72,22 @@ public interface ReadTimeService {
      * @return 返回当前用户截止型时长的截止时间戳，如果没有记录则返回0
      */
     long getDeadLineReadTime(long userId, Boolean app) throws ReadTimeServiceException;
+
+    /**
+     * 获取用户今日剩余可用阅读时长
+     *
+     * @param userId  获取时长的用户id
+     * @param nowTime 当前时间
+     * @return 返回用户今日剩余可用阅读时长（秒）
+     */
+    int getLeftDayReadTimes(long userId, long nowTime) throws ReadTimeServiceException;
+
+    /**
+     * 获取用户今日剩余可用阅读时长
+     *
+     * @param userId  获取时长的用户id
+     * @param nowTime 当前时间
+     * @return 返回用户今日剩余可用阅读时长（秒）
+     */
+    int getDayReadWords(long userId, long nowTime) throws ReadTimeServiceException;
 }

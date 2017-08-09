@@ -16,10 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
-import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
@@ -32,7 +33,6 @@ import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.IAP;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
-import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 
 /**
@@ -52,7 +52,7 @@ public class ReadTimeFacade {
     private ReadTimeTradeService readTimeTradeService;
 
     @Autowired
-    private LocalReadTimeGoodService localReadTimeGoodService;
+    private ReadTimeGoodService readTimeGoodService;
 
     @Autowired
     private LocalReadTimeService readTimeService;
@@ -101,10 +101,10 @@ public class ReadTimeFacade {
     public ReadTime addReadTime(long userId, int days, int gainWay, long time, String relatedId, String platform,
                                 String deviceId) {
         boolean app = ClientPlatform.getAppClient().contains(ClientPlatform.parse(platform));
-        ReadTime readTime = readTimeService.getLatestDeadLineReadTime(userId, app, false);
+        long deadLineReadTime = readTimeService.getDeadLineReadTime(userId, app, false);
         long startTime = 0;
-        if (readTime != null && readTime.getEndTime() > time) {
-            startTime = readTime.getEndTime();
+        if (deadLineReadTime > time) {
+            startTime = deadLineReadTime;
         } else {
             //23点前购买算一天，23点后购买当天不算
             DateTime dateTime = new DateTime(time);
@@ -114,7 +114,7 @@ public class ReadTimeFacade {
             }
         }
         long endTime = startTime + days * DateUtils.MILLIS_PER_DAY;
-        readTime = ReadTime
+        ReadTime readTime = ReadTime
                 .newInstance(userId, platform, deviceId, time, gainWay, ReadTimeType.DEAD_LINE, relatedId, 0, startTime,
                              endTime);
         readTimeService.addReadTime(readTime);
@@ -164,7 +164,7 @@ public class ReadTimeFacade {
         }
 
         long time = System.currentTimeMillis();
-        ReadTimeGood good = localReadTimeGoodService.getGood(iap.getProductId());
+        ReadTimeGood good = readTimeGoodService.getGood(iap.getProductId());
         if (good == null) {
             logger.warn("can not find good, iap:{}, userId:{}", iap.toJsonString(), userId);
             return false;
