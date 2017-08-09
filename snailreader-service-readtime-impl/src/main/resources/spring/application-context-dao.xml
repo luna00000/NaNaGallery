@@ -54,7 +54,7 @@
         </property>
     </bean>
 
-    <bean class="org.mybatis.spring.mapper.MapperScannerConfigurer">
+    <bean class="com.netease.snailreader.common.ext.mybatis.CustomMapperScannerConfigurer">
         <property name="basePackage" value="com.netease.snailreader.service.readtime.impl.dao.mapper"/>
         <!--
         <property name="annotationClass" value="com.netease.snailreader.common.ext.mybatis.annotation.DDBMaster"/>

@@ -31,6 +31,12 @@ public enum ReadTimeGainWay implements IntEnum {
     //点赞收入
     LIKE_INCOME(31, ReadTimeType.COUNT_DOWN),
 
+    // 邀请码活动奖励
+    ACTIVITY_GIFT_INVITE_CODE(40, ReadTimeType.DEAD_LINE),
+
+    // 兑换码活动奖励
+    ACTIVITY_GIFT_GIFT_CODE(41, ReadTimeType.DEAD_LINE),
+
     //活动截止日期型
     ACTIVITY_DEADLINE(50, ReadTimeType.DEAD_LINE),
 
