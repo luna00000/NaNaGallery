@@ -29,7 +29,7 @@ public class LocalReadTimeService {
 
     private static final String NAMESPACE_COUNTDOWN_READ_TIMES = "countDownReadTimes_v2";
 
-    private static final String NAMESPACE_LATEST_DEADLINE_READ_TIME = "latestDeadLineReadTime_v2";
+    private static final String NAMESPACE_DEADLINE_READ_TIME = "deadLineReadTime_v2";
 
     @Autowired
     private ReadTimeMapper readTimeMapper;
@@ -48,9 +48,9 @@ public class LocalReadTimeService {
         }
     }
 
-    public int getCountDownReadTimes(long userId, long time, Boolean app) {
+    public int getCountDownReadTimes(long userId, long time) {
         int dayTime = DateUtil.getIntDate(time);
-        String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime + "#" + app);
+        String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime);
         Object obj = nkvService.get(key);
         if (obj instanceof Integer) {
             return (int) obj;
@@ -58,9 +58,7 @@ public class LocalReadTimeService {
 
         SqlQuery sqlQuery = new SqlQuery();
         sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.COUNT_DOWN);
-        if (app != null) {
-            sqlQuery.andIn("Platform", app ? ClientPlatform.getAppClient() : ClientPlatform.getWebClient());
-        }
+        sqlQuery.andIn("Platform", ClientPlatform.getAppClient());
         sqlQuery.andLessThanEquals("StartTime", time).andGreaterThan("EndTime", time);
         Integer readTimes = readTimeMapper.sumReadTimesBySqlQuery(sqlQuery);
         if (readTimes == null) {
@@ -73,9 +71,7 @@ public class LocalReadTimeService {
     private void removeCountDownReadTimeCache(long userId, long time) {
         int dayTime = DateUtil.getIntDate(time);
         List<String> keys = new ArrayList<String>();
-        for (Boolean app : new Boolean[]{ Boolean.TRUE, Boolean.FALSE, null }) {
-            keys.add(keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime + "#" + app));
-        }
+        keys.add(keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime));
         for (int i = 0; i < 3; i++) {
             if (nkvService.removeMulti(keys)) {
                 return;
@@ -83,8 +79,8 @@ public class LocalReadTimeService {
         }
     }
 
-    public long getDeadLineReadTime(long userId, Boolean app, boolean useCache) {
-        String key = keyMaker.make(NAMESPACE_LATEST_DEADLINE_READ_TIME, userId + "#" + app + "#" + app);
+    public long getDeadLineReadTime(long userId, boolean useCache) {
+        String key = keyMaker.make(NAMESPACE_DEADLINE_READ_TIME, userId);
         if (useCache) {
             Object obj = nkvService.get(key);
             if (obj instanceof Long) {
@@ -94,9 +90,7 @@ public class LocalReadTimeService {
 
         SqlQuery sqlQuery = new SqlQuery();
         sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.DEAD_LINE);
-        if (app != null) {
-            sqlQuery.andIn("Platform", app ? ClientPlatform.getAppClient() : ClientPlatform.getWebClient());
-        }
+        sqlQuery.andIn("Platform", ClientPlatform.getAppClient());
         sqlQuery.order("EndTime", OrderRule.DESC);
         ReadTime readTime = getBySqlQuery(sqlQuery);
         long deadLineReadTime = readTime == null ? 0 : readTime.getEndTime();
@@ -106,9 +100,7 @@ public class LocalReadTimeService {
 
     private void removeLatestDeadLineReadTimeCache(long userId) {
         List<String> keys = new ArrayList<String>();
-        for (Boolean app : new Boolean[]{ Boolean.TRUE, Boolean.FALSE, null }) {
-            keys.add(keyMaker.make(NAMESPACE_LATEST_DEADLINE_READ_TIME, userId + "#" + app));
-        }
+        keys.add(keyMaker.make(NAMESPACE_DEADLINE_READ_TIME, userId));
         for (int i = 0; i < 3; i++) {
             if (nkvService.removeMulti(keys)) {
                 return;

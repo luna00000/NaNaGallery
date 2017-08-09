@@ -125,12 +125,12 @@ public class ReadDataAdapter {
         long leftDayMillis = DateUtil.getDayZeroTime(time).plusDays(1).getMillis() - time;
         int leftDaySeconds = (int) (leftDayMillis / 1000);
 
-        long deadLineReadTime = localReadTimeService.getDeadLineReadTime(userId, true, true);
+        long deadLineReadTime = localReadTimeService.getDeadLineReadTime(userId, true);
         if (deadLineReadTime > time) {
             return leftDaySeconds;
         }
 
-        int totalDayReadTimes = localReadTimeService.getCountDownReadTimes(userId, time, true);
+        int totalDayReadTimes = localReadTimeService.getCountDownReadTimes(userId, time);
         int usedDayReadTimes = addUsedDayReadTimes(userId, time, 0);
         int leftDayReadTimes = totalDayReadTimes - usedDayReadTimes;
         if (leftDayReadTimes <= 0) {

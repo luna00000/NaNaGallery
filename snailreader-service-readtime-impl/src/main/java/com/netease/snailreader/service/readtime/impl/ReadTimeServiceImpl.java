@@ -43,13 +43,13 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     }
 
     @Override
-    public int getCountDownReadTime(long userId, long nowTime, Boolean app) throws ReadTimeServiceException {
-        return localReadTimeService.getCountDownReadTimes(userId, nowTime, app);
+    public int getCountDownReadTime(long userId, long nowTime) throws ReadTimeServiceException {
+        return localReadTimeService.getCountDownReadTimes(userId, nowTime);
     }
 
     @Override
-    public long getDeadLineReadTime(long userId, Boolean app) throws ReadTimeServiceException {
-        return localReadTimeService.getDeadLineReadTime(userId, app, true);
+    public long getDeadLineReadTime(long userId) throws ReadTimeServiceException {
+        return localReadTimeService.getDeadLineReadTime(userId, true);
     }
 
     @Override
