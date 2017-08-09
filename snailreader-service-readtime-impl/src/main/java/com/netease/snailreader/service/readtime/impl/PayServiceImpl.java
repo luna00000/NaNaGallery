@@ -17,10 +17,12 @@ import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
 import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
+import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
@@ -42,6 +44,9 @@ public class PayServiceImpl implements PayService {
     private static final Logger logger = LoggerFactory.getLogger("PAY");
 
     @Autowired
+    private ReadTimeGoodService readTimeGoodService;
+
+    @Autowired
     private ReadTimeTradeService readTimeTradeService;
 
     @Autowired
@@ -55,6 +60,16 @@ public class PayServiceImpl implements PayService {
 
     @Autowired
     private PaymentService paymentService;
+
+    @Override
+    public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
+        return readTimeGoodService.getGoods();
+    }
+
+    @Override
+    public ReadTimeGood getGood(long goodId) throws ReadTimeServiceException {
+        return readTimeGoodService.getGood(goodId);
+    }
 
     @Override
     public PayInfo getPayParams(long userId, int days, int money, String payMethod, String clientPlatform,

@@ -7,6 +7,7 @@ import java.util.Set;
 import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
+import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
 /**
@@ -14,6 +15,21 @@ import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceExc
  */
 @DubboService
 public interface PayService {
+
+    /**
+     * 获取所有的时长商品，客户端需根据场景过滤
+     *
+     * @return 时长商品列表
+     */
+    List<ReadTimeGood> getGoods() throws ReadTimeServiceException;
+
+    /**
+     * 获取指定商品id的商品信息
+     *
+     * @param goodId 商品id
+     * @return 商品信息
+     */
+    ReadTimeGood getGood(long goodId) throws ReadTimeServiceException;
 
     /**
      * 创建订单并获取支付参数

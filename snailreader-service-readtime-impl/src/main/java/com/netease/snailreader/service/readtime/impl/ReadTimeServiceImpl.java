@@ -1,16 +1,12 @@
 package com.netease.snailreader.service.readtime.impl;
 
-import java.util.List;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.service.readtime.api.ReadTimeService;
-import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
-import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
@@ -22,9 +18,6 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 public class ReadTimeServiceImpl implements ReadTimeService {
 
     @Autowired
-    private ReadTimeGoodService readTimeGoodService;
-
-    @Autowired
     private LocalReadTimeService localReadTimeService;
 
     @Autowired
@@ -32,16 +25,6 @@ public class ReadTimeServiceImpl implements ReadTimeService {
 
     @Autowired
     private ReadTimeFacade readTimeFacade;
-
-    @Override
-    public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
-        return readTimeGoodService.getGoods();
-    }
-
-    @Override
-    public ReadTimeGood getGood(long goodId) throws ReadTimeServiceException {
-        return readTimeGoodService.getGood(goodId);
-    }
 
     @Override
     public void addCountDownReadTime(long userId, int gainTimes, int gainWay, long nowTime, String relatedId,
