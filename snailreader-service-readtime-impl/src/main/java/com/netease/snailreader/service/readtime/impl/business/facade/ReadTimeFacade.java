@@ -169,8 +169,7 @@ public class ReadTimeFacade {
         }
 
         PayMethod payMethod = iap.isSandbox() ? PayMethod.APPLE_IAP_SANDBOX : PayMethod.APPLE_IAP;
-        ReadTimeTrade trade = ReadTimeTrade
-                .newInstance(userId, good.getDays(), good.getMoney(), payMethod, clientPlatform, deviceId, ip);
+        ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, clientPlatform, deviceId, ip);
 
         String lockKey = keyMaker.make("iapTransactionLock", transactionId);
         lockKeys.add(lockKey);

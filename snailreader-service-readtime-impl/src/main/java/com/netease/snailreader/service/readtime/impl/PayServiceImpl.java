@@ -72,13 +72,13 @@ public class PayServiceImpl implements PayService {
     }
 
     @Override
-    public PayInfo getPayParams(long userId, int days, int money, String payMethod, String clientPlatform,
+    public PayInfo getPayParams(long userId, ReadTimeGood good, String payMethod, String clientPlatform,
                                 String deviceId, String ip, String notifyUrl,
                                 Map<String, String> extraMap) throws ReadTimeServiceException {
         PayMethod payMethodEnum = parsePayMethod(payMethod);
         PayHelper payHelper = getPayHelper(payMethodEnum);
         try {
-            ReadTimeTrade trade = newReadTimeTrade(userId, days, money, payMethodEnum, clientPlatform, deviceId, ip);
+            ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethodEnum, clientPlatform, deviceId, ip);
             Object payParams = payHelper.getPayParams(trade, notifyUrl, extraMap);
             return new PayInfo(trade.getTradeNo(), payParams);
         } catch (Exception e) {
@@ -88,13 +88,13 @@ public class PayServiceImpl implements PayService {
     }
 
     @Override
-    public PayInfo getPayUrl(long userId, int days, int money, String payMethod, String clientPlatform, String deviceId,
+    public PayInfo getPayUrl(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
                              String ip, String notifyUrl, String returnUrl,
                              Map<String, String> extraMap) throws ReadTimeServiceException {
         PayMethod payMethodEnum = parsePayMethod(payMethod);
         PayHelper payHelper = getPayHelper(payMethodEnum);
         try {
-            ReadTimeTrade trade = newReadTimeTrade(userId, days, money, payMethodEnum, clientPlatform, deviceId, ip);
+            ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethodEnum, clientPlatform, deviceId, ip);
             String payUrl = payHelper.getPayUrl(trade, notifyUrl, returnUrl, extraMap);
             return new PayInfo(trade.getTradeNo(), payUrl);
         } catch (Exception e) {
@@ -124,9 +124,9 @@ public class PayServiceImpl implements PayService {
         return helper;
     }
 
-    private ReadTimeTrade newReadTimeTrade(long userId, int days, int money, PayMethod payMethod, String clientPlatform,
+    private ReadTimeTrade newReadTimeTrade(long userId, ReadTimeGood good, PayMethod payMethod, String clientPlatform,
                                            String deviceId, String ip) {
-        ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, days, money, payMethod, clientPlatform, deviceId, ip);
+        ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, clientPlatform, deviceId, ip);
         readTimeTradeService.addReadTimeTrade(trade);
         return trade;
     }

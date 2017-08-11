@@ -35,8 +35,7 @@ public interface PayService {
      * 创建订单并获取支付参数
      *
      * @param userId         下单用户id
-     * @param days           购买时长（天）
-     * @param money          订单金额（分）
+     * @param good           商品信息
      * @param payMethod      支付方式
      * @param clientPlatform 发生的客户端平台
      * @param deviceId       发生的客户端设备id
@@ -45,15 +44,14 @@ public interface PayService {
      * @param extraMap       额外的参数传递，如微信公众号支付的openId
      * @return 支付信息
      */
-    PayInfo getPayParams(long userId, int days, int money, String payMethod, String clientPlatform, String deviceId,
+    PayInfo getPayParams(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
                          String ip, String notifyUrl, Map<String, String> extraMap) throws ReadTimeServiceException;
 
     /**
      * 创建订单并获取支付链接
      *
      * @param userId         下单用户id
-     * @param days           购买时长（天）
-     * @param money          订单金额（分）
+     * @param good           商品信息
      * @param payMethod      支付方式
      * @param clientPlatform 发生的客户端平台
      * @param deviceId       发生的客户端设备id
@@ -62,7 +60,7 @@ public interface PayService {
      * @param extraMap       额外的参数传递
      * @return 支付信息
      */
-    PayInfo getPayUrl(long userId, int days, int money, String payMethod, String clientPlatform, String deviceId,
+    PayInfo getPayUrl(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
                       String ip, String notifyUrl, String returnUrl,
                       Map<String, String> extraMap) throws ReadTimeServiceException;
 
