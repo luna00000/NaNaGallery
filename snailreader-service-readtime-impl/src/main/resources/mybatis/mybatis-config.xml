@@ -16,8 +16,4 @@
         <plugin interceptor="com.netease.snailreader.common.ext.mybatis.interceptor.DynamicSQLLineFeedRemoveInterceptor"/>
     </plugins>
     -->
-
-    <mappers>
-        <mapper resource="mybatis/share/SqlQueryMapper.xml"/>
-    </mappers>
 </configuration>
