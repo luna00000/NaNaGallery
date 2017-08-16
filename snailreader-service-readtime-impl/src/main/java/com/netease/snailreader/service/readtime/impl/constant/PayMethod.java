@@ -4,35 +4,41 @@ import org.apache.commons.lang3.StringUtils;
 
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.netease.snailreader.common.component.enumeration.StringEnum;
+import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayConfig;
+import com.netease.snailreader.service.readtime.impl.helper.pay.huawei.HuaweipayConfig;
+import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayConfig;
 
 /**
  * @author baizhichao
  */
 public enum PayMethod implements StringEnum {
-    APPLE_IAP(PayPlatform.APPLE, "iap"),
+    APPLE_IAP(PayPlatform.APPLE, "iap", null),
 
-    APPLE_IAP_SANDBOX(PayPlatform.APPLE, "iap.sandbox"),
+    APPLE_IAP_SANDBOX(PayPlatform.APPLE, "iap.sandbox", null),
 
-    WEIXINPAY_SDK(PayPlatform.WEIXINPAY, "sdk"),
+    WEIXINPAY_SDK(PayPlatform.WEIXINPAY, "sdk", WeixinpayConfig.APP),
 
-    WEIXINPAY_JSAPI(PayPlatform.WEIXINPAY, "jsapi"),
+    WEIXINPAY_JSAPI(PayPlatform.WEIXINPAY, "jsapi", WeixinpayConfig.JSAPI),
 
-    WEIXINPAY_NATIVE(PayPlatform.WEIXINPAY, "native"),
+    WEIXINPAY_NATIVE(PayPlatform.WEIXINPAY, "native", WeixinpayConfig.NATIVE),
 
-    ALIPAY_SDK(PayPlatform.ALIPAY, "sdk"),
+    ALIPAY_SDK(PayPlatform.ALIPAY, "sdk", AlipayConfig.APP),
 
-    ALIPAY_WAP(PayPlatform.ALIPAY, "wap"),
+    ALIPAY_WAP(PayPlatform.ALIPAY, "wap", AlipayConfig.WAP),
 
-    HUAWEI_IAP(PayPlatform.HUAWEI, "iap");
+    HUAWEI_IAP(PayPlatform.HUAWEI, "iap", HuaweipayConfig.IAP);
 
-    private PayMethod(PayPlatform payPlatform, String type) {
+    private PayMethod(PayPlatform payPlatform, String type, Object payConfig) {
         this.payPlatform = payPlatform;
         this.type = type;
+        this.payConfig = payConfig;
     }
 
     private PayPlatform payPlatform;
 
     private String type;
+
+    private Object payConfig;
 
     public PayPlatform getPayPlatform() {
         return payPlatform;
@@ -40,6 +46,10 @@ public enum PayMethod implements StringEnum {
 
     public String getType() {
         return type;
+    }
+
+    public Object getPayConfig() {
+        return payConfig;
     }
 
     @Override

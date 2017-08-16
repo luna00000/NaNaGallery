@@ -5,6 +5,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
@@ -31,11 +32,10 @@ public class WeixinpayPayHelper implements PayHelper {
         int moneyInCents = trade.getMoney();
         String ip = trade.getIp();
         String body = WeixinpayConstants.BODY;
-        if (trade.getPayMethod() == PayMethod.WEIXINPAY_SDK) {
-            WeixinpayConfig config = WeixinpayConfig.APP;
+        IWeixinpayConfig config = (IWeixinpayConfig) trade.getPayMethod().getPayConfig();
+        if (config.getPayType() == IWeixinpayConfig.PayType.APP) {
             return weixinpayPay.getAppPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
-        } else if (trade.getPayMethod() == PayMethod.WEIXINPAY_JSAPI) {
-            WeixinpayConfig config = WeixinpayConfig.JSAPI;
+        } else if (config.getPayType() == IWeixinpayConfig.PayType.JSAPI) {
             String openId = extraMap.remove("openId");
             return weixinpayPay.getJsapiParams(config, openId, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
         }
@@ -45,11 +45,11 @@ public class WeixinpayPayHelper implements PayHelper {
     @Override
     public String getPayUrl(ReadTimeTrade trade, String notifyUrl, String returnUrl,
                             Map<String, String> extraMap) throws Exception {
-        WeixinpayConfig config = WeixinpayConfig.NATIVE;
         String tradeNo = trade.getTradeNo();
         int moneyInCents = trade.getMoney();
         String ip = trade.getIp();
         String body = WeixinpayConstants.BODY;
+        IWeixinpayConfig config = (IWeixinpayConfig) trade.getPayMethod().getPayConfig();
         return weixinpayPay.getCodePayUrl(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
     }
 }

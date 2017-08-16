@@ -9,4 +9,12 @@
     </bean>
 
     <bean id="huaweiPay" class="com.netease.snailreader.common.component.pay.huawei.HuaweipayPay"/>
+
+    <bean id="alipayClose" class="com.netease.snailreader.common.component.pay.alipay2.AlipayClose">
+        <constructor-arg name="httpClientService" ref="httpClientService"/>
+    </bean>
+
+    <bean id="weixinpayClose" class="com.netease.snailreader.common.component.pay.weixin.WeixinpayClose">
+        <constructor-arg name="httpClientService" ref="httpClientService"/>
+    </bean>
 </beans>

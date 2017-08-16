@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.pay.alipay2.AlipayPay;
+import com.netease.snailreader.common.component.pay.alipay2.IAlipayConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
@@ -31,7 +32,7 @@ public class AlipayPayHelper implements PayHelper {
         long tradeTime = trade.getCreateTime();
         int moneyInCents = trade.getMoney();
         String goodsName = AlipayConstants.GOODS_NAME;
-        AlipayConfig config = AlipayConfig.APP;
+        IAlipayConfig config = (IAlipayConfig) trade.getPayMethod().getPayConfig();
         return alipayPay
                 .getAppPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl, extraMap);
     }
@@ -43,7 +44,7 @@ public class AlipayPayHelper implements PayHelper {
         long tradeTime = trade.getCreateTime();
         int moneyInCents = trade.getMoney();
         String goodsName = AlipayConstants.GOODS_NAME;
-        AlipayConfig config = AlipayConfig.WAP;
+        IAlipayConfig config = (IAlipayConfig) trade.getPayMethod().getPayConfig();
         return alipayPay.getPayUrl(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, returnUrl, notifyUrl,
                                    extraMap);
     }

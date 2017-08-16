@@ -1,7 +1,10 @@
 package com.netease.snailreader.service.readtime.impl.dao.mapper;
 
+import java.util.List;
+
 import org.apache.ibatis.annotations.Param;
 
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 
 /**
@@ -15,4 +18,8 @@ public interface ReadTimeTradeMapper {
 
     int updateReadTimeTradeAsPaid(@Param("tradeId") long tradeId, @Param("payTime") long payTime,
                                   @Param("time") long time);
+
+    List<ReadTimeTrade> getByPageQuery(SqlPageQuery sqlPageQuery);
+
+    int updateTradeAsClosed(@Param("tradeId") long tradeId);
 }

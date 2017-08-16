@@ -26,4 +26,23 @@
             where TradeId = #{tradeId} and TradeStatus = 0
         ]]>
     </update>
+
+    <select id="getByPageQuery" resultType="ReadTimeTrade">
+        <![CDATA[
+            select * from ReadTimeTrade
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <include refid="SqlQueryMapper.orderCondition"/>
+        <![CDATA[
+            limit ${offset}, ${limit}
+        ]]>
+    </select>
+
+    <update id="updateTradeAsClosed" parameterType="map">
+        <![CDATA[
+            update ReadTimeTrade
+            set TradeStatus = 20, UpdateTime = unix_timestamp()*1000
+            where TradeId = #{tradeId} and TradeStatus = 0
+        ]]>
+    </update>
 </mapper>

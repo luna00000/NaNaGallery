@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.pay.huawei.HuaweipayPay;
+import com.netease.snailreader.common.component.pay.huawei.IHuaweipayConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
@@ -31,7 +32,7 @@ public class HuaweipayPayHelper implements PayHelper {
         long tradeTime = trade.getCreateTime();
         int moneyInCents = trade.getMoney();
         String goodsName = HuaweipayConstants.GOODS_NAME;
-        HuaweipayConfig config = HuaweipayConfig.IAP;
+        IHuaweipayConfig config = (IHuaweipayConfig) trade.getPayMethod().getPayConfig();
         return huaweipayPay
                 .getPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl, null);
     }

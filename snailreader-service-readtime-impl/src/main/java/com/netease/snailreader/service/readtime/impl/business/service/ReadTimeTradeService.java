@@ -1,11 +1,14 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeTradeMapper;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
@@ -44,5 +47,13 @@ public class ReadTimeTradeService {
     @Deprecated
     public int updateReadTimeTradeAsPaid(long tradeId, long payTime, long time) {
         return readTimeTradeMapper.updateReadTimeTradeAsPaid(tradeId, payTime, time);
+    }
+
+    public List<ReadTimeTrade> getByPageQuery(SqlPageQuery sqlPageQuery) {
+        return readTimeTradeMapper.getByPageQuery(sqlPageQuery);
+    }
+
+    public int updateTradeAsClosed(long tradeId) {
+        return readTimeTradeMapper.updateTradeAsClosed(tradeId);
     }
 }

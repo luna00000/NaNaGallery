@@ -7,4 +7,12 @@
     <bean class="com.netease.snailreader.common.ext.spring.jdbc.datasource.DataSourceInterceptor"/>
 
     <bean class="com.netease.snailreader.service.readtime.impl.business.interceptor.message.MessageInterceptor"/>
+
+    <bean class="com.netease.snailreader.common.component.task.ScheduledTaskInterceptor">
+        <property name="preemptService">
+            <bean class="com.netease.snailreader.common.component.task.PreemptService">
+                <property name="nkvService" ref="nkvService"/>
+            </bean>
+        </property>
+    </bean>
 </beans>
