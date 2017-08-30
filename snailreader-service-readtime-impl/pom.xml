@@ -28,6 +28,12 @@
             <version>${project.version}</version>
         </dependency>
 
+        <dependency>
+            <groupId>com.netease.snailreader</groupId>
+            <artifactId>snailreader-service-statistics-api</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+        </dependency>
+
         <!-- RPC -->
         <dependency>
             <groupId>com.netease</groupId>
