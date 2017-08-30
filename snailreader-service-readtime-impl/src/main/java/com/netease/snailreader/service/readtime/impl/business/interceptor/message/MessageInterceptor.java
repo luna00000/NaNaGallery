@@ -42,7 +42,8 @@ public class MessageInterceptor extends SpelExpressionSupport implements Ordered
         setBeanResolver(new BeanFactoryResolver(beanFactory));
     }
 
-    @Around("execution(* com.netease.snailreader.service.readtime.impl.business..*.*(..))" + " && " + "@annotation(sendMessage)")
+    @Around("execution(* com.netease.snailreader.service.readtime.impl.business..*.*(..))" + " && " +
+            "@annotation(sendMessage)")
     public Object invoke(ProceedingJoinPoint pjp, SendMessage sendMessage) throws Throwable {
         // get the arguments before proceed because the arguments may changed after proceed
         MethodSignature sig = (MethodSignature) pjp.getSignature();
@@ -60,6 +61,9 @@ public class MessageInterceptor extends SpelExpressionSupport implements Ordered
     }
 
     private void sendMessage(SendMessage sendMessage, Object body) {
+        if (body == null) {
+            return;
+        }
         try {
             rabbitTemplate.convertAndSend(sendMessage.exchange(), sendMessage.routingKey(), body);
         } catch (Exception e) {
