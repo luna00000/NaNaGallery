@@ -43,4 +43,32 @@
         ]]>
         <include refid="SqlQueryMapper.whereCondition"/>
     </select>
+
+    <select id="getUserIdByPageQuery" parameterType="map" resultType="long">
+        <![CDATA[
+            select distinct UserId from ReadLog
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <include refid="SqlQueryMapper.orderCondition"/>
+        <![CDATA[
+            limit ${offset}, ${limit}
+        ]]>
+    </select>
+
+    <resultMap id="readLogStatisMap" type="ReadLogStatis">
+        <result property="bookId" column="BookId"/>
+        <result property="readTimes" column="sum(ReadTimes)"/>
+        <result property="effectiveReadTimes" column="sum(EffectiveReadTimes)"/>
+        <result property="readWords" column="sum(ReadWords)"/>
+    </resultMap>
+
+    <select id="getStatises" parameterType="map" resultMap="readLogStatisMap">
+        <![CDATA[
+            select BookId, sum(ReadTimes), sum(EffectiveReadTimes), sum(ReadWords) from ReadLog
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <![CDATA[
+            group by BookId
+        ]]>
+    </select>
 </mapper>

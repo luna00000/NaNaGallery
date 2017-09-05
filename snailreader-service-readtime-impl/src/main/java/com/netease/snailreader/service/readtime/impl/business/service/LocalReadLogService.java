@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 
 import org.apache.commons.collections.CollectionUtils;
@@ -11,11 +12,13 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.api.ReadLogService;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogMapper;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
+import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
@@ -77,5 +80,13 @@ public class LocalReadLogService {
     public int sumReadWordsBySqlQuery(SqlQuery sqlQuery) {
         Integer result = readLogMapper.sumReadWordsBySqlQuery(sqlQuery);
         return result == null ? 0 : result;
+    }
+
+    public List<Long> getUserIdByPageQuery(SqlPageQuery sqlPageQuery) {
+        return readLogMapper.getUserIdByPageQuery(sqlPageQuery);
+    }
+
+    public List<ReadLogStatis> getStatises(SqlQuery sqlQuery) {
+        return readLogMapper.getStatises(sqlQuery);
     }
 }
