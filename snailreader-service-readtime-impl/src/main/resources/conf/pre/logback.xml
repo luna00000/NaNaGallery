@@ -15,12 +15,12 @@
 
     <logger name="READLOG" level="INFO" additivity="false">
         <appender class="ch.qos.logback.core.rolling.RollingFileAppender">
-            <file>${catalina.base}/readlog/statis.log</file>
+            <file>${catalina.base}/logs/readlog/statis.log</file>
             <encoder>
                 <pattern>%date %5level \(%file:%line\)[%method] - %msg%n</pattern>
             </encoder>
             <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-                <fileNamePattern>${catalina.base}/readlog/statis.log-%d{yyyyMMdd}</fileNamePattern>
+                <fileNamePattern>${catalina.base}/logs/readlog/statis.log-%d{yyyyMMdd}</fileNamePattern>
             </rollingPolicy>
         </appender>
     </logger>
