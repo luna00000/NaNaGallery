@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.LinkedBlockingQueue;
 
 import org.apache.commons.lang3.time.DateUtils;
 import org.joda.time.DateTime;
@@ -19,7 +17,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.netease.snailreader.common.component.page.SqlPageQuery;
-import com.netease.snailreader.common.component.sql.OrderRule;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.task.ScheduledTask;
 import com.netease.snailreader.common.util.DateUtil;
@@ -28,6 +25,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.LocalReadL
 import com.netease.snailreader.service.readtime.impl.business.service.ReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.entity.Book;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
+import com.netease.snailreader.service.readtime.impl.util.BlockingExecutor;
 
 /**
  * @author baizhichao
@@ -52,16 +50,14 @@ public class ReadLogStatisTask {
     /**
      * 统计历史阅读记录
      */
-    @Scheduled(cron = "0 30 0 * * ?")
+    @Scheduled(cron = "0 15 0 * * ?")
     @ScheduledTask
     public void execute1() throws Exception {
         logger.info("start readlog statis history");
 
-        DateTime endTime = DateUtil.getDayZeroTime(System.currentTimeMillis());
-        DateTime fromTime = endTime.plusDays(-1);
-        for (DateTime dateTime = fromTime; dateTime.isBefore(endTime); dateTime = dateTime.plusDays(1)) {
-            statis(dateTime, false);
-        }
+        DateTime toTime = new DateTime().withMillisOfDay(0);
+        DateTime fromTime = toTime.plusDays(-1);
+        statis(fromTime, toTime);
 
         logger.info("end readlog statis history");
     }
@@ -69,63 +65,47 @@ public class ReadLogStatisTask {
     /**
      * 统计当天阅读记录
      */
-    @Scheduled(cron = "0 0 * * * ?")
+    @Scheduled(cron = "0 0/30 * * * ?")
     @ScheduledTask
     public void execute2() throws Exception {
         logger.info("start readlog statis today");
 
-        statis(new DateTime(), true);
+        DateTime toTime = new DateTime();
+        DateTime fromTime = toTime.plusMillis(40);
+        statis(fromTime, toTime);
 
         logger.info("end readlog statis today");
     }
 
-    public void statis(final DateTime dateTime, boolean hourMode) throws Exception {
-        long dayZeroTime = dateTime.withMillisOfDay(0).getMillis();
-        long createTime = dayZeroTime;
-        if (hourMode) {
-            createTime = dateTime.plusHours(-3).getMillis();
-            if (createTime < dayZeroTime) {
-                createTime = dayZeroTime;
+    public void statis(final DateTime fromTime, final DateTime toTime) throws Exception {
+        BlockingExecutor executor = new BlockingExecutor(5);
+        executor.setExecutorService(executorService);
+        executor.setListener(new BlockingExecutor.Listener() {
+            @Override
+            public void finish() {
+                logger.info("all statis {}-{} task finished!", fromTime, toTime);
             }
-        }
+        });
 
         long anchor = 0;
-        final LinkedBlockingQueue<Object> blockingQueue = new LinkedBlockingQueue<Object>(10);
-        for (int page = 1; ; page++) {
+        while (true) {
             SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
             sqlPageQuery.setPageLimit(false);
-            if (hourMode) {
-                sqlPageQuery.whereGreaterThanEquals("CreateTime", createTime).andGreaterThan("UserId", anchor)
-                            .order("UserId", OrderRule.ASC);
-            } else {
-                sqlPageQuery.whereGreaterThanEquals("CreateTime", createTime)
-                            .andLessThan("CreateTime", createTime + DateUtils.MILLIS_PER_DAY)
-                            .andGreaterThan("UserId", anchor).order("UserId", OrderRule.ASC);
-            }
+            sqlPageQuery.whereGreaterThanEquals("CreateTime", fromTime.getMillis())
+                        .andLessThan("CreateTime", toTime.getMillis()).andGreaterThan("UserId", anchor)
+                        .orderAsc("UserId");
             List<Long> userIds = localReadLogService.getUserIdByPageQuery(sqlPageQuery);
-
             if (userIds.isEmpty()) {
                 break;
             }
 
-            blockingQueue.put(new Object());
-            logger.info("statis readlog of date:{}, page:{}", dateTime.toString("yyyy-MM-dd"), page);
+            for (DateTime dateTime = fromTime; !dateTime.isAfter(toTime); dateTime = dateTime.plusDays(1)) {
+                executor.execute(new StatisTask(userIds, dateTime));
+            }
 
-            executorService.execute(new FutureTask<Void>(new StatisTask(userIds, dayZeroTime), null) {
-                @Override
-                protected void done() {
-                    try {
-                        blockingQueue.take();
-                    } catch (InterruptedException e) {
-                        logger.error("", e);
-                    }
-
-                    if (blockingQueue.isEmpty()) {
-                        logger.info("all task finished of date:{}", dateTime.toString("yyyy-MM-dd"));
-                    }
-                }
-            });
-
+            if (userIds.size() < 1000) {
+                break;
+            }
             anchor = userIds.get(userIds.size() - 1);
         }
     }
@@ -134,11 +114,11 @@ public class ReadLogStatisTask {
 
         private List<Long> userIds;
 
-        private long dayZeroTime;
+        private DateTime dateTime;
 
-        public StatisTask(List<Long> userIds, long dayZeroTime) {
+        public StatisTask(List<Long> userIds, DateTime dateTime) {
             this.userIds = userIds;
-            this.dayZeroTime = dayZeroTime;
+            this.dateTime = dateTime;
         }
 
         @Override
@@ -162,7 +142,7 @@ public class ReadLogStatisTask {
                 }
                 builder.append(userIds.get(i));
             }
-            logger.error("statis readlog error, userIds:{}", builder.toString());
+            logger.error("statis readlog error, userIds:{}, dateTime:{}", builder.toString(), dateTime);
         }
 
         private boolean statisReadLog(long userId) {
@@ -170,16 +150,22 @@ public class ReadLogStatisTask {
                 addOrUpdateReadLog(userId);
                 return true;
             } catch (Exception e) {
-                logger.error("", e);
+                logger.error("statis readlog error, userId:{}, dateTime:{}", userId, dateTime, e);
             }
             return false;
         }
 
         private void addOrUpdateReadLog(long userId) {
+            long fromTime = dateTime.withMillisOfDay(0).getMillis();
+            long toTime = fromTime + DateUtils.MILLIS_PER_DAY;
+
             SqlQuery sqlQuery = new SqlQuery();
-            sqlQuery.whereEquals("UserId", userId).andGreaterThanEquals("CreateTime", dayZeroTime)
-                    .andLessThan("CreateTime", dayZeroTime + DateUtils.MILLIS_PER_DAY);
+            sqlQuery.whereEquals("UserId", userId).andGreaterThanEquals("CreateTime", fromTime)
+                    .andLessThan("CreateTime", toTime);
             List<ReadLogStatis> statises = localReadLogService.getStatises(sqlQuery);
+            if (statises.isEmpty()) {
+                return;
+            }
 
             Set<Long> bookIds = new HashSet<Long>(statises.size());
             for (ReadLogStatis statis : statises) {
@@ -188,7 +174,7 @@ public class ReadLogStatisTask {
             Map<Long, Book> bookMap = bookService.getBookMap(bookIds);
 
             long time = System.currentTimeMillis();
-            int dayTime = DateUtil.getIntDate(dayZeroTime);
+            int dayTime = DateUtil.getIntDate(fromTime);
             for (ReadLogStatis statis : statises) {
                 statis.setUserId(userId);
                 statis.setDayTime(dayTime);
