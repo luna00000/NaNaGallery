@@ -1,7 +1,9 @@
 package com.netease.snailreader.service.readtime.impl.business.facade;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
+import java.util.List;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.time.DateUtils;
@@ -13,9 +15,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
+import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.ResourceType;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
+import com.netease.snailreader.service.statistics.api.constant.Action;
+import com.netease.snailreader.service.statistics.api.entity.ActionLog;
 
 /**
  * @author baizhichao
@@ -32,6 +39,9 @@ public class ReadLogFacade {
     private ReadDataAdapter readDataAdapter;
 
     @Transactional(rollbackFor = Exception.class)
+    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                 routingKey = "action.add",
+                 body = "@readLogFacade.buildActionLogs(#userId, #readLogs)")
     public void addReadLog(long userId, Collection<ReadLog> readLogs) {
         if (CollectionUtils.isEmpty(readLogs)) {
             return;
@@ -69,5 +79,27 @@ public class ReadLogFacade {
             readDataAdapter.removeUsedDayReadTimesCache(userId, time);
             throw e;
         }
+    }
+
+    public List<ActionLog> buildActionLogs(long userId, Collection<ReadLog> readLogs) {
+        if (readLogs.isEmpty()) {
+            return null;
+        }
+        List<ActionLog> actionLogs = new ArrayList<>();
+        for (ReadLog readLog : readLogs) {
+            if (readLog.getEffectiveReadTimes() == null || readLog.getEffectiveReadTimes() <= 0) {
+                continue;
+            }
+            String bookId = String.valueOf(readLog.getBookId());
+            ActionLog actionLog = ActionLog.newInstance(Action.READ, ResourceType.BOOK.getStringValue(), bookId);
+            actionLog.setUserId(userId);
+            actionLog.setActionDuration(readLog.getEffectiveReadTimes());
+            actionLog.setActionTime(readLog.getStartTime());
+            actionLogs.add(actionLog);
+        }
+        if (actionLogs.isEmpty()) {
+            return null;
+        }
+        return actionLogs;
     }
 }
