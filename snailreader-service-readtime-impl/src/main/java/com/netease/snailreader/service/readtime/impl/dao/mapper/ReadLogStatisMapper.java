@@ -17,4 +17,6 @@ public interface ReadLogStatisMapper extends InterceptableComponent {
 
     @Interceptable
     void addStatis(@NotEmpty @SplitParam @Param("statises") List<ReadLogStatis> statises);
+
+    int sumEffectiveReadTimes(@Param("userId") long userId);
 }

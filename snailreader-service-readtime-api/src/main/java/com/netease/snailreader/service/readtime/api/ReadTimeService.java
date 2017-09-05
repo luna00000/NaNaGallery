@@ -70,4 +70,12 @@ public interface ReadTimeService {
      * @return 返回用户今日已读字数（个）
      */
     int getDayReadWords(long userId, long nowTime) throws ReadTimeServiceException;
+
+    /**
+     * 获取用户APP所有产生的有效阅读时长
+     *
+     * @param userId 用户id
+     * @return 用户的有效阅读时长（秒）
+     */
+    int getTotalEffectiveReadTimes(long userId) throws ReadTimeServiceException;
 }

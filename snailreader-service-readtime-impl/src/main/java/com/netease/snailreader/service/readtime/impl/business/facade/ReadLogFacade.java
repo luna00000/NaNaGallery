@@ -50,6 +50,7 @@ public class ReadLogFacade {
         long time = System.currentTimeMillis();
         int addDayReadWords = 0;
         int addDayReadTimes = 0;
+        int addEffectiveReadTimes = 0;
         long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
         long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
         for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
@@ -68,15 +69,18 @@ public class ReadLogFacade {
             if (readLog.getEffectiveReadTimes() == null) {
                 readLog.setEffectiveReadTimes(readLog.getReadTimes());
             }
+            addEffectiveReadTimes += readLog.getEffectiveReadTimes();
         }
 
         try {
             readDataAdapter.addDayReadWords(userId, time, addDayReadWords);
             readDataAdapter.addUsedDayReadTimes(userId, time, addDayReadTimes);
+            readDataAdapter.addTotalEffectiveReadTimes(userId, addEffectiveReadTimes);
             localReadLogService.addReadLog(userId, readLogs);
         } catch (Exception e) {
             readDataAdapter.removeDayReadWordsCache(userId, time);
             readDataAdapter.removeUsedDayReadTimesCache(userId, time);
+            readDataAdapter.removeTotalEffectiveReadTimesCache(userId);
             throw e;
         }
     }

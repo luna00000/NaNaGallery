@@ -20,4 +20,10 @@
         ]]>
     </insert>
 
+    <select id="sumEffectiveReadTimes" parameterType="map" resultType="int">
+        <![CDATA[
+            select sum(EffectiveReadTimes) from ReadLogStatis
+            where UserId = #{userId}
+        ]]>
+    </select>
 </mapper>

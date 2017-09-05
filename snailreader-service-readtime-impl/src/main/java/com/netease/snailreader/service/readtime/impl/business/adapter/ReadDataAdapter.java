@@ -14,6 +14,7 @@ import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 
 /**
@@ -29,11 +30,16 @@ public class ReadDataAdapter {
 
     private static final String NAMESPACE_DAY_READ_TIMES = "dayReadTimes_v2";
 
+    private static final String NAMESPACE_TOTAL_EFFECTIVE_READ_TIMES = "totalEffectiveReadTimes";
+
     @Autowired
     private LocalReadLogService localReadLogService;
 
     @Autowired
     private LocalReadTimeService localReadTimeService;
+
+    @Autowired
+    private ReadLogStatisService readLogStatisService;
 
     @Autowired
     private NkvService nkvService;
@@ -75,7 +81,11 @@ public class ReadDataAdapter {
             logger.debug("removeDayReadWordsCache of {}", key);
         }
 
-        nkvService.remove(key);
+        for (int i = 0; i < 3; i++) {
+            if (nkvService.remove(key)) {
+                return;
+            }
+        }
     }
 
     /**
@@ -115,7 +125,11 @@ public class ReadDataAdapter {
             logger.debug("removeUsedDayReadTimesCache of {}", key);
         }
 
-        nkvService.remove(key);
+        for (int i = 0; i < 3; i++) {
+            if (nkvService.remove(key)) {
+                return;
+            }
+        }
     }
 
     /**
@@ -137,5 +151,34 @@ public class ReadDataAdapter {
             return 0;
         }
         return leftDayReadTimes;
+    }
+
+    public int addTotalEffectiveReadTimes(final long userId, int addEffectiveReadTimes) {
+        String key = keyMaker.make(NAMESPACE_TOTAL_EFFECTIVE_READ_TIMES, userId);
+
+        if (nkvService.getLock(key + "#fix_remove", DateConstants.SECONDS_FIVE_MINUTES)) {
+            removeTotalEffectiveReadTimesCache(userId);
+        }
+
+        return nkvService.incrCounter(key, addEffectiveReadTimes, new ValueSupplier<Void, Integer>() {
+            @Override
+            public Integer get(Void key) {
+                return readLogStatisService.sumEffectiveReadTimes(userId);
+            }
+        });
+    }
+
+    public void removeTotalEffectiveReadTimesCache(long userId) {
+        String key = keyMaker.make(NAMESPACE_TOTAL_EFFECTIVE_READ_TIMES, userId);
+
+        if (logger.isDebugEnabled()) {
+            logger.debug("removeTotalEffectiveReadTimesCache of {}", key);
+        }
+
+        for (int i = 0; i < 3; i++) {
+            if (nkvService.remove(key)) {
+                return;
+            }
+        }
     }
 }

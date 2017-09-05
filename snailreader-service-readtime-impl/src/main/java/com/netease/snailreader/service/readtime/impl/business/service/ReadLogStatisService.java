@@ -22,4 +22,8 @@ public class ReadLogStatisService {
     public void addStatis(List<ReadLogStatis> statises) {
         readLogStatisMapper.addStatis(statises);
     }
+
+    public int sumEffectiveReadTimes(long userId) {
+        return readLogStatisMapper.sumEffectiveReadTimes(userId);
+    }
 }
