@@ -1,11 +1,11 @@
 package com.netease.snailreader.service.readtime.impl;
 
-import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.service.readtime.api.ReadLogService;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadLogFacade;
@@ -23,7 +23,7 @@ public class ReadLogServiceImpl implements ReadLogService {
 
     @Override
     public void addReadLog(long userId, String readLogs) throws ReadTimeServiceException {
-        List<ReadLog> readLogList = Arrays.asList(JacksonUtil.readValue(readLogs, ReadLog[].class));
+        List<ReadLog> readLogList = CollectionUtil.createList(JacksonUtil.readValue(readLogs, ReadLog[].class));
         readLogFacade.addReadLog(userId, readLogList);
     }
 }
