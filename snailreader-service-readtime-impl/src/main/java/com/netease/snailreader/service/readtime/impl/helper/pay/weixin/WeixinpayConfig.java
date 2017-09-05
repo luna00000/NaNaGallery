@@ -10,9 +10,9 @@ import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 public enum WeixinpayConfig implements IWeixinpayConfig {
     APP("wx0ca9ea7300df70cd", "1387797602", "f8ec990949da460ab6290ccb92c95e9a", PayType.APP),
 
-    JSAPI("wx50510770e961b73f", "1457343802", "kp2cx5db6mcgscnzcvz8fa2t2dvnxwkm", PayType.JSAPI),
+    JSAPI("wx50510770e961b73f", "1457343802", "f8ec990949da460ab6290ccb92c95e9a", PayType.JSAPI),
 
-    NATIVE("wx50510770e961b73f", "1457343802", "kp2cx5db6mcgscnzcvz8fa2t2dvnxwkm", PayType.NATIVE);
+    NATIVE("wx50510770e961b73f", "1457343802", "f8ec990949da460ab6290ccb92c95e9a", PayType.NATIVE);
 
     private WeixinpayConfig(String appId, String mchId, String apiKey, PayType payType) {
         this.appId = appId;
