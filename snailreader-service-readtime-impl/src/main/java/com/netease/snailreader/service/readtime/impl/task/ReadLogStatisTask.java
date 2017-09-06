@@ -70,15 +70,16 @@ public class ReadLogStatisTask {
     public void execute2() throws Exception {
         logger.info("start readlog statis today");
 
-        DateTime toTime = new DateTime();
-        DateTime fromTime = toTime.plusMillis(40);
+        DateTime dateTime = new DateTime();
+        DateTime fromTime = dateTime.plusMillis(-40);
+        DateTime toTime = dateTime.plusDays(1).withMillisOfDay(0);
         statis(fromTime, toTime);
 
         logger.info("end readlog statis today");
     }
 
     private void statis(DateTime fromTime, DateTime toTime) throws Exception {
-        for (DateTime dateTime = fromTime; !dateTime.isAfter(toTime); dateTime = dateTime.plusDays(1)) {
+        for (DateTime dateTime = fromTime; dateTime.isBefore(toTime); dateTime = dateTime.plusDays(1)) {
             statis(dateTime);
         }
     }
