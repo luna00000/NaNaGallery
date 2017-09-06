@@ -41,8 +41,7 @@ public class ReadLogFacade {
 
     @Transactional(rollbackFor = Exception.class)
     @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
-                 routingKey = "action.add",
-                 body = "@readLogFacade.buildActionLogs(#userId, #readLogs)")
+                 routingKey = "action.add", body = "@readLogFacade.buildActionLogs(#userId, #readLogs, #extraMap)")
     public void addReadLog(long userId, Collection<ReadLog> readLogs, Map<String, Object> extraMap) {
         if (CollectionUtils.isEmpty(readLogs)) {
             return;
@@ -86,7 +85,7 @@ public class ReadLogFacade {
         }
     }
 
-    public List<ActionLog> buildActionLogs(long userId, Collection<ReadLog> readLogs) {
+    public List<ActionLog> buildActionLogs(long userId, Collection<ReadLog> readLogs, Map<String, Object> extraMap) {
         if (readLogs.isEmpty()) {
             return null;
         }
@@ -100,6 +99,9 @@ public class ReadLogFacade {
             actionLog.setUserId(userId);
             actionLog.setActionDuration(readLog.getEffectiveReadTimes());
             actionLog.setActionTime(readLog.getStartTime());
+            actionLog.setClientPlatform((String) extraMap.get("clientInfo.clientPlatform"));
+            actionLog.setClientVersion((String) extraMap.get("clientInfo.clientVersion"));
+            actionLog.setChannelId((String) extraMap.get("clientInfo.channelId"));
             actionLogs.add(actionLog);
         }
         if (actionLogs.isEmpty()) {
