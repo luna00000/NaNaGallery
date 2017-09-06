@@ -77,31 +77,36 @@ public class ReadLogStatisTask {
         logger.info("end readlog statis today");
     }
 
-    public void statis(final DateTime fromTime, final DateTime toTime) throws Exception {
+    private void statis(DateTime fromTime, DateTime toTime) throws Exception {
+        for (DateTime dateTime = fromTime; !dateTime.isAfter(toTime); dateTime = dateTime.plusDays(1)) {
+            statis(dateTime);
+        }
+    }
+
+    private void statis(final DateTime dateTime) throws Exception {
         BlockingExecutor executor = new BlockingExecutor(5);
         executor.setExecutorService(executorService);
         executor.setListener(new BlockingExecutor.Listener() {
             @Override
             public void finish() {
-                logger.info("all statis {}-{} task finished!", fromTime, toTime);
+                logger.info("[{}] statis task finished!", dateTime);
             }
         });
 
         long anchor = 0;
+        long fromTime = dateTime.withMillisOfDay(0).getMillis();
+        long toTime = fromTime + DateUtils.MILLIS_PER_DAY;
         while (true) {
             SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
             sqlPageQuery.setPageLimit(false);
-            sqlPageQuery.whereGreaterThanEquals("CreateTime", fromTime.getMillis())
-                        .andLessThan("CreateTime", toTime.getMillis()).andGreaterThan("UserId", anchor)
-                        .orderAsc("UserId");
+            sqlPageQuery.whereGreaterThanEquals("CreateTime", fromTime).andLessThan("CreateTime", toTime)
+                        .andGreaterThan("UserId", anchor).orderAsc("UserId");
             List<Long> userIds = localReadLogService.getUserIdByPageQuery(sqlPageQuery);
             if (userIds.isEmpty()) {
                 break;
             }
 
-            for (DateTime dateTime = fromTime; !dateTime.isAfter(toTime); dateTime = dateTime.plusDays(1)) {
-                executor.execute(new StatisTask(userIds, dateTime));
-            }
+            executor.execute(new StatisTask(userIds, dateTime));
 
             if (userIds.size() < 1000) {
                 break;
