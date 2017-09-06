@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.time.DateUtils;
@@ -42,7 +43,7 @@ public class ReadLogFacade {
     @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                  routingKey = "action.add",
                  body = "@readLogFacade.buildActionLogs(#userId, #readLogs)")
-    public void addReadLog(long userId, Collection<ReadLog> readLogs) {
+    public void addReadLog(long userId, Collection<ReadLog> readLogs, Map<String, Object> extraMap) {
         if (CollectionUtils.isEmpty(readLogs)) {
             return;
         }

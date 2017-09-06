@@ -1,6 +1,8 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,7 +25,16 @@ public class ReadLogServiceImpl implements ReadLogService {
 
     @Override
     public void addReadLog(long userId, String readLogs) throws ReadTimeServiceException {
+        this.addReadLogV2(userId, readLogs, null);
+    }
+
+    @Override
+    public void addReadLogV2(long userId, String readLogs,
+                             Map<String, Object> extraMap) throws ReadTimeServiceException {
+        if (extraMap == null) {
+            extraMap = new HashMap<>();
+        }
         List<ReadLog> readLogList = CollectionUtil.createList(JacksonUtil.readValue(readLogs, ReadLog[].class));
-        readLogFacade.addReadLog(userId, readLogList);
+        readLogFacade.addReadLog(userId, readLogList, extraMap);
     }
 }
