@@ -188,19 +188,26 @@ public class ReadDataAdapter {
         }
     }
 
-    public int getTotalEffectiveReadTimes(long userId) {
-        long time = System.currentTimeMillis();
-        int dayEffectiveReadTimes = addDayEffectiveReadTimes(userId, time, 0);
-        return getEffectiveReadTimesBefore(userId, time) + dayEffectiveReadTimes;
-    }
-
     /**
      * 获取某天之前的有效阅读时长，截止到当天的0点
      */
-    private int getEffectiveReadTimesBefore(long userId, long beforeTime) {
+    public int getEffectiveReadTimesBefore(long userId, long beforeTime) {
         int dayTime = DateUtil.getIntDate(beforeTime);
+        String key = keyMaker.make("effectiveReadTimesBefore", userId + "#" + dayTime);
+        Object obj = nkvService.get(key);
+        if (obj instanceof Integer) {
+            return (int) obj;
+        }
+
         SqlQuery sqlQuery = new SqlQuery();
         sqlQuery.whereEquals("UserId", userId).andLessThan("DayTime", dayTime);
-        return readLogStatisService.sumEffectiveReadTimes(sqlQuery);
+        int effectiveReadTimes = readLogStatisService.sumEffectiveReadTimes(sqlQuery);
+        nkvService.set(key, effectiveReadTimes, DateConstants.SECONDS_FIVE_MINUTES);
+        return effectiveReadTimes;
+    }
+
+    public int getTotalEffectiveReadTimes(long userId) {
+        long time = System.currentTimeMillis();
+        return getEffectiveReadTimesBefore(userId, time) + addDayEffectiveReadTimes(userId, time, 0);
     }
 }
