@@ -20,10 +20,10 @@
         ]]>
     </insert>
 
-    <select id="sumEffectiveReadTimes" parameterType="map" resultType="int">
+    <select id="sumEffectiveReadTimes" parameterType="map" resultType="Integer">
         <![CDATA[
             select sum(EffectiveReadTimes) from ReadLogStatis
-            where UserId = #{userId}
         ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
     </select>
 </mapper>

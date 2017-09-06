@@ -37,6 +37,13 @@
         <include refid="SqlQueryMapper.whereCondition"/>
     </select>
 
+    <select id="sumEffectiveReadTimesBySqlQuery" resultType="Integer">
+        <![CDATA[
+            select sum(EffectiveReadTimes) from ReadLog
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+    </select>
+
     <select id="sumReadWordsBySqlQuery" resultType="Integer">
         <![CDATA[
             select sum(ReadWords) from ReadLog

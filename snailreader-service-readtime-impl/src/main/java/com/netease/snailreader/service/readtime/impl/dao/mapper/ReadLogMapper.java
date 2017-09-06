@@ -26,6 +26,8 @@ public interface ReadLogMapper extends InterceptableComponent {
 
     Integer sumReadTimesBySqlQuery(@Param("sqlQuery") SqlQuery sqlQuery);
 
+    Integer sumEffectiveReadTimesBySqlQuery(@Param("sqlQuery") SqlQuery sqlQuery);
+
     Integer sumReadWordsBySqlQuery(@Param("sqlQuery") SqlQuery sqlQuery);
 
     List<Long> getUserIdByPageQuery(SqlPageQuery sqlPageQuery);

@@ -41,7 +41,8 @@ public class ReadLogFacade {
 
     @Transactional(rollbackFor = Exception.class)
     @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
-                 routingKey = "action.add", body = "@readLogFacade.buildActionLogs(#userId, #readLogs, #extraMap)")
+                 routingKey = "action.add",
+                 body = "@readLogFacade.buildActionLogs(#userId, #readLogs, #extraMap)")
     public void addReadLog(long userId, Collection<ReadLog> readLogs, Map<String, Object> extraMap) {
         if (CollectionUtils.isEmpty(readLogs)) {
             return;
@@ -50,7 +51,7 @@ public class ReadLogFacade {
         long time = System.currentTimeMillis();
         int addDayReadWords = 0;
         int addDayReadTimes = 0;
-        int addEffectiveReadTimes = 0;
+        int addDayEffectiveReadTimes = 0;
         long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
         long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
         for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
@@ -61,26 +62,26 @@ public class ReadLogFacade {
                 continue;
             }
 
-            if (dayZeroTime <= readLog.getStartTime() && readLog.getStartTime() < dayEndTime) {
-                addDayReadWords += readLog.getReadWords();
-                addDayReadTimes += readLog.getReadTimes();
-            }
-
             if (readLog.getEffectiveReadTimes() == null) {
                 readLog.setEffectiveReadTimes(readLog.getReadTimes());
             }
-            addEffectiveReadTimes += readLog.getEffectiveReadTimes();
+
+            if (dayZeroTime <= readLog.getStartTime() && readLog.getStartTime() < dayEndTime) {
+                addDayReadWords += readLog.getReadWords();
+                addDayReadTimes += readLog.getReadTimes();
+                addDayEffectiveReadTimes += readLog.getEffectiveReadTimes();
+            }
         }
 
         try {
             readDataAdapter.addDayReadWords(userId, time, addDayReadWords);
             readDataAdapter.addUsedDayReadTimes(userId, time, addDayReadTimes);
-            readDataAdapter.addTotalEffectiveReadTimes(userId, addEffectiveReadTimes);
+            readDataAdapter.addDayEffectiveReadTimes(userId, time, addDayEffectiveReadTimes);
             localReadLogService.addReadLog(userId, readLogs);
         } catch (Exception e) {
             readDataAdapter.removeDayReadWordsCache(userId, time);
             readDataAdapter.removeUsedDayReadTimesCache(userId, time);
-            readDataAdapter.removeTotalEffectiveReadTimesCache(userId);
+            readDataAdapter.removeDayEffectiveReadTimesCache(userId, time);
             throw e;
         }
     }

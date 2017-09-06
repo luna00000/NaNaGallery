@@ -77,6 +77,11 @@ public class LocalReadLogService {
         return result == null ? 0 : result;
     }
 
+    public int sumEffectiveReadTimesBySqlQuery(SqlQuery sqlQuery) {
+        Integer result = readLogMapper.sumEffectiveReadTimesBySqlQuery(sqlQuery);
+        return result == null ? 0 : result;
+    }
+
     public int sumReadWordsBySqlQuery(SqlQuery sqlQuery) {
         Integer result = readLogMapper.sumReadWordsBySqlQuery(sqlQuery);
         return result == null ? 0 : result;

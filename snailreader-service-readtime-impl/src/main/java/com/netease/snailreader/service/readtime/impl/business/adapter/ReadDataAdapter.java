@@ -30,7 +30,7 @@ public class ReadDataAdapter {
 
     private static final String NAMESPACE_DAY_READ_TIMES = "dayReadTimes_v2";
 
-    private static final String NAMESPACE_TOTAL_EFFECTIVE_READ_TIMES = "totalEffectiveReadTimes";
+    private static final String NAMESPACE_DAY_EFFECTIVE_READ_TIMES = "dayEffectiveReadTimes";
 
     @Autowired
     private LocalReadLogService localReadLogService;
@@ -153,26 +153,32 @@ public class ReadDataAdapter {
         return leftDayReadTimes;
     }
 
-    public int addTotalEffectiveReadTimes(final long userId, int addEffectiveReadTimes) {
-        String key = keyMaker.make(NAMESPACE_TOTAL_EFFECTIVE_READ_TIMES, userId);
+    public int addDayEffectiveReadTimes(final long userId, long time, int addEffectiveReadTimes) {
+        final long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
+        final long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
 
+        String key = keyMaker.make(NAMESPACE_DAY_EFFECTIVE_READ_TIMES, userId + "#" + dayZeroTime);
         if (nkvService.getLock(key + "#fix_remove", DateConstants.SECONDS_FIVE_MINUTES)) {
-            removeTotalEffectiveReadTimesCache(userId);
+            removeDayEffectiveReadTimesCache(userId, time);
         }
 
         return nkvService.incrCounter(key, addEffectiveReadTimes, new ValueSupplier<Void, Integer>() {
             @Override
             public Integer get(Void key) {
-                return readLogStatisService.sumEffectiveReadTimes(userId);
+                SqlQuery sqlQuery = new SqlQuery();
+                sqlQuery.whereEquals("UserId", userId).andGreaterThanEquals("StartTime", dayZeroTime)
+                        .andLessThan("StartTime", dayEndTime);
+                return localReadLogService.sumEffectiveReadTimesBySqlQuery(sqlQuery);
             }
         });
     }
 
-    public void removeTotalEffectiveReadTimesCache(long userId) {
-        String key = keyMaker.make(NAMESPACE_TOTAL_EFFECTIVE_READ_TIMES, userId);
+    public void removeDayEffectiveReadTimesCache(long userId, long time) {
+        long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
+        String key = keyMaker.make(NAMESPACE_DAY_EFFECTIVE_READ_TIMES, userId + "#" + dayZeroTime);
 
         if (logger.isDebugEnabled()) {
-            logger.debug("removeTotalEffectiveReadTimesCache of {}", key);
+            logger.debug("removeDayEffectiveReadTimesCache of {}", key);
         }
 
         for (int i = 0; i < 3; i++) {
@@ -180,5 +186,21 @@ public class ReadDataAdapter {
                 return;
             }
         }
+    }
+
+    public int getTotalEffectiveReadTimes(long userId) {
+        long time = System.currentTimeMillis();
+        int dayEffectiveReadTimes = addDayEffectiveReadTimes(userId, time, 0);
+        return getEffectiveReadTimesBefore(userId, time) + dayEffectiveReadTimes;
+    }
+
+    /**
+     * 获取某天之前的有效阅读时长，截止到当天的0点
+     */
+    private int getEffectiveReadTimesBefore(long userId, long beforeTime) {
+        int dayTime = DateUtil.getIntDate(beforeTime);
+        SqlQuery sqlQuery = new SqlQuery();
+        sqlQuery.whereEquals("UserId", userId).andLessThan("DayTime", dayTime);
+        return readLogStatisService.sumEffectiveReadTimes(sqlQuery);
     }
 }
