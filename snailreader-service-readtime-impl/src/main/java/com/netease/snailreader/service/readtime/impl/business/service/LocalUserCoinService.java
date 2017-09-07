@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -66,5 +67,20 @@ public class LocalUserCoinService {
 
     public Map<String, UserCoin> getPlatformUserCoinMap(long userId) {
         return userCoinMapper.getPlatformUserCoinMap(userId);
+    }
+
+    public Map<String, Integer> getPlatformCoinMap(long userId) {
+        Map<String, UserCoin> userCoinMap = getPlatformUserCoinMap(userId);
+        Map<String, Integer> result = new HashMap<>(userCoinMap.size());
+        for (Map.Entry<String, UserCoin> entry : userCoinMap.entrySet()) {
+            result.put(entry.getKey(), entry.getValue().getCoins());
+        }
+        return result;
+    }
+
+    public int getPlatformCoin(long userId, String platform) {
+        Map<String, UserCoin> userCoinMap = getPlatformUserCoinMap(userId);
+        UserCoin userCoin = userCoinMap.get(platform);
+        return userCoin == null ? 0 : userCoin.getCoins();
     }
 }
