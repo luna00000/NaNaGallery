@@ -70,13 +70,19 @@ public class ReadLogMessageHandler {
                 return;
             }
 
-            doUserCoinCalc(userId, platform);
+            String deviceId = null;
+            JsonNode deviceIdNode = rootNode.get("clientInfo.deviceId");
+            if (deviceIdNode != null) {
+                deviceId = deviceIdNode.asText(null);
+            }
+
+            doUserCoinCalc(userId, platform, deviceId);
         } catch (Exception e) {
             logger.error("error add user coins", e);
         }
     }
 
-    private void doUserCoinCalc(final long userId, String platform) {
+    private void doUserCoinCalc(final long userId, String platform, String deviceId) {
         final String key = keyMaker.make("leftEffectiveReadTimes", userId);
         final int secondsPerCoin = DateConstants.SECONDS_PER_HOUR;
         ValueSupplier<Void, Integer> supplier = new ValueSupplier<Void, Integer>() {
@@ -99,7 +105,7 @@ public class ReadLogMessageHandler {
         String relatedId = String.valueOf(consumeTimes);
         int gainWay = UserCoinGainWay.READ_TIME_CONVERT.getIntValue();
         try {
-            localUserCoinService.addUserCoins(userId, newCoins, gainWay, relatedId, platform, null);
+            localUserCoinService.addUserCoins(userId, newCoins, gainWay, relatedId, platform, deviceId);
         } catch (Exception e) {
             nkvService.remove(key);
             throw e;
