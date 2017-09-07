@@ -98,6 +98,11 @@ public class ReadLogMessageHandler {
         //有效阅读时长转化为蜗牛壳没有相关id，相关id记录的是消耗的有效阅读时长（秒），防止后续因调整转换比例而丢失数据
         String relatedId = String.valueOf(consumeTimes);
         int gainWay = UserCoinGainWay.READ_TIME_CONVERT.getIntValue();
-        localUserCoinService.addUserCoins(userId, newCoins, gainWay, relatedId, platform, null);
+        try {
+            localUserCoinService.addUserCoins(userId, newCoins, gainWay, relatedId, platform, null);
+        } catch (Exception e) {
+            nkvService.remove(key);
+            throw e;
+        }
     }
 }
