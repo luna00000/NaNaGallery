@@ -43,8 +43,8 @@ public class MessageInterceptor extends SpelExpressionSupport implements Ordered
     }
 
     @Around("execution(* com.netease.snailreader.service.readtime.impl.business..*.*(..))" + " && " +
-            "@annotation(sendMessage)")
-    public Object invoke(ProceedingJoinPoint pjp, SendMessage sendMessage) throws Throwable {
+            "@annotation(sendMessages)")
+    public Object invoke(ProceedingJoinPoint pjp, SendMessages sendMessages) throws Throwable {
         // get the arguments before proceed because the arguments may changed after proceed
         MethodSignature sig = (MethodSignature) pjp.getSignature();
         Method method = sig.getMethod();
@@ -54,17 +54,20 @@ public class MessageInterceptor extends SpelExpressionSupport implements Ordered
 
         // make the return value to evaluate
         Map<String, Object> variables = CollectionUtil.createMap("returnValue", obj);
-        Object body = evaluate(sendMessage.body(), method, arguments, variables);
-        sendMessage(sendMessage, body);
+        for (SendMessage sendMessage : sendMessages.value()) {
+            sendMessage(sendMessage, method, arguments, variables);
+        }
 
         return obj;
     }
 
-    private void sendMessage(SendMessage sendMessage, Object body) {
-        if (body == null) {
-            return;
-        }
+    private void sendMessage(SendMessage sendMessage, Method method, Object[] arguments,
+                             Map<String, Object> variables) {
         try {
+            Object body = evaluate(sendMessage.body(), method, arguments, variables);
+            if (body == null) {
+                return;
+            }
             rabbitTemplate.convertAndSend(sendMessage.exchange(), sendMessage.routingKey(), body);
         } catch (Exception e) {
             logger.error("send message error", e);

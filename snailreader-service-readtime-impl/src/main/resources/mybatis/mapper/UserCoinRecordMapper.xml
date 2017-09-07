@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.UserCoinRecordMapper">
+
+    <insert id="addRecord">
+        <![CDATA[
+            insert into UserCoinRecord
+            (Id, UserId, Platform, DeviceId, GainCoins, GainWay, RelatedId, OldCoins, NewCoins, CreateTime)
+            values
+            (seq, #{userId}, #{platform}, #{deviceId}, #{gainCoins}, #{gainWay}, #{relatedId}, #{oldCoins}, #{newCoins}, #{createTime})
+        ]]>
+    </insert>
+
+    <select id="getConvertedTimes" parameterType="map" resultType="Integer">
+        <![CDATA[
+            select sum(RelatedId) from UserCoinRecord
+            where UserId = #{userId} and GainWay = 1
+        ]]>
+    </select>
+
+</mapper>

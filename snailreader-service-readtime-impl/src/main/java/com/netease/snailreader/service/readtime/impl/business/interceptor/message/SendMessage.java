@@ -1,6 +1,5 @@
 package com.netease.snailreader.service.readtime.impl.business.interceptor.message;
 
-import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
@@ -13,7 +12,7 @@ import java.lang.annotation.Target;
  * @see MessageInterceptor
  */
 @Retention(RetentionPolicy.RUNTIME)
-@Target({ ElementType.METHOD })
+@Target({})
 public @interface SendMessage {
 
     String exchange();

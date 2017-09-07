@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
+import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessages;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.ResourceType;
@@ -40,10 +41,15 @@ public class ReadLogFacade {
     private ReadDataAdapter readDataAdapter;
 
     @Transactional(rollbackFor = Exception.class)
-    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
-                 routingKey = "action.add",
-                 body = "@readLogFacade.buildActionLogs(#userId, #readLogs, #extraMap)")
-    public void addReadLog(long userId, Collection<ReadLog> readLogs, Map<String, Object> extraMap) {
+
+    @SendMessages(value = { @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                         routingKey = "action.add",
+                                         body = "@readLogFacade.buildActionLogs(#userId, #readLogs, #extraMap)"),
+                            @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                         routingKey = "readlog.add",
+                                         body = "#extraMap") })
+    public void addReadLog(final long userId, List<ReadLog> readLogs, Map<String, Object> extraMap) {
+        extraMap.put("userId", userId);
         if (CollectionUtils.isEmpty(readLogs)) {
             return;
         }

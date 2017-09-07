@@ -18,6 +18,7 @@ import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
+import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessages;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
@@ -72,9 +73,9 @@ public class ReadTimeFacade {
 
     @SuppressWarnings("deprecation")
     @Transactional(rollbackFor = Exception.class)
-    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
-                 routingKey = "readtimetrade.paid",
-                 body = "@readTimeFacade.buildReadTimePaidMessage(#payment)")
+    @SendMessages(@SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                               routingKey = "readtimetrade.paid",
+                               body = "@readTimeFacade.buildReadTimePaidMessage(#payment)"))
     public void updateReadTimeTradeAsPaid(ReadTimeTrade trade, Payment payment, long payTime, long time) {
         if (trade.getTradeStatus() != TradeStatus.UNPAID) {
             logger.error("unexpected trade status, tradeNo:{}, tradeStatus:{}", trade.getTradeNo(),
@@ -137,9 +138,9 @@ public class ReadTimeFacade {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
-                 routingKey = "readtimetrade.paid",
-                 body = "@readTimeFacade.buildReadTimePaidMessage(#iapList)")
+    @SendMessages(@SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                               routingKey = "readtimetrade.paid",
+                               body = "@readTimeFacade.buildReadTimePaidMessage(#iapList)"))
     public List<String> addIapTrades(long userId, List<IAP> iapList, String clientPlatform, String deviceId,
                                      String ip) {
         List<String> result = new ArrayList<String>();
