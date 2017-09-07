@@ -90,7 +90,7 @@ public class ReadLogStatisTask {
         executor.setListener(new BlockingExecutor.Listener() {
             @Override
             public void finish() {
-                logger.info("[{}] statis task finished!", dateTime);
+                logger.info("[{}] statis task finished!", dateTime.toString("yyyy-MM-dd HH:mm:ss"));
             }
         });
 
@@ -148,7 +148,8 @@ public class ReadLogStatisTask {
                 }
                 builder.append(userIds.get(i));
             }
-            logger.error("statis readlog error, userIds:{}, dateTime:{}", builder.toString(), dateTime);
+            logger.error("statis readlog error, userIds:{}, dateTime:{}", builder.toString(),
+                         dateTime.toString("yyyy-MM-dd HH:mm:ss"));
         }
 
         private boolean statisReadLog(long userId) {
@@ -156,7 +157,8 @@ public class ReadLogStatisTask {
                 addOrUpdateReadLog(userId);
                 return true;
             } catch (Exception e) {
-                logger.error("statis readlog error, userId:{}, dateTime:{}", userId, dateTime, e);
+                logger.error("statis readlog error, userId:{}, dateTime:{}", userId,
+                             dateTime.toString("yyyy-MM-dd HH:mm:ss"), e);
             }
             return false;
         }
