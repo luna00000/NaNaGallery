@@ -65,13 +65,13 @@ public class ReadLogStatisTask {
     /**
      * 统计当天阅读记录
      */
-    @Scheduled(cron = "0 0/30 * * * ?")
+    @Scheduled(cron = "0 0/10 * * * ?")
     @ScheduledTask
     public void execute2() throws Exception {
         logger.info("start readlog statis today");
 
         DateTime dateTime = new DateTime();
-        DateTime fromTime = dateTime.plusMillis(-40);
+        DateTime fromTime = dateTime.plusMillis(-15);
         DateTime toTime = dateTime.plusDays(1).withMillisOfDay(0);
         statis(fromTime, toTime);
 
