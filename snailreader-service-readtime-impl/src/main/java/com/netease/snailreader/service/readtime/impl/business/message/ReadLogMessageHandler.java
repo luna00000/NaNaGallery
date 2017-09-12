@@ -84,7 +84,7 @@ public class ReadLogMessageHandler {
 
     private void doUserCoinCalc(final long userId, String platform, String deviceId) {
         final String key = keyMaker.make("leftEffectiveReadTimes", userId);
-        final int secondsPerCoin = DateConstants.SECONDS_PER_HOUR;
+        final int secondsPerHundredCoin = DateConstants.SECONDS_PER_HOUR;
         ValueSupplier<Void, Integer> supplier = new ValueSupplier<Void, Integer>() {
             @Override
             public Integer get(Void key) {
@@ -94,18 +94,19 @@ public class ReadLogMessageHandler {
         };
 
         int leftEffectiveReadTimes = nkvService.incrCounter(key, 0, supplier);
-        int newCoins = leftEffectiveReadTimes / secondsPerCoin;
-        if (newCoins <= 0) {
+        int hundredCoins = leftEffectiveReadTimes / secondsPerHundredCoin;
+        if (hundredCoins <= 0) {
             return;
         }
 
-        int consumeTimes = newCoins * secondsPerCoin;
+        int consumeTimes = hundredCoins * secondsPerHundredCoin;
         nkvService.decrCounter(key, consumeTimes, supplier);
         //有效阅读时长转化为蜗牛壳没有相关id，相关id记录的是消耗的有效阅读时长（秒），防止后续因调整转换比例而丢失数据
         String relatedId = String.valueOf(consumeTimes);
+        int gainCoins = hundredCoins * 100;
         int gainWay = UserCoinGainWay.READ_TIME_CONVERT.getIntValue();
         try {
-            localUserCoinService.addUserCoins(userId, newCoins, gainWay, relatedId, platform, deviceId);
+            localUserCoinService.addUserCoins(userId, gainCoins, gainWay, relatedId, platform, deviceId);
         } catch (Exception e) {
             nkvService.remove(key);
             throw e;
