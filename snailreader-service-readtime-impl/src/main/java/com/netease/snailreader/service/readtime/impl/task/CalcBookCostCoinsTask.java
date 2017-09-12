@@ -1,17 +1,27 @@
 package com.netease.snailreader.service.readtime.impl.task;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.core.ExchangeTypes;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.rabbit.annotation.Exchange;
+import org.springframework.amqp.rabbit.annotation.Queue;
+import org.springframework.amqp.rabbit.annotation.QueueBinding;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.impl.business.service.BookService;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.entity.Book;
+import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
  * Created On 09/12 2017
@@ -55,6 +65,34 @@ public class CalcBookCostCoinsTask {
             anchor = books.get(books.size() - 1).getBookId();
         }
         logger.info("end CalcBookCostCoinsTask");
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.BookIndexMessageListener.rebuildBookIndex",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "snailreader_protocol.edit.publish.book"))
+    public void rebuildBookIndex(Message message) {
+        String body = new String(message.getBody());
+
+        if (logger.isDebugEnabled()) {
+            logger.debug("handle message book publish, message:{}", body);
+        }
+
+        long bookId = 0;
+        try {
+            JsonNode rootNode = JacksonUtil.readTree(body);
+            bookId = rootNode.get("resourceId").asLong();
+        } catch (Exception e) {
+            logger.error("error handle message book publish, message:{}", body, e);
+        }
+        if (bookId <= 0) {
+            return;
+        }
+
+        updateCostCoins(bookService.getBooks(Collections.singleton(bookId)));
     }
 
     private void updateCostCoins(Collection<Book> books) {
