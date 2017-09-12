@@ -5,7 +5,7 @@
 
     <insert id="addRecord" useGeneratedKeys="true" keyProperty="id">
         <![CDATA[
-            insert into UserCoinRecord
+            insert into BookExchangeRecord
             (Id, UserId, BookId, UseCoins, CreateTime, UpdateTime)
             values
             (seq, #{userId}, #{bookId}, #{useCoins}, #{createTime}, #{updateTime})
