@@ -26,4 +26,20 @@
         </foreach>
     </select>
 
+    <resultMap id="BookUuidPrice" type="KeyValueEntry">
+        <id property="key" column="SourceUuid"/>
+        <id property="value" column="VipPrice"/>
+    </resultMap>
+    <select id="getBookPrices" parameterType="map" resultMap="BookUuidPrice">
+        <![CDATA[
+            select SourceUuid, VipPrice from PRIS_BookSource
+            where SourceUuid in
+        ]]>
+        <foreach collection="bookUuids" item="uuid" open="(" separator="," close=")">
+            <![CDATA[
+                #{uuid}
+            ]]>
+        </foreach>
+    </select>
+
 </mapper>

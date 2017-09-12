@@ -73,6 +73,8 @@ public class Book implements Serializable {
 
     private long defaultQuestionId;
 
+    private int costCoins;
+
     public long getBookId() {
         return bookId;
     }
@@ -287,5 +289,13 @@ public class Book implements Serializable {
 
     public void setDefaultQuestionId(long defaultQuestionId) {
         this.defaultQuestionId = defaultQuestionId;
+    }
+
+    public int getCostCoins() {
+        return costCoins;
+    }
+
+    public void setCostCoins(int costCoins) {
+        this.costCoins = costCoins;
     }
 }
