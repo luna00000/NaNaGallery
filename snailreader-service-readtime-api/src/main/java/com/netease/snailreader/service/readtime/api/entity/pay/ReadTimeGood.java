@@ -86,7 +86,7 @@ public class ReadTimeGood implements Serializable {
         return getStatus() == 0;
     }
 
-    public boolean isRenewable() {
+    public boolean isAutoRenewable() {
         return getItunesId() != null && getItunesId().endsWith("_renewing");
     }
 }
