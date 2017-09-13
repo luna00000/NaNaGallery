@@ -40,8 +40,6 @@ public class ReadDataAdapter {
 
     private static final String NAMESPACE_DAY_EXCHANGED_READ_TIMES = "dayExchangedReadTimes";
 
-    private static final String NAMESPACE_DAY_EFFECTIVE_READ_TIMES = "dayEffectiveReadTimes";
-
     @Autowired
     private NkvService nkvService;
 
@@ -246,47 +244,12 @@ public class ReadDataAdapter {
         return leftDayReadTimes;
     }
 
-    public int addDayEffectiveReadTimes(final long userId, long time, int addEffectiveReadTimes) {
-        final long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
-        final long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
-
-        String key = keyMaker.make(NAMESPACE_DAY_EFFECTIVE_READ_TIMES, userId + "#" + dayZeroTime);
-        if (nkvService.getLock(key + "#fix_remove", DateConstants.SECONDS_FIVE_MINUTES)) {
-            removeDayEffectiveReadTimesCache(userId, time);
-        }
-
-        return nkvService.incrCounter(key, addEffectiveReadTimes, new ValueSupplier<Void, Integer>() {
-            @Override
-            public Integer get(Void key) {
-                SqlQuery sqlQuery = new SqlQuery();
-                sqlQuery.whereEquals("UserId", userId).andGreaterThanEquals("StartTime", dayZeroTime)
-                        .andLessThan("StartTime", dayEndTime);
-                return localReadLogService.sumEffectiveReadTimesBySqlQuery(sqlQuery);
-            }
-        });
-    }
-
-    public void removeDayEffectiveReadTimesCache(long userId, long time) {
-        long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
-        String key = keyMaker.make(NAMESPACE_DAY_EFFECTIVE_READ_TIMES, userId + "#" + dayZeroTime);
-
-        if (logger.isDebugEnabled()) {
-            logger.debug("removeDayEffectiveReadTimesCache of {}", key);
-        }
-
-        for (int i = 0; i < 3; i++) {
-            if (nkvService.remove(key)) {
-                return;
-            }
-        }
-    }
-
     /**
-     * 获取某天之前的有效阅读时长，截止到当天的0点
+     * 获取某天之前的阅读时长，截止到当天的0点
      */
-    public int getEffectiveReadTimesBefore(long userId, long beforeTime) {
+    public int getTotalReadTimesBefore(long userId, long beforeTime) {
         int dayTime = DateUtil.getIntDate(beforeTime);
-        String key = keyMaker.make("effectiveReadTimesBefore", userId + "#" + dayTime);
+        String key = keyMaker.make("readTimesBefore", userId + "#" + dayTime);
         Object obj = nkvService.get(key);
         if (obj instanceof Integer) {
             return (int) obj;
@@ -294,13 +257,13 @@ public class ReadDataAdapter {
 
         SqlQuery sqlQuery = new SqlQuery();
         sqlQuery.whereEquals("UserId", userId).andLessThan("DayTime", dayTime);
-        int effectiveReadTimes = readLogStatisService.sumEffectiveReadTimes(sqlQuery);
-        nkvService.set(key, effectiveReadTimes, DateConstants.SECONDS_FIVE_MINUTES);
-        return effectiveReadTimes;
+        int readTimes = readLogStatisService.sumReadTimes(sqlQuery);
+        nkvService.set(key, readTimes, DateConstants.SECONDS_FIVE_MINUTES);
+        return readTimes;
     }
 
-    public int getTotalEffectiveReadTimes(long userId) {
+    public int getTotalReadTimes(long userId) {
         long time = System.currentTimeMillis();
-        return getEffectiveReadTimesBefore(userId, time) + addDayEffectiveReadTimes(userId, time, 0);
+        return getTotalReadTimesBefore(userId, time) + addUsedDayReadTimes(userId, time, 0);
     }
 }

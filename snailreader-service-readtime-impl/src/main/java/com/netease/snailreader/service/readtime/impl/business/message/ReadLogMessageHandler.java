@@ -83,18 +83,18 @@ public class ReadLogMessageHandler {
     }
 
     private void doUserCoinCalc(final long userId, String platform, String deviceId) {
-        final String key = keyMaker.make("leftEffectiveReadTimes", userId);
+        final String key = keyMaker.make("leftReadTimes", userId);
         final int secondsPerHundredCoin = DateConstants.SECONDS_PER_HOUR;
         ValueSupplier<Void, Integer> supplier = new ValueSupplier<Void, Integer>() {
             @Override
             public Integer get(Void key) {
                 int convertedTimes = localUserCoinService.getConvertedTimes(userId);
-                return readDataAdapter.getTotalEffectiveReadTimes(userId) - convertedTimes;
+                return readDataAdapter.getTotalReadTimes(userId) - convertedTimes;
             }
         };
 
-        int leftEffectiveReadTimes = nkvService.incrCounter(key, 0, supplier);
-        int hundredCoins = leftEffectiveReadTimes / secondsPerHundredCoin;
+        int leftReadTimes = nkvService.incrCounter(key, 0, supplier);
+        int hundredCoins = leftReadTimes / secondsPerHundredCoin;
         if (hundredCoins <= 0) {
             return;
         }

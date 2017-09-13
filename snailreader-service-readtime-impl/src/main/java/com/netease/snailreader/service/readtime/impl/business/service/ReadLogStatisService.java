@@ -24,8 +24,8 @@ public class ReadLogStatisService {
         readLogStatisMapper.addStatis(statises);
     }
 
-    public int sumEffectiveReadTimes(SqlQuery sqlQuery) {
-        Integer result = readLogStatisMapper.sumEffectiveReadTimes(sqlQuery);
+    public int sumReadTimes(SqlQuery sqlQuery) {
+        Integer result = readLogStatisMapper.sumReadTimes(sqlQuery);
         return result == null ? 0 : result;
     }
 }

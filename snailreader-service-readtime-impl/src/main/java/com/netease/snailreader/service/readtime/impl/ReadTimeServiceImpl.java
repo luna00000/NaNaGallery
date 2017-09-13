@@ -63,7 +63,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     }
 
     @Override
-    public int getTotalEffectiveReadTimes(long userId) throws ReadTimeServiceException {
-        return readDataAdapter.getTotalEffectiveReadTimes(userId);
+    public int getTotalReadTimes(long userId) throws ReadTimeServiceException {
+        return readDataAdapter.getTotalReadTimes(userId);
     }
 }

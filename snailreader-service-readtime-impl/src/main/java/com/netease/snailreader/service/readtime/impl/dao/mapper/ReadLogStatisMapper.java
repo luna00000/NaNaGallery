@@ -19,5 +19,5 @@ public interface ReadLogStatisMapper extends InterceptableComponent {
     @Interceptable
     void addStatis(@NotEmpty @SplitParam @Param("statises") List<ReadLogStatis> statises);
 
-    Integer sumEffectiveReadTimes(@Param("sqlQuery") SqlQuery userId);
+    Integer sumReadTimes(@Param("sqlQuery") SqlQuery sqlQuery);
 }

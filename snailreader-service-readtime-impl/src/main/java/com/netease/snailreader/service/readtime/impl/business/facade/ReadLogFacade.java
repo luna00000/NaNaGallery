@@ -85,13 +85,11 @@ public class ReadLogFacade {
         long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
         int addDayReadWords = 0;
         int addDayReadTimes = 0;
-        int addDayEffectiveReadTimes = 0;
         int addDayExchangedReadTimes = 0;
         for (ReadLog readLog : readLogs) {
             if (dayZeroTime <= readLog.getStartTime() && readLog.getStartTime() < dayEndTime) {
                 addDayReadWords += readLog.getReadWords();
                 addDayReadTimes += readLog.getReadTimes();
-                addDayEffectiveReadTimes += readLog.getEffectiveReadTimes();
 
                 BookExchangeRecord record = recordMap.get(readLog.getBookId());
                 if (record != null && readLog.getStartTime() >= record.getCreateTime()) {
@@ -102,7 +100,6 @@ public class ReadLogFacade {
 
         final int finalAddDayReadWords = addDayReadWords;
         final int finalAddDayReadTimes = addDayReadTimes;
-        final int finalAddDayEffectiveReadTimes = addDayEffectiveReadTimes;
         final int finalAddExchangedDayReadTimes = addDayExchangedReadTimes;
         DefaultExecuteChain chain = new DefaultExecuteChain();
         chain.addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
@@ -124,16 +121,6 @@ public class ReadLogFacade {
             @Override
             public void execute() {
                 readDataAdapter.addUsedDayReadTimes(userId, time, finalAddDayReadTimes);
-            }
-        }).addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
-            @Override
-            public void rollback() {
-                readDataAdapter.removeDayEffectiveReadTimesCache(userId, time);
-            }
-
-            @Override
-            public void execute() {
-                readDataAdapter.addDayEffectiveReadTimes(userId, time, finalAddDayEffectiveReadTimes);
             }
         }).addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
             @Override
