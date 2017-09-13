@@ -32,5 +32,7 @@ public interface ReadLogMapper extends InterceptableComponent {
 
     List<Long> getUserIdByPageQuery(SqlPageQuery sqlPageQuery);
 
+    List<Long> getBookIdByPageQuery(SqlPageQuery sqlPageQuery);
+
     List<ReadLogStatis> getStatises(@Param("sqlQuery") SqlQuery sqlQuery);
 }

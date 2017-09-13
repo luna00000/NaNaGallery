@@ -12,4 +12,18 @@
         ]]>
     </insert>
 
+    <select id="getRecordMap" parameterType="map" resultType="BookExchangeRecord">
+        <![CDATA[
+            select * from BookExchangeRecord
+            where UserId = #{userId} and BookId in
+        ]]>
+        <foreach collection="bookIds" item="bookId" open="(" separator="," close=")">
+            <![CDATA[
+                #{bookId}
+            ]]>
+        </foreach>
+        <![CDATA[
+           and Status = 0
+        ]]>
+    </select>
 </mapper>

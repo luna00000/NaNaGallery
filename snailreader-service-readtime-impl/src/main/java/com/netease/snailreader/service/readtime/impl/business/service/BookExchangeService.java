@@ -1,5 +1,12 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -17,5 +24,24 @@ public class BookExchangeService {
 
     public void addRecord(BookExchangeRecord record) {
         bookExchangeRecordMapper.addRecord(record);
+    }
+
+    public List<BookExchangeRecord> getRecords(long userId, Collection<Long> bookIds) {
+        Map<Long, BookExchangeRecord> map = getRecordMap(userId, bookIds);
+        List<BookExchangeRecord> result = new ArrayList<>(bookIds.size());
+        for (Long bookId : bookIds) {
+            BookExchangeRecord record = map.get(bookId);
+            if (record != null) {
+                result.add(record);
+            }
+        }
+        return result;
+    }
+
+    public Map<Long, BookExchangeRecord> getRecordMap(long userId, Collection<Long> bookIds) {
+        if (CollectionUtils.isEmpty(bookIds)) {
+            return new HashMap<>();
+        }
+        return bookExchangeRecordMapper.getRecordMap(userId, bookIds);
     }
 }

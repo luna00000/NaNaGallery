@@ -1,5 +1,10 @@
 package com.netease.snailreader.service.readtime.impl.business.adapter;
 
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
+
 import org.apache.commons.lang3.time.DateUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,12 +15,15 @@ import com.netease.snailreader.common.component.adapter.ValueSupplier;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
+import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
 
 /**
  * @author baizhichao
@@ -30,7 +38,12 @@ public class ReadDataAdapter {
 
     private static final String NAMESPACE_DAY_READ_TIMES = "dayReadTimes_v2";
 
+    private static final String NAMESPACE_DAY_EXCHANGED_READ_TIMES = "dayExchangedReadTimes";
+
     private static final String NAMESPACE_DAY_EFFECTIVE_READ_TIMES = "dayEffectiveReadTimes";
+
+    @Autowired
+    private NkvService nkvService;
 
     @Autowired
     private LocalReadLogService localReadLogService;
@@ -42,7 +55,7 @@ public class ReadDataAdapter {
     private ReadLogStatisService readLogStatisService;
 
     @Autowired
-    private NkvService nkvService;
+    private BookExchangeService bookExchangeService;
 
     /**
      * 更新用户当天已经阅读的字数
@@ -89,7 +102,7 @@ public class ReadDataAdapter {
     }
 
     /**
-     * 更新用户当天已经阅读的时长
+     * 更新用户当天已经阅读的时长（剔除兑换书籍的阅读时长）
      *
      * @param addDayReadTimes 增加的阅读时长,单位秒
      * @return 当天累计阅读时长
@@ -103,7 +116,7 @@ public class ReadDataAdapter {
             removeUsedDayReadTimesCache(userId, time);
         }
 
-        return nkvService.incrCounter(key, addDayReadTimes, new ValueSupplier<Void, Integer>() {
+        int usedReadTimes = nkvService.incrCounter(key, addDayReadTimes, new ValueSupplier<Void, Integer>() {
             @Override
             public Integer get(Void key) {
                 SqlQuery sqlQuery = new SqlQuery();
@@ -112,6 +125,7 @@ public class ReadDataAdapter {
                 return localReadLogService.sumReadTimesBySqlQuery(sqlQuery);
             }
         });
+        return usedReadTimes - addExchangedDayReadTimes(userId, time, 0);
     }
 
     /**
@@ -130,6 +144,85 @@ public class ReadDataAdapter {
                 return;
             }
         }
+    }
+
+    /**
+     * 获取用户当天所有兑换书籍阅读的时长
+     */
+    public int addExchangedDayReadTimes(final long userId, final long time, int addExchangedDayReadTimes) {
+        long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
+
+        String key = keyMaker.make(NAMESPACE_DAY_EXCHANGED_READ_TIMES, userId + "#" + dayZeroTime);
+        if (nkvService.getLock(key + "#fix_remove", DateConstants.SECONDS_FIVE_MINUTES)) {
+            removeExchangedDayReadTimesCache(userId, time);
+        }
+
+        return nkvService.incrCounter(key, addExchangedDayReadTimes, new ValueSupplier<Void, Integer>() {
+            @Override
+            public Integer get(Void key) {
+                return getExchangedDayReadTimes(userId, time);
+            }
+        });
+    }
+
+    public void removeExchangedDayReadTimesCache(long userId, long time) {
+        long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
+        String key = keyMaker.make(NAMESPACE_DAY_EXCHANGED_READ_TIMES, userId + "#" + dayZeroTime);
+
+        if (logger.isDebugEnabled()) {
+            logger.debug("removeExchangedDayReadTimesCache of {}", key);
+        }
+
+        for (int i = 0; i < 3; i++) {
+            if (nkvService.remove(key)) {
+                return;
+            }
+        }
+    }
+
+    private int getExchangedDayReadTimes(long userId, long time) {
+        long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
+        long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
+        long anchor = 0L;
+        int result = 0;
+        while (true) {
+            SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
+            sqlPageQuery.setPageLimit(false);
+            sqlPageQuery.whereEquals("UserId", userId).andGreaterThanEquals("StartTime", dayZeroTime)
+                        .andLessThan("StartTime", dayEndTime).andGreaterThan("BookId", anchor).orderAsc("BookId");
+            List<Long> bookIds = localReadLogService.getBookIdByPageQuery(sqlPageQuery);
+            if (bookIds.isEmpty()) {
+                break;
+            }
+            anchor = bookIds.get(bookIds.size() - 1);
+
+            Set<Long> beforeTodayBookIds = new HashSet<>(bookIds.size());
+            List<BookExchangeRecord> records = bookExchangeService.getRecords(userId, bookIds);
+            for (Iterator<BookExchangeRecord> it = records.iterator(); it.hasNext(); ) {
+                BookExchangeRecord record = it.next();
+                if (record.getCreateTime() <= dayZeroTime) {
+                    beforeTodayBookIds.add(record.getBookId());
+                } else {
+                    SqlQuery sqlQuery = new SqlQuery();
+                    sqlQuery.whereEquals("UserId ", userId).andEquals("BookId", record.getBookId())
+                            .andGreaterThanEquals("StartTime", record.getCreateTime())
+                            .andLessThan("StartTime", dayEndTime);
+                    result += localReadLogService.sumReadTimesBySqlQuery(sqlQuery);
+                }
+            }
+
+            if (!beforeTodayBookIds.isEmpty()) {
+                SqlQuery sqlQuery = new SqlQuery();
+                sqlQuery.whereEquals("UserId ", userId).andIn("BookId", beforeTodayBookIds)
+                        .andGreaterThanEquals("StartTime", dayZeroTime).andLessThan("StartTime", dayEndTime);
+                result += localReadLogService.sumReadTimesBySqlQuery(sqlQuery);
+            }
+
+            if (bookIds.size() < 1000) {
+                break;
+            }
+        }
+        return result;
     }
 
     /**

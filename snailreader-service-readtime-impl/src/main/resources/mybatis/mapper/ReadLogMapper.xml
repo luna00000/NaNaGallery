@@ -62,6 +62,17 @@
         ]]>
     </select>
 
+    <select id="getBookIdByPageQuery" parameterType="map" resultType="long">
+        <![CDATA[
+            select distinct BookId from ReadLog
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <include refid="SqlQueryMapper.orderCondition"/>
+        <![CDATA[
+            limit ${offset}, ${limit}
+        ]]>
+    </select>
+
     <resultMap id="readLogStatisMap" type="ReadLogStatis">
         <result property="bookId" column="BookId"/>
         <result property="readTimes" column="sum(ReadTimes)"/>

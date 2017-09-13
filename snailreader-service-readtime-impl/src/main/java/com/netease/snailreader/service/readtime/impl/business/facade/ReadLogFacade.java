@@ -2,9 +2,11 @@ package com.netease.snailreader.service.readtime.impl.business.facade;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.time.DateUtils;
@@ -18,11 +20,14 @@ import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessages;
+import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.ResourceType;
+import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
+import com.netease.snailreader.service.readtime.impl.util.execute.DefaultExecuteChain;
 import com.netease.snailreader.service.statistics.api.constant.Action;
 import com.netease.snailreader.service.statistics.api.entity.ActionLog;
 
@@ -38,6 +43,9 @@ public class ReadLogFacade {
     private LocalReadLogService localReadLogService;
 
     @Autowired
+    private BookExchangeService bookExchangeService;
+
+    @Autowired
     private ReadDataAdapter readDataAdapter;
 
     @Transactional(rollbackFor = Exception.class)
@@ -48,18 +56,13 @@ public class ReadLogFacade {
                             @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "readlog.add",
                                          body = "#extraMap") })
-    public void addReadLog(final long userId, List<ReadLog> readLogs, Map<String, Object> extraMap) {
+    public void addReadLog(final long userId, final List<ReadLog> readLogs, Map<String, Object> extraMap) {
         extraMap.put("userId", userId);
         if (CollectionUtils.isEmpty(readLogs)) {
             return;
         }
 
-        long time = System.currentTimeMillis();
-        int addDayReadWords = 0;
-        int addDayReadTimes = 0;
-        int addDayEffectiveReadTimes = 0;
-        long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
-        long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
+        Set<Long> bookIds = new HashSet<>(readLogs.size());
         for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
             ReadLog readLog = it.next();
             if (!readLog.validate()) {
@@ -68,28 +71,86 @@ public class ReadLogFacade {
                 continue;
             }
 
+            //老版本没有提交有效阅读时长，使用阅读时长替代
             if (readLog.getEffectiveReadTimes() == null) {
                 readLog.setEffectiveReadTimes(readLog.getReadTimes());
             }
+            bookIds.add(readLog.getBookId());
+        }
 
+        Map<Long, BookExchangeRecord> recordMap = bookExchangeService.getRecordMap(userId, bookIds);
+
+        final long time = System.currentTimeMillis();
+        long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
+        long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
+        int addDayReadWords = 0;
+        int addDayReadTimes = 0;
+        int addDayEffectiveReadTimes = 0;
+        int addDayExchangedReadTimes = 0;
+        for (ReadLog readLog : readLogs) {
             if (dayZeroTime <= readLog.getStartTime() && readLog.getStartTime() < dayEndTime) {
                 addDayReadWords += readLog.getReadWords();
                 addDayReadTimes += readLog.getReadTimes();
                 addDayEffectiveReadTimes += readLog.getEffectiveReadTimes();
+
+                BookExchangeRecord record = recordMap.get(readLog.getBookId());
+                if (record != null && readLog.getStartTime() >= record.getCreateTime()) {
+                    addDayExchangedReadTimes += readLog.getReadTimes();
+                }
             }
         }
 
-        try {
-            readDataAdapter.addDayReadWords(userId, time, addDayReadWords);
-            readDataAdapter.addUsedDayReadTimes(userId, time, addDayReadTimes);
-            readDataAdapter.addDayEffectiveReadTimes(userId, time, addDayEffectiveReadTimes);
-            localReadLogService.addReadLog(userId, readLogs);
-        } catch (Exception e) {
-            readDataAdapter.removeDayReadWordsCache(userId, time);
-            readDataAdapter.removeUsedDayReadTimesCache(userId, time);
-            readDataAdapter.removeDayEffectiveReadTimesCache(userId, time);
-            throw e;
-        }
+        final int finalAddDayReadWords = addDayReadWords;
+        final int finalAddDayReadTimes = addDayReadTimes;
+        final int finalAddDayEffectiveReadTimes = addDayEffectiveReadTimes;
+        final int finalAddExchangedDayReadTimes = addDayExchangedReadTimes;
+        DefaultExecuteChain chain = new DefaultExecuteChain();
+        chain.addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
+            @Override
+            public void rollback() {
+                readDataAdapter.removeDayReadWordsCache(userId, time);
+            }
+
+            @Override
+            public void execute() {
+                readDataAdapter.addDayReadWords(userId, time, finalAddDayReadWords);
+            }
+        }).addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
+            @Override
+            public void rollback() {
+                readDataAdapter.removeUsedDayReadTimesCache(userId, time);
+            }
+
+            @Override
+            public void execute() {
+                readDataAdapter.addUsedDayReadTimes(userId, time, finalAddDayReadTimes);
+            }
+        }).addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
+            @Override
+            public void rollback() {
+                readDataAdapter.removeDayEffectiveReadTimesCache(userId, time);
+            }
+
+            @Override
+            public void execute() {
+                readDataAdapter.addDayEffectiveReadTimes(userId, time, finalAddDayEffectiveReadTimes);
+            }
+        }).addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
+            @Override
+            public void rollback() {
+                readDataAdapter.removeExchangedDayReadTimesCache(userId, time);
+            }
+
+            @Override
+            public void execute() {
+                readDataAdapter.addExchangedDayReadTimes(userId, time, finalAddExchangedDayReadTimes);
+            }
+        }).addExecutor(new DefaultExecuteChain.Executor() {
+            @Override
+            public void execute() {
+                localReadLogService.addReadLog(userId, readLogs);
+            }
+        }).doExecute();
     }
 
     public List<ActionLog> buildActionLogs(long userId, Collection<ReadLog> readLogs, Map<String, Object> extraMap) {

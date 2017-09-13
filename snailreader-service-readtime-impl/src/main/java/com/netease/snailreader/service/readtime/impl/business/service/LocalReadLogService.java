@@ -91,6 +91,10 @@ public class LocalReadLogService {
         return readLogMapper.getUserIdByPageQuery(sqlPageQuery);
     }
 
+    public List<Long> getBookIdByPageQuery(SqlPageQuery sqlPageQuery) {
+        return readLogMapper.getBookIdByPageQuery(sqlPageQuery);
+    }
+
     public List<ReadLogStatis> getStatises(SqlQuery sqlQuery) {
         return readLogMapper.getStatises(sqlQuery);
     }
