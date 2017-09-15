@@ -5,8 +5,13 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
+import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserCoinMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserCoinRecordMapper;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoin;
@@ -18,51 +23,86 @@ import com.netease.snailreader.service.readtime.impl.entity.UserCoinRecord;
 @Service
 public class LocalUserCoinService {
 
+    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(LocalUserCoinService.class);
+
+    private static final String NAMESPACE_CONVERTED_TIMES = "convertedTimes";
+
+    @Autowired
+    private NkvService nkvService;
+
     @Autowired
     private UserCoinMapper userCoinMapper;
 
     @Autowired
     private UserCoinRecordMapper userCoinRecordMapper;
 
-    @Transactional(rollbackFor = Exception.class)
-    public void addUserCoins(long userId, int gainCoins, int gainWay, String relatedId, String platform,
-                             String deviceId) {
+    @Autowired
+    private TransactionSupport transactionSupport;
+
+    public void addUserCoins(final long userId, final int gainCoins, final int gainWay, final String relatedId,
+                             final String platform, final String deviceId) {
         Map<String, UserCoin> coinMap = getPlatformUserCoinMap(userId);
-        UserCoin userCoin = coinMap.get(platform);
-        int oldCoins = userCoin == null ? 0 : userCoin.getCoins();
-        int newCoins = oldCoins + gainCoins;
+        final UserCoin userCoin = coinMap.get(platform);
+        final int oldCoins = userCoin == null ? 0 : userCoin.getCoins();
+        final int newCoins = oldCoins + gainCoins;
         if (newCoins < 0) {
             throw new IllegalStateException("new coins can not less than 0");
         }
 
-        if (userCoin == null) {
-            userCoinMapper.addUserCoin(userId, platform, newCoins);
-        } else {
-            int count = userCoinMapper.updateUserCoin(userId, platform, oldCoins, newCoins);
-            if (count != 1) {
-                throw new IllegalStateException("update user coin error");
-            }
-        }
+        transactionSupport.doWithTransaction(new Runnable() {
+            @Override
+            public void run() {
+                if (userCoin == null) {
+                    userCoinMapper.addUserCoin(userId, platform, newCoins);
+                } else {
+                    int count = userCoinMapper.updateUserCoin(userId, platform, oldCoins, newCoins);
+                    if (count != 1) {
+                        throw new IllegalStateException("update user coin error");
+                    }
+                }
 
-        UserCoinRecord record = new UserCoinRecord();
-        record.setUserId(userId);
-        record.setPlatform(platform);
-        record.setDeviceId(deviceId);
-        record.setGainCoins(gainCoins);
-        record.setGainWay(gainWay);
-        record.setRelatedId(relatedId);
-        record.setOldCoins(oldCoins);
-        record.setNewCoins(newCoins);
-        record.setCreateTime(System.currentTimeMillis());
-        userCoinRecordMapper.addRecord(record);
+                UserCoinRecord record = new UserCoinRecord();
+                record.setUserId(userId);
+                record.setPlatform(platform);
+                record.setDeviceId(deviceId);
+                record.setGainCoins(gainCoins);
+                record.setGainWay(gainWay);
+                record.setRelatedId(relatedId);
+                record.setOldCoins(oldCoins);
+                record.setNewCoins(newCoins);
+                record.setCreateTime(System.currentTimeMillis());
+                userCoinRecordMapper.addRecord(record);
+            }
+        });
+
+        if (UserCoinGainWay.READ_TIME_CONVERT.is(gainWay)) {
+            removeConvertedTimesCache(userId);
+        }
     }
 
     /**
      * 获取由阅读时长转化过来的蜗牛壳所消耗的有效阅读时长
      */
     public int getConvertedTimes(long userId) {
+        String key = keyMaker.make(NAMESPACE_CONVERTED_TIMES, userId);
+        Object obj = nkvService.get(key);
+        if (obj instanceof Integer) {
+            return (int) obj;
+        }
+
         Integer result = userCoinRecordMapper.getConvertedTimes(userId);
-        return result == null ? 0 : result;
+        result = result == null ? 0 : result;
+        nkvService.set(key, result, DateConstants.SECONDS_FIVE_MINUTES);
+        return result;
+    }
+
+    private void removeConvertedTimesCache(long userId) {
+        String key = keyMaker.make(NAMESPACE_CONVERTED_TIMES, userId);
+        for (int i = 0; i < 3; i++) {
+            if (nkvService.remove(key)) {
+                return;
+            }
+        }
     }
 
     public Map<String, UserCoin> getPlatformUserCoinMap(long userId) {

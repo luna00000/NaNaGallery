@@ -28,4 +28,8 @@ public enum UserCoinGainWay implements IntEnum {
     public boolean isNull() {
         return false;
     }
+
+    public boolean is(int intValue) {
+        return getIntValue() == intValue;
+    }
 }

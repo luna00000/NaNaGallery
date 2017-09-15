@@ -107,9 +107,12 @@ public class ReadLogMessageHandler {
         int gainWay = UserCoinGainWay.READ_TIME_CONVERT.getIntValue();
         try {
             localUserCoinService.addUserCoins(userId, gainCoins, gainWay, relatedId, platform, deviceId);
-        } catch (Exception e) {
-            nkvService.remove(key);
-            throw e;
+        } finally {
+            for (int i = 0; i < 3; i++) {
+                if (nkvService.remove(key)) {
+                    break;
+                }
+            }
         }
     }
 }
