@@ -127,8 +127,8 @@ public class ReadLog implements Serializable {
      */
     public String getMd5() {
         StringBuilder builder = new StringBuilder();
-        builder.append(bookId).append(articleId).append(percent).append(readTimes).append(effectiveReadTimes)
-               .append(readWords).append(startTime).append(endTime);
+        builder.append(bookId).append(articleId).append(String.format("%.2f", percent)).append(readTimes)
+               .append(effectiveReadTimes).append(readWords).append(startTime).append(endTime);
         return DigestUtils.md5Hex(builder.toString());
     }
 
