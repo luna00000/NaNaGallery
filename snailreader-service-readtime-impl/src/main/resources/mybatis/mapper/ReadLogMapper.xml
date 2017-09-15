@@ -19,13 +19,13 @@
 
     <insert id="addReadLog" parameterType="map">
         <![CDATA[
-            insert into ReadLog
-            (Id, UserId, BookId, ArticleId, Percent, ReadTimes, EffectiveReadTimes, ReadWords, StartTime, EndTime, CreateTime)
+            insert ignore into ReadLog
+            (Id, UserId, BookId, ArticleId, Percent, ReadTimes, EffectiveReadTimes, ReadWords, StartTime, EndTime, CreateTime, MD5)
             values
         ]]>
         <foreach collection="readLogs" item="readLog" separator=",">
             <![CDATA[
-                 (seq, #{userId}, #{readLog.bookId}, #{readLog.articleId}, #{readLog.percent}, #{readLog.readTimes}, #{readLog.effectiveReadTimes}, #{readLog.readWords}, #{readLog.startTime}, #{readLog.endTime}, #{readLog.createTime})
+                 (seq, #{userId}, #{readLog.bookId}, #{readLog.articleId}, #{readLog.percent}, #{readLog.readTimes}, #{readLog.effectiveReadTimes}, #{readLog.readWords}, #{readLog.startTime}, #{readLog.endTime}, #{readLog.createTime}, #{readLog.md5})
              ]]>
         </foreach>
     </insert>

@@ -83,8 +83,8 @@ public class ReadLogMessageHandler {
     }
 
     private void doUserCoinCalc(final long userId, String platform, String deviceId) {
-        final String key = keyMaker.make("leftReadTimes", userId);
-        final int secondsPerHundredCoin = DateConstants.SECONDS_PER_HOUR;
+        int secondsPerHundredCoin = DateConstants.SECONDS_PER_HOUR;
+        String key = keyMaker.make("leftReadTimes", userId);
         ValueSupplier<Void, Integer> supplier = new ValueSupplier<Void, Integer>() {
             @Override
             public Integer get(Void key) {

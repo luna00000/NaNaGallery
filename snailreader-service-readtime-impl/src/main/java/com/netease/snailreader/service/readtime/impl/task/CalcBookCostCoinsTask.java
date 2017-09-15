@@ -67,14 +67,14 @@ public class CalcBookCostCoinsTask {
         logger.info("end CalcBookCostCoinsTask");
     }
 
-    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.BookIndexMessageListener.rebuildBookIndex",
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.CalcBookCostCoinsTask.updateCostCoins",
                                                             durable = "true"),
                                              exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                                                   type = ExchangeTypes.TOPIC,
                                                                   durable = "true",
                                                                   ignoreDeclarationExceptions = "true"),
                                              key = "snailreader_protocol.edit.publish.book"))
-    public void rebuildBookIndex(Message message) {
+    public void updateCostCoins(Message message) {
         String body = new String(message.getBody());
 
         if (logger.isDebugEnabled()) {
@@ -92,6 +92,7 @@ public class CalcBookCostCoinsTask {
             return;
         }
 
+        //FIXME 每次都更新？
         updateCostCoins(bookService.getBooks(Collections.singleton(bookId)));
     }
 
