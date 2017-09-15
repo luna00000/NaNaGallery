@@ -106,7 +106,9 @@ public class CalcBookCostCoinsTask {
         for (Book book : books) {
             Integer price = bookPrices.get(book.getUuid());
             int costCoins = calcCostCoins(book.getWordCount(), price == null ? 0 : price);
-            bookService.updateBookCostCoins(book.getBookId(), costCoins);
+            if (Math.abs(costCoins - book.getCostCoins()) >= 100) {
+                bookService.updateBookCostCoins(book.getBookId(), costCoins);
+            }
         }
     }
 
