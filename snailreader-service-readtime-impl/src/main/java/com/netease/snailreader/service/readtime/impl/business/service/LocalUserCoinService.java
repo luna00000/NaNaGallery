@@ -92,7 +92,7 @@ public class LocalUserCoinService {
 
         Integer result = userCoinRecordMapper.getConvertedTimes(userId);
         result = result == null ? 0 : result;
-        nkvService.set(key, result, DateConstants.SECONDS_FIVE_MINUTES);
+        nkvService.set(key, result, DateConstants.SECONDS_TEN_MINUTES);
         return result;
     }
 

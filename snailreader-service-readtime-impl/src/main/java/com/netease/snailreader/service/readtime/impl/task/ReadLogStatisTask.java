@@ -11,21 +11,35 @@ import org.apache.commons.lang3.time.DateUtils;
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.core.ExchangeTypes;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.rabbit.annotation.Exchange;
+import org.springframework.amqp.rabbit.annotation.Queue;
+import org.springframework.amqp.rabbit.annotation.QueueBinding;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.task.ScheduledTask;
+import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.service.BookService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadLogStatisService;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.entity.Book;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
 import com.netease.snailreader.service.readtime.impl.util.BlockingExecutor;
+import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
  * @author baizhichao
@@ -33,6 +47,11 @@ import com.netease.snailreader.service.readtime.impl.util.BlockingExecutor;
 @Component
 public class ReadLogStatisTask {
     private static final Logger logger = LoggerFactory.getLogger("READLOG");
+
+    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(ReadLogStatisTask.class);
+
+    @Autowired
+    private NkvService nkvService;
 
     @Autowired
     private LocalReadLogService localReadLogService;
@@ -65,7 +84,7 @@ public class ReadLogStatisTask {
     /**
      * 统计当天阅读记录
      */
-    @Scheduled(cron = "0 0/10 * * * ?")
+    @Scheduled(cron = "0 0 * * * ?")
     @ScheduledTask
     public void execute2() throws Exception {
         logger.info("start readlog statis today");
@@ -114,6 +133,41 @@ public class ReadLogStatisTask {
             }
             anchor = userIds.get(userIds.size() - 1);
         }
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.ReadLogStatisTask.statisUserReadLog",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "readlog.add"))
+    public void statisUserReadLog(Message message) {
+        String body = new String(message.getBody());
+
+        if (logger.isDebugEnabled()) {
+            logger.debug("handler message statis user readlog, message:{}", body);
+        }
+
+        long userId = 0;
+        try {
+            JsonNode rootNode = JacksonUtil.readTree(body);
+            userId = rootNode.get("userId").asLong();
+        } catch (Exception e) {
+            logger.error("error handler statis user readlog, messege:{}", body, e);
+            return;
+        }
+
+        if (userId <= 0) {
+            return;
+        }
+
+        String key = keyMaker.make("statisUserReadLog", userId);
+        if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+            return;
+        }
+
+        executorService.execute(new StatisTask(CollectionUtil.createList(userId), new DateTime()));
     }
 
     private class StatisTask implements Runnable {

@@ -92,7 +92,6 @@ public class CalcBookCostCoinsTask {
             return;
         }
 
-        //FIXME 每次都更新？
         updateCostCoins(bookService.getBooks(Collections.singleton(bookId)));
     }
 
