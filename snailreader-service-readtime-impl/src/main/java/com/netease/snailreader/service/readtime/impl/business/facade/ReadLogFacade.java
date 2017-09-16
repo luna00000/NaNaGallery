@@ -83,9 +83,9 @@ public class ReadLogFacade {
         final long time = System.currentTimeMillis();
         long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
         long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
-        int addDayReadWords = 0;
-        int addDayReadTimes = 0;
-        int addDayExchangedReadTimes = 0;
+        int addDayReadWords = 0;//今日阅读字数
+        int addDayReadTimes = 0;//今日阅读时长
+        int addDayExchangedReadTimes = 0;//今日兑换书籍阅读时长
         for (ReadLog readLog : readLogs) {
             if (dayZeroTime <= readLog.getStartTime() && readLog.getStartTime() < dayEndTime) {
                 addDayReadWords += readLog.getReadWords();
@@ -100,7 +100,7 @@ public class ReadLogFacade {
 
         final int finalAddDayReadWords = addDayReadWords;
         final int finalAddDayReadTimes = addDayReadTimes;
-        final int finalAddExchangedDayReadTimes = addDayExchangedReadTimes;
+        final int finalAddDayExchangedReadTimes = addDayExchangedReadTimes;
         DefaultExecuteChain chain = new DefaultExecuteChain();
         chain.addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
             @Override
@@ -115,22 +115,22 @@ public class ReadLogFacade {
         }).addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
             @Override
             public void rollback() {
-                readDataAdapter.removeUsedDayReadTimesCache(userId, time);
+                readDataAdapter.removeDayReadTimesCache(userId, time);
             }
 
             @Override
             public void execute() {
-                readDataAdapter.addUsedDayReadTimes(userId, time, finalAddDayReadTimes);
+                readDataAdapter.addDayReadTimes(userId, time, finalAddDayReadTimes);
             }
         }).addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
             @Override
             public void rollback() {
-                readDataAdapter.removeExchangedDayReadTimesCache(userId, time);
+                readDataAdapter.removeDayExchangedReadTimesCache(userId, time);
             }
 
             @Override
             public void execute() {
-                readDataAdapter.addExchangedDayReadTimes(userId, time, finalAddExchangedDayReadTimes);
+                readDataAdapter.addDayExchangedReadTimes(userId, time, finalAddDayExchangedReadTimes);
             }
         }).addExecutor(new DefaultExecuteChain.Executor() {
             @Override

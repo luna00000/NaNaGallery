@@ -100,21 +100,21 @@ public class ReadDataAdapter {
     }
 
     /**
-     * 更新用户当天已经阅读的时长（剔除兑换书籍的阅读时长）
+     * 更新用户当天已经阅读的时长（包含兑换书籍的阅读时长）
      *
      * @param addDayReadTimes 增加的阅读时长,单位秒
      * @return 当天累计阅读时长
      */
-    public int addUsedDayReadTimes(final long userId, long time, int addDayReadTimes) {
+    public int addDayReadTimes(final long userId, long time, int addDayReadTimes) {
         final long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
         final long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
 
         String key = keyMaker.make(NAMESPACE_DAY_READ_TIMES, userId + "#" + dayZeroTime);
         if (nkvService.getLock(key + "#fix_remove", DateConstants.SECONDS_FIVE_MINUTES)) {
-            removeUsedDayReadTimesCache(userId, time);
+            removeDayReadTimesCache(userId, time);
         }
 
-        int usedReadTimes = nkvService.incrCounter(key, addDayReadTimes, new ValueSupplier<Void, Integer>() {
+        return nkvService.incrCounter(key, addDayReadTimes, new ValueSupplier<Void, Integer>() {
             @Override
             public Integer get(Void key) {
                 SqlQuery sqlQuery = new SqlQuery();
@@ -123,13 +123,12 @@ public class ReadDataAdapter {
                 return localReadLogService.sumReadTimesBySqlQuery(sqlQuery);
             }
         });
-        return usedReadTimes - addExchangedDayReadTimes(userId, time, 0);
     }
 
     /**
      * 清除用户当天已经阅读的时长缓存
      */
-    public void removeUsedDayReadTimesCache(long userId, long time) {
+    public void removeDayReadTimesCache(long userId, long time) {
         long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
         String key = keyMaker.make(NAMESPACE_DAY_READ_TIMES, userId + "#" + dayZeroTime);
 
@@ -147,23 +146,23 @@ public class ReadDataAdapter {
     /**
      * 获取用户当天所有兑换书籍阅读的时长
      */
-    public int addExchangedDayReadTimes(final long userId, final long time, int addExchangedDayReadTimes) {
+    public int addDayExchangedReadTimes(final long userId, final long time, int addDayExchangedReadTimes) {
         long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
 
         String key = keyMaker.make(NAMESPACE_DAY_EXCHANGED_READ_TIMES, userId + "#" + dayZeroTime);
         if (nkvService.getLock(key + "#fix_remove", DateConstants.SECONDS_FIVE_MINUTES)) {
-            removeExchangedDayReadTimesCache(userId, time);
+            removeDayExchangedReadTimesCache(userId, time);
         }
 
-        return nkvService.incrCounter(key, addExchangedDayReadTimes, new ValueSupplier<Void, Integer>() {
+        return nkvService.incrCounter(key, addDayExchangedReadTimes, new ValueSupplier<Void, Integer>() {
             @Override
             public Integer get(Void key) {
-                return getExchangedDayReadTimes(userId, time);
+                return getDayExchangedReadTimes(userId, time);
             }
         });
     }
 
-    public void removeExchangedDayReadTimesCache(long userId, long time) {
+    public void removeDayExchangedReadTimesCache(long userId, long time) {
         long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
         String key = keyMaker.make(NAMESPACE_DAY_EXCHANGED_READ_TIMES, userId + "#" + dayZeroTime);
 
@@ -178,7 +177,7 @@ public class ReadDataAdapter {
         }
     }
 
-    private int getExchangedDayReadTimes(long userId, long time) {
+    private int getDayExchangedReadTimes(long userId, long time) {
         long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
         long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
         long anchor = 0L;
@@ -224,6 +223,15 @@ public class ReadDataAdapter {
     }
 
     /**
+     * 获取用户当天已经使用的阅读时长，计算公式：当日阅读时长 - 兑换书籍的阅读时长
+     */
+    public int getUsedDayReadTimes(long userId, long time) {
+        int dayReadTimes = addDayReadTimes(userId, time, 0);
+        int dayExchangedReadTimes = addDayExchangedReadTimes(userId, time, 0);
+        return dayReadTimes - dayExchangedReadTimes;
+    }
+
+    /**
      * @return 当天剩余可用阅读时长
      */
     public int getLeftDayReadTimes(long userId, long time) {
@@ -236,7 +244,7 @@ public class ReadDataAdapter {
         }
 
         int totalDayReadTimes = localReadTimeService.getCountDownReadTimes(userId, time);
-        int usedDayReadTimes = addUsedDayReadTimes(userId, time, 0);
+        int usedDayReadTimes = getUsedDayReadTimes(userId, time);
         int leftDayReadTimes = totalDayReadTimes - usedDayReadTimes;
         if (leftDayReadTimes <= 0) {
             return 0;
@@ -264,6 +272,6 @@ public class ReadDataAdapter {
 
     public int getTotalReadTimes(long userId) {
         long time = System.currentTimeMillis();
-        return getTotalReadTimesBefore(userId, time) + addUsedDayReadTimes(userId, time, 0);
+        return getTotalReadTimesBefore(userId, time) + addDayReadTimes(userId, time, 0);
     }
 }

@@ -78,11 +78,11 @@ public class LikeReadTimeServiceImpl implements LikeReadTimeService {
         return consumeSeconds;
     }
 
-    private boolean validateConsume(long userId, long time, int consumeTimes) {
-        int totalDayReadTimes = localReadTimeService.getCountDownReadTimes(userId, time);
+    private boolean validateConsume(long userId, long time, int consumeReadTimes) {
         long deadLineReadTime = localReadTimeService.getDeadLineReadTime(userId, true);
         if (deadLineReadTime > time) {
-            if (totalDayReadTimes >= consumeTimes) {
+            int totalDayReadTimes = localReadTimeService.getCountDownReadTimes(userId, time);
+            if (totalDayReadTimes >= consumeReadTimes) {
                 return true;
             }
 
@@ -99,11 +99,10 @@ public class LikeReadTimeServiceImpl implements LikeReadTimeService {
 
             int freeSeconds = propertiesService.getInt(PropertyName.CLIENT_FREE_TIME_EVERY_DAY) *
                               DateConstants.SECONDS_PER_MINUTE;
-            return (totalDayReadTimes + freeSeconds) >= consumeTimes;
+            return (totalDayReadTimes + freeSeconds) >= consumeReadTimes;
+        } else {
+            int leftDayReadTimes = readDataAdapter.getLeftDayReadTimes(userId, time);
+            return leftDayReadTimes >= consumeReadTimes;
         }
-
-        int usedDayReadTimes = readDataAdapter.addUsedDayReadTimes(userId, time, 0);
-        int leftDayReadTimes = totalDayReadTimes - usedDayReadTimes;
-        return leftDayReadTimes >= consumeTimes;
     }
 }
