@@ -90,7 +90,7 @@ public class ReadLogStatisTask {
         logger.info("start readlog statis today");
 
         DateTime dateTime = new DateTime();
-        DateTime fromTime = dateTime.plusMillis(-15);
+        DateTime fromTime = dateTime.plusHours(-1);
         DateTime toTime = dateTime.plusDays(1).withMillisOfDay(0);
         statis(fromTime, toTime);
 
@@ -98,7 +98,9 @@ public class ReadLogStatisTask {
     }
 
     private void statis(DateTime fromTime, DateTime toTime) throws Exception {
-        for (DateTime dateTime = fromTime; dateTime.isBefore(toTime); dateTime = dateTime.plusDays(1)) {
+        for (DateTime dateTime = fromTime;
+             dateTime.isBefore(toTime);
+             dateTime = dateTime.plusDays(1).withMillisOfDay(0)) {
             statis(dateTime);
         }
     }
@@ -114,8 +116,8 @@ public class ReadLogStatisTask {
         });
 
         long anchor = 0;
-        long fromTime = dateTime.withMillisOfDay(0).getMillis();
-        long toTime = fromTime + DateUtils.MILLIS_PER_DAY;
+        long fromTime = dateTime.getMillis();
+        long toTime = dateTime.plusDays(1).withMillisOfDay(0).getMillis();
         while (true) {
             SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
             sqlPageQuery.setPageLimit(false);
