@@ -6,6 +6,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Param;
 
 import com.netease.snailreader.common.component.intercept.InterceptableComponent;
+import com.netease.snailreader.common.component.intercept.merge.annotation.MergeNumber;
 import com.netease.snailreader.common.component.intercept.prevalid.annotation.NotEmpty;
 import com.netease.snailreader.common.component.intercept.split.annotation.SplitParam;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
@@ -22,6 +23,7 @@ public interface ReadLogMapper extends InterceptableComponent {
 
     int restoreReadLog(@Param("userId") long userId, @Param("createTime") long createTime);
 
+    @MergeNumber
     int addReadLog(@Param("userId") long userId, @NotEmpty @SplitParam @Param("readLogs") Collection<ReadLog> readLogs);
 
     Integer sumReadTimesBySqlQuery(@Param("sqlQuery") SqlQuery sqlQuery);

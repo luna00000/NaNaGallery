@@ -14,7 +14,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
@@ -27,7 +26,6 @@ import com.netease.snailreader.service.readtime.impl.constant.ResourceType;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
-import com.netease.snailreader.service.readtime.impl.util.execute.DefaultExecuteChain;
 import com.netease.snailreader.service.statistics.api.constant.Action;
 import com.netease.snailreader.service.statistics.api.entity.ActionLog;
 
@@ -47,8 +45,6 @@ public class ReadLogFacade {
 
     @Autowired
     private ReadDataAdapter readDataAdapter;
-
-    @Transactional(rollbackFor = Exception.class)
 
     @SendMessages(value = { @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "action.add",
@@ -78,14 +74,19 @@ public class ReadLogFacade {
             bookIds.add(readLog.getBookId());
         }
 
-        Map<Long, BookExchangeRecord> recordMap = bookExchangeService.getRecordMap(userId, bookIds);
+        //客户端可能重复上报，这个时候可能添加无效，insert ignore
+        int count = localReadLogService.addReadLog(userId, readLogs);
+        if (count <= 0) {
+            return;
+        }
 
-        final long time = System.currentTimeMillis();
+        long time = System.currentTimeMillis();
         long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
         long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
         int addDayReadWords = 0;//今日阅读字数
         int addDayReadTimes = 0;//今日阅读时长
         int addDayExchangedReadTimes = 0;//今日兑换书籍阅读时长
+        Map<Long, BookExchangeRecord> recordMap = bookExchangeService.getRecordMap(userId, bookIds);
         for (ReadLog readLog : readLogs) {
             if (dayZeroTime <= readLog.getStartTime() && readLog.getStartTime() < dayEndTime) {
                 addDayReadWords += readLog.getReadWords();
@@ -98,46 +99,15 @@ public class ReadLogFacade {
             }
         }
 
-        final int finalAddDayReadWords = addDayReadWords;
-        final int finalAddDayReadTimes = addDayReadTimes;
-        final int finalAddDayExchangedReadTimes = addDayExchangedReadTimes;
-        DefaultExecuteChain chain = new DefaultExecuteChain();
-        chain.addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
-            @Override
-            public void rollback() {
-                readDataAdapter.removeDayReadWordsCache(userId, time);
-            }
-
-            @Override
-            public void execute() {
-                readDataAdapter.addDayReadWords(userId, time, finalAddDayReadWords);
-            }
-        }).addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
-            @Override
-            public void rollback() {
-                readDataAdapter.removeDayReadTimesCache(userId, time);
-            }
-
-            @Override
-            public void execute() {
-                readDataAdapter.addDayReadTimes(userId, time, finalAddDayReadTimes);
-            }
-        }).addExecutor(new DefaultExecuteChain.ExecutorWithRollback() {
-            @Override
-            public void rollback() {
-                readDataAdapter.removeDayExchangedReadTimesCache(userId, time);
-            }
-
-            @Override
-            public void execute() {
-                readDataAdapter.addDayExchangedReadTimes(userId, time, finalAddDayExchangedReadTimes);
-            }
-        }).addExecutor(new DefaultExecuteChain.Executor() {
-            @Override
-            public void execute() {
-                localReadLogService.addReadLog(userId, readLogs);
-            }
-        }).doExecute();
+        if (addDayReadWords > 0) {
+            readDataAdapter.removeDayReadWordsCache(userId, time);
+        }
+        if (addDayReadTimes > 0) {
+            readDataAdapter.removeDayReadTimesCache(userId, time);
+        }
+        if (addDayExchangedReadTimes > 0) {
+            readDataAdapter.removeDayExchangedReadTimesCache(userId, time);
+        }
     }
 
     public List<ActionLog> buildActionLogs(long userId, Collection<ReadLog> readLogs, Map<String, Object> extraMap) {

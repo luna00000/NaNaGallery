@@ -35,9 +35,9 @@ public class LocalReadLogService {
     private ExecutorService executorService;
 
     @Transactional(rollbackFor = Exception.class)
-    public void addReadLog(long userId, Collection<ReadLog> readLogs) {
+    public int addReadLog(long userId, Collection<ReadLog> readLogs) {
         if (CollectionUtils.isEmpty(readLogs)) {
-            return;
+            return 0;
         }
 
         for (ReadLog readLog : readLogs) {
@@ -49,9 +49,9 @@ public class LocalReadLogService {
             }
         }
 
-        readLogMapper.addReadLog(userId, readLogs);
-
-        restoreReadLog(userId); //FIXME 涉及付费统计问题
+        int count = readLogMapper.addReadLog(userId, readLogs);
+        restoreReadLog(userId); //结算统计不能以readLog表为依据
+        return count;
     }
 
     private void restoreReadLog(final long userId) {
