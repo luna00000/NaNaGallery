@@ -96,6 +96,7 @@ public class ReadLogMessageHandler {
         int leftReadTimes = nkvService.incrCounter(key, 0, supplier);
         int hundredCoins = leftReadTimes / secondsPerHundredCoin;
         if (hundredCoins <= 0) {
+            removeCache(key);
             return;
         }
 
@@ -108,10 +109,14 @@ public class ReadLogMessageHandler {
         try {
             localUserCoinService.addUserCoins(userId, gainCoins, gainWay, relatedId, platform, deviceId);
         } finally {
-            for (int i = 0; i < 3; i++) {
-                if (nkvService.remove(key)) {
-                    break;
-                }
+            removeCache(key);
+        }
+    }
+
+    private void removeCache(String key) {
+        for (int i = 0; i < 3; i++) {
+            if (nkvService.remove(key)) {
+                break;
             }
         }
     }
