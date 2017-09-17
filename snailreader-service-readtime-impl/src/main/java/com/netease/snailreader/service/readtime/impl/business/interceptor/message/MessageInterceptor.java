@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.interceptor.message;
 
 import java.lang.reflect.Method;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -18,7 +19,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.expression.BeanFactoryResolver;
 import org.springframework.core.Ordered;
 
-import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.SpelExpressionSupport;
 
 /**
@@ -52,8 +52,11 @@ public class MessageInterceptor extends SpelExpressionSupport implements Ordered
 
         Object obj = pjp.proceed();
 
+        Map<String, Object> variables = new HashMap<>();
+        //make the proxied object to evaluate, only available in proxy target mode
+        variables.put("thisObject", pjp.getTarget());
         // make the return value to evaluate
-        Map<String, Object> variables = CollectionUtil.createMap("returnValue", obj);
+        variables.put("returnValue", obj);
         for (SendMessage sendMessage : sendMessages.value()) {
             sendMessage(sendMessage, method, arguments, variables);
         }

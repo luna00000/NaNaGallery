@@ -48,7 +48,7 @@ public class ReadLogFacade {
 
     @SendMessages(value = { @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "action.add",
-                                         body = "@readLogFacade.buildActionLogs(#userId, #readLogs, #extraMap)"),
+                                         body = "#thisObject.buildActionLogs(#userId, #readLogs, #extraMap)"),
                             @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "readlog.add",
                                          body = "#extraMap") })

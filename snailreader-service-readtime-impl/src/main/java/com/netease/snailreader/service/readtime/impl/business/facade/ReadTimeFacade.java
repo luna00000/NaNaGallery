@@ -75,7 +75,7 @@ public class ReadTimeFacade {
     @Transactional(rollbackFor = Exception.class)
     @SendMessages(@SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                routingKey = "readtimetrade.paid",
-                               body = "@readTimeFacade.buildReadTimePaidMessage(#payment)"))
+                               body = "#thisObject.buildReadTimePaidMessage(#payment)"))
     public void updateReadTimeTradeAsPaid(ReadTimeTrade trade, Payment payment, long payTime, long time) {
         if (trade.getTradeStatus() != TradeStatus.UNPAID) {
             logger.error("unexpected trade status, tradeNo:{}, tradeStatus:{}", trade.getTradeNo(),
@@ -140,7 +140,7 @@ public class ReadTimeFacade {
     @Transactional(rollbackFor = Exception.class)
     @SendMessages(@SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                routingKey = "readtimetrade.paid",
-                               body = "@readTimeFacade.buildReadTimePaidMessage(#iapList)"))
+                               body = "#thisObject.buildReadTimePaidMessage(#iapList)"))
     public List<String> addIapTrades(long userId, List<IAP> iapList, String clientPlatform, String deviceId,
                                      String ip) {
         List<String> result = new ArrayList<String>();
