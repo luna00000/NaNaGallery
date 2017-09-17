@@ -25,8 +25,8 @@ public enum PropertyName implements StringEnum {
     /**
      * ************ 私人配置参数 ************
      */
-
-    ;
+    //客户端1.3.0及以上阅读时长初始化蜗牛壳
+    INIT_COIN_1_3_0("INIT_COIN_1.3.0");
 
     private PropertyName(String stringValue) {
         this.stringValue = stringValue;

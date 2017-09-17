@@ -18,11 +18,15 @@ import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
+import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
+import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
+import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
+import com.netease.snailreader.service.readtime.impl.util.VersionUtil;
 
 /**
  * @author baizhichao
@@ -42,6 +46,9 @@ public class ReadLogMessageHandler {
     @Autowired
     private LocalUserCoinService localUserCoinService;
 
+    @Autowired
+    private PropertiesService propertiesService;
+
     @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.ReadLogMessageHandler.addUserCoins",
                                                             durable = "true"),
                                              exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
@@ -51,13 +58,12 @@ public class ReadLogMessageHandler {
                                              key = "readlog.add"))
     public void addUserCoins(Message message) {
         String body = new String(message.getBody());
-
         if (logger.isDebugEnabled()) {
             logger.debug("handler message add user coins, message:{}", body);
         }
 
-        JsonNode rootNode = JacksonUtil.readTree(body);
         try {
+            JsonNode rootNode = JacksonUtil.readTree(body);
             long userId = rootNode.get("userId").asLong();
             JsonNode platformNode = rootNode.get("clientInfo.clientPlatform");
             if (platformNode == null) {
@@ -70,6 +76,11 @@ public class ReadLogMessageHandler {
                 return;
             }
 
+            String protocolVersion = rootNode.get("clientInfo.protocolVersion").asText();
+            if (VersionUtil.isLtVersion(protocolVersion, "1.0.5")) {
+                return;
+            }
+
             String deviceId = null;
             JsonNode deviceIdNode = rootNode.get("clientInfo.deviceId");
             if (deviceIdNode != null) {
@@ -78,7 +89,53 @@ public class ReadLogMessageHandler {
 
             doUserCoinCalc(userId, platform, deviceId);
         } catch (Exception e) {
-            logger.error("error add user coins", e);
+            logger.error("error add user coins, message:{}", body, e);
+        }
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.ReadLogMessageHandler.initUserCoins",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "user.login"))
+    public void initUserCoins(Message message) {
+        String body = new String(message.getBody());
+        if (logger.isDebugEnabled()) {
+            logger.debug("handler message init user coins, message:{}", body);
+        }
+
+        try {
+            JsonNode rootNode = JacksonUtil.readTree(body);
+            long userId = rootNode.get("userId").asLong();
+            JsonNode clientInfoNode = rootNode.get("clientInfo");
+            ClientInfo clientInfo = JacksonUtil.treeToValue(clientInfoNode, ClientInfo.class);
+            ClientPlatform clientPlatform = clientInfo.getClientPlatform();
+            if (clientPlatform != ClientPlatform.ANDROID && clientPlatform != ClientPlatform.IPHONE) {
+                return;
+            }
+
+            if (clientInfo.isProtocolLtVersion("1.0.5")) {
+                return;
+            }
+
+            boolean flag = propertiesService.getBoolean(userId, PropertyName.INIT_COIN_1_3_0, false);
+            if (flag) {
+                return;
+            }
+
+            if (!nkvService.getLock(keyMaker.make("initLock", userId), DateConstants.SECONDS_PER_MINUTE)) {
+                return;
+            }
+
+            String platform = clientPlatform.getStringValue();
+            String deviceId = clientInfo.getDeviceId();
+            doUserCoinCalc(userId, platform, deviceId);
+
+            propertiesService.set(userId, PropertyName.INIT_COIN_1_3_0, true);
+        } catch (Exception e) {
+            logger.error("error init user coins, message:{}", body, e);
         }
     }
 
