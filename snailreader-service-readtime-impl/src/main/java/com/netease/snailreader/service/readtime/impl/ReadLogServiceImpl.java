@@ -35,11 +35,14 @@ public class ReadLogServiceImpl implements ReadLogService {
         if (extraMap == null) {
             extraMap = new HashMap<>();
         }
-        List<ReadLog> readLogList = CollectionUtil.createList(JacksonUtil.readValue(readLogs, ReadLog[].class));
+
         ClientInfo clientInfo = null;
-        if (extraMap.containsKey("clientInfo")) {
-            clientInfo = JacksonUtil.convertValue(extraMap.get("clientInfo"), ClientInfo.class);
+        Object obj = extraMap.get("clientInfo");
+        if (obj != null) {
+            clientInfo = JacksonUtil.convertValue(obj, ClientInfo.class);
         }
+
+        List<ReadLog> readLogList = CollectionUtil.createList(JacksonUtil.readValue(readLogs, ReadLog[].class));
         readLogFacade.addReadLog(userId, readLogList, clientInfo);
     }
 }
