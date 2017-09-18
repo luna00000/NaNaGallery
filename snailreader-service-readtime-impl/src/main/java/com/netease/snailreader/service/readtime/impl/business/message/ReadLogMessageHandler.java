@@ -26,7 +26,6 @@ import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
-import com.netease.snailreader.service.readtime.impl.util.VersionUtil;
 
 /**
  * @author baizhichao
@@ -65,29 +64,24 @@ public class ReadLogMessageHandler {
         try {
             JsonNode rootNode = JacksonUtil.readTree(body);
             long userId = rootNode.get("userId").asLong();
-            JsonNode platformNode = rootNode.get("clientInfo.clientPlatform");
-            if (platformNode == null) {
+
+            JsonNode clientInfoNode = rootNode.get("clientInfo");
+            if (clientInfoNode == null || clientInfoNode.isNull()) {
                 return;
             }
 
-            String platform = platformNode.asText();
-            ClientPlatform clientPlatform = ClientPlatform.parse(platform);
+            ClientInfo clientInfo = JacksonUtil.treeToValue(clientInfoNode, ClientInfo.class);
+            if (clientInfo.isProtocolLtVersion("1.0.5")) {
+                return;
+            }
+
+            ClientPlatform clientPlatform = clientInfo.getClientPlatform();
             if (clientPlatform != ClientPlatform.ANDROID && clientPlatform != ClientPlatform.IPHONE) {
                 return;
             }
 
-            String protocolVersion = rootNode.get("clientInfo.protocolVersion").asText();
-            if (VersionUtil.isLtVersion(protocolVersion, "1.0.5")) {
-                return;
-            }
-
-            String deviceId = null;
-            JsonNode deviceIdNode = rootNode.get("clientInfo.deviceId");
-            if (deviceIdNode != null) {
-                deviceId = deviceIdNode.asText(null);
-            }
-
-            doUserCoinCalc(userId, platform, deviceId);
+            String deviceId = clientInfo.getDeviceId();
+            doUserCoinCalc(userId, clientPlatform, deviceId);
         } catch (Exception e) {
             logger.error("error add user coins, message:{}", body, e);
         }
@@ -109,14 +103,19 @@ public class ReadLogMessageHandler {
         try {
             JsonNode rootNode = JacksonUtil.readTree(body);
             long userId = rootNode.get("userId").asLong();
+
             JsonNode clientInfoNode = rootNode.get("clientInfo");
-            ClientInfo clientInfo = JacksonUtil.treeToValue(clientInfoNode, ClientInfo.class);
-            ClientPlatform clientPlatform = clientInfo.getClientPlatform();
-            if (clientPlatform != ClientPlatform.ANDROID && clientPlatform != ClientPlatform.IPHONE) {
+            if (clientInfoNode == null || clientInfoNode.isNull()) {
                 return;
             }
 
+            ClientInfo clientInfo = JacksonUtil.treeToValue(clientInfoNode, ClientInfo.class);
             if (clientInfo.isProtocolLtVersion("1.0.5")) {
+                return;
+            }
+
+            ClientPlatform clientPlatform = clientInfo.getClientPlatform();
+            if (clientPlatform != ClientPlatform.ANDROID && clientPlatform != ClientPlatform.IPHONE) {
                 return;
             }
 
@@ -129,9 +128,8 @@ public class ReadLogMessageHandler {
                 return;
             }
 
-            String platform = clientPlatform.getStringValue();
             String deviceId = clientInfo.getDeviceId();
-            doUserCoinCalc(userId, platform, deviceId);
+            doUserCoinCalc(userId, clientPlatform, deviceId);
 
             propertiesService.set(userId, PropertyName.INIT_COIN_1_3_0, true);
         } catch (Exception e) {
@@ -139,7 +137,7 @@ public class ReadLogMessageHandler {
         }
     }
 
-    private void doUserCoinCalc(final long userId, String platform, String deviceId) {
+    private void doUserCoinCalc(final long userId, ClientPlatform clientPlatform, String deviceId) {
         int secondsPerHundredCoin = DateConstants.SECONDS_PER_HOUR;
         String key = keyMaker.make("leftReadTimes", userId);
         ValueSupplier<Void, Integer> supplier = new ValueSupplier<Void, Integer>() {
@@ -163,6 +161,7 @@ public class ReadLogMessageHandler {
         String relatedId = String.valueOf(consumeTimes);
         int gainCoins = hundredCoins * 100;
         int gainWay = UserCoinGainWay.READ_TIME_CONVERT.getIntValue();
+        String platform = clientPlatform.getStringValue();
         try {
             localUserCoinService.addUserCoins(userId, gainCoins, gainWay, relatedId, platform, deviceId);
         } finally {

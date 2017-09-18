@@ -11,6 +11,7 @@ import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.service.readtime.api.ReadLogService;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadLogFacade;
+import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
@@ -35,6 +36,10 @@ public class ReadLogServiceImpl implements ReadLogService {
             extraMap = new HashMap<>();
         }
         List<ReadLog> readLogList = CollectionUtil.createList(JacksonUtil.readValue(readLogs, ReadLog[].class));
-        readLogFacade.addReadLog(userId, readLogList, extraMap);
+        ClientInfo clientInfo = null;
+        if (extraMap.containsKey("clientInfo")) {
+            clientInfo = JacksonUtil.convertValue(extraMap.get("clientInfo"), ClientInfo.class);
+        }
+        readLogFacade.addReadLog(userId, readLogList, clientInfo);
     }
 }

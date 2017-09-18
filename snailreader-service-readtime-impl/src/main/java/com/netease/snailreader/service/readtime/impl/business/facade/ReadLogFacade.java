@@ -2,6 +2,7 @@ package com.netease.snailreader.service.readtime.impl.business.facade;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -26,6 +27,7 @@ import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.ResourceType;
 import com.netease.snailreader.service.readtime.impl.entity.Book;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
+import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.entity.book.catalog.BookCatalogRoot;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
@@ -54,12 +56,11 @@ public class ReadLogFacade {
 
     @SendMessages(value = { @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "action.add",
-                                         body = "#thisObject.buildActionLogs(#userId, #readLogs, #extraMap)"),
+                                         body = "#thisObject.buildActionLogs(#userId, #readLogs, #clientInfo)"),
                             @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "readlog.add",
-                                         body = "#extraMap") })
-    public void addReadLog(final long userId, final List<ReadLog> readLogs, Map<String, Object> extraMap) {
-        extraMap.put("userId", userId);
+                                         body = "#thisObject.buildMessage(#userId, #clientInfo)") })
+    public void addReadLog(long userId, List<ReadLog> readLogs, ClientInfo clientInfo) {
         if (CollectionUtils.isEmpty(readLogs)) {
             return;
         }
@@ -116,7 +117,16 @@ public class ReadLogFacade {
         }
     }
 
-    public List<ActionLog> buildActionLogs(long userId, Collection<ReadLog> readLogs, Map<String, Object> extraMap) {
+    public Map<String, Object> buildMessage(long userId, ClientInfo clientInfo) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("userId", userId);
+        if (clientInfo != null) {
+            map.put("clientInfo", clientInfo);
+        }
+        return map;
+    }
+
+    public List<ActionLog> buildActionLogs(long userId, Collection<ReadLog> readLogs, ClientInfo clientInfo) {
         if (readLogs.isEmpty()) {
             return null;
         }
@@ -146,9 +156,11 @@ public class ReadLogFacade {
             actionLog.setActionProgress(progress);
 
             actionLog.setActionTime(readLog.getStartTime());
-            actionLog.setClientPlatform((String) extraMap.get("clientInfo.clientPlatform"));
-            actionLog.setClientVersion((String) extraMap.get("clientInfo.clientVersion"));
-            actionLog.setChannelId((String) extraMap.get("clientInfo.channelId"));
+            if (clientInfo != null) {
+                actionLog.setClientPlatform(clientInfo.getClientPlatform().getStringValue());
+                actionLog.setClientVersion(clientInfo.getClientVersion());
+                actionLog.setChannelId(clientInfo.getChannelId());
+            }
             actionLogs.add(actionLog);
         }
 
