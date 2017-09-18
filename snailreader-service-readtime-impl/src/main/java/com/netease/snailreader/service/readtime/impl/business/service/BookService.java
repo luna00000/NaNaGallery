@@ -1,15 +1,24 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.joda.time.DateTimeConstants;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.nos.NosService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
 import com.netease.snailreader.common.ext.spring.jdbc.datasource.DataSource;
@@ -17,9 +26,22 @@ import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.BookMapper;
 import com.netease.snailreader.service.readtime.impl.entity.Book;
 import com.netease.snailreader.service.readtime.impl.entity.KeyValueEntry;
+import com.netease.snailreader.service.readtime.impl.entity.book.catalog.BookCatalogNode;
+import com.netease.snailreader.service.readtime.impl.entity.book.catalog.BookCatalogRoot;
+import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 @Service
 public class BookService {
+
+    private static final Logger logger = LoggerFactory.getLogger(BookService.class);
+
+    private static final KeyMaker keymaker = KeyMakerFactory.getKeyMaker(BookService.class);
+
+    @Autowired
+    private NkvService nkvService;
+
+    @Autowired
+    private NosService nosService;
 
     @Autowired
     private BookMapper bookMapper;
@@ -73,5 +95,30 @@ public class BookService {
         SqlUpdate sqlUpdate = new SqlUpdate();
         sqlUpdate.setLiteral("CostCoins", costCoins).whereEquals("BookId", bookId);
         return bookMapper.update(sqlUpdate, null);
+    }
+
+    public BookCatalogRoot getBookCatalog(Book book) {
+        String catalogKey = book.getCatalogKey();
+        if (StringUtils.isBlank(catalogKey)) {
+            return new BookCatalogRoot();
+        }
+
+        String key = keymaker.make("catalog", catalogKey);
+        Object obj = nkvService.get(key);
+        if (obj != null) {
+            return (BookCatalogRoot) obj;
+        }
+
+        BookCatalogRoot catalogRoot = null;
+        try {
+            String text = nosService.getNotNullText(catalogKey, "UTF-8");
+            BookCatalogNode[] nodes = JacksonUtil.readValue(text, BookCatalogNode[].class);
+            catalogRoot = new BookCatalogRoot(Arrays.asList(nodes));
+            nkvService.set(key, catalogRoot, DateTimeConstants.SECONDS_PER_HOUR);
+        } catch (Exception e) {
+            logger.error("error fetching catalog of book " + book.getBookId(), e);
+        }
+
+        return catalogRoot;
     }
 }
