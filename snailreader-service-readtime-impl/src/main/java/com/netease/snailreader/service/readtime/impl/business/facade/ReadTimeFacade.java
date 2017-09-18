@@ -143,14 +143,23 @@ public class ReadTimeFacade {
                                body = "#thisObject.buildReadTimePaidMessage(#iapList)"))
     public List<String> addIapTrades(long userId, List<IAP> iapList, String clientPlatform, String deviceId,
                                      String ip) {
-        List<String> result = new ArrayList<String>();
         List<String> lockKeys = new ArrayList<String>();
-        for (IAP iap : iapList) {
-            if (addIapTrade(userId, iap, clientPlatform, deviceId, ip, lockKeys)) {
-                result.add(iap.getTransactionId());
+        try {
+            List<String> result = new ArrayList<String>();
+            for (IAP iap : iapList) {
+                if (addIapTrade(userId, iap, clientPlatform, deviceId, ip, lockKeys)) {
+                    result.add(iap.getTransactionId());
+                }
             }
+            return result;
+        } catch (Exception e) {
+            for (int i = 0; i < 3; i++) {
+                if (nkvService.removeMulti(lockKeys)) {
+                    break;
+                }
+            }
+            throw e;
         }
-        return result;
     }
 
     private boolean addIapTrade(long userId, IAP iap, String clientPlatform, String deviceId, String ip,
@@ -173,23 +182,14 @@ public class ReadTimeFacade {
         ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, clientPlatform, deviceId, ip);
 
         String lockKey = keyMaker.make("iapTransactionLock", transactionId);
-        lockKeys.add(lockKey);
         if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             throw new IllegalStateException("transaction is in updating, transactionId:" + transactionId);
         }
+        lockKeys.add(lockKey);
 
-        try {
-            readTimeTradeService.addReadTimeTrade(trade);
-            payment = Payment.newInstance(trade, iap, time);
-            updateReadTimeTradeAsPaid(trade, payment, iap.getPayTime(), time);
-            return true;
-        } catch (Exception e) {
-            for (int i = 0; i < 3; i++) {
-                if (nkvService.removeMulti(lockKeys)) {
-                    break;
-                }
-            }
-            throw e;
-        }
+        readTimeTradeService.addReadTimeTrade(trade);
+        payment = Payment.newInstance(trade, iap, time);
+        updateReadTimeTradeAsPaid(trade, payment, iap.getPayTime(), time);
+        return true;
     }
 }
