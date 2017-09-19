@@ -1,7 +1,13 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -10,7 +16,6 @@ import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
-import com.netease.snailreader.common.component.sql.OrderRule;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
@@ -18,6 +23,7 @@ import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeMapper;
+import com.netease.snailreader.service.readtime.impl.entity.KeyValueEntry;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 
 /**
@@ -29,7 +35,7 @@ public class LocalReadTimeService {
 
     private static final String NAMESPACE_COUNTDOWN_READ_TIMES = "countDownReadTimes_v2";
 
-    private static final String NAMESPACE_DEADLINE_READ_TIME = "deadLineReadTime_v2";
+    private static final String NAMESPACE_DEADLINE_READ_TIME = "deadLineReadTime_v3";
 
     @Autowired
     private ReadTimeMapper readTimeMapper;
@@ -80,22 +86,47 @@ public class LocalReadTimeService {
     }
 
     public long getDeadLineReadTime(long userId, boolean useCache) {
-        String key = keyMaker.make(NAMESPACE_DEADLINE_READ_TIME, userId);
+        return getDeadLineReadTime(Collections.singleton(userId), useCache).get(userId);
+    }
+
+    public Map<Long, Long> getDeadLineReadTime(Collection<Long> userIds, boolean useCache) {
+        Map<Long, Long> finalResultMap = new HashMap<>();
+        Set<Long> remainUserIds = new HashSet<>(userIds);
         if (useCache) {
-            Object obj = nkvService.get(key);
-            if (obj instanceof Long) {
-                return (Long) obj;
+            List<String> keys = new ArrayList<>();
+            for (Long userId : remainUserIds) {
+                keys.add(keyMaker.make(NAMESPACE_DEADLINE_READ_TIME, userId));
+            }
+            for (Object obj : nkvService.getMulti(keys)) {
+                if (obj instanceof Map.Entry) {
+                    @SuppressWarnings("unchecked")
+                    Map.Entry<Long, Long> entry = (Map.Entry<Long, Long>) obj;
+                    finalResultMap.put(entry.getKey(), entry.getValue());
+                }
             }
         }
+        remainUserIds.removeAll(finalResultMap.keySet());
 
         SqlQuery sqlQuery = new SqlQuery();
-        sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.DEAD_LINE);
+        sqlQuery.whereEquals("Type", ReadTimeType.DEAD_LINE);
         sqlQuery.andIn("Platform", ClientPlatform.getAppClient());
-        sqlQuery.order("EndTime", OrderRule.DESC);
-        ReadTime readTime = getBySqlQuery(sqlQuery);
-        long deadLineReadTime = readTime == null ? 0 : readTime.getEndTime();
-        nkvService.set(key, deadLineReadTime, DateConstants.SECONDS_FIVE_MINUTES);
-        return deadLineReadTime;
+        List<KeyValueEntry<Long, Long>> notCachedResults = readTimeMapper
+                .maxEndTimeGroupByUser(sqlQuery, remainUserIds);
+        for (Map.Entry<Long, Long> entry : notCachedResults) {
+            finalResultMap.put(entry.getKey(), entry.getValue());
+        }
+
+        // 写入缓存，将未找到结果的置0返回
+        for (Long userId : remainUserIds) {
+            Long deadLineReadTime = finalResultMap.get(userId);
+            if (deadLineReadTime == null) {
+                deadLineReadTime = 0L;
+                finalResultMap.put(userId, deadLineReadTime);
+            }
+            String key = keyMaker.make(NAMESPACE_DEADLINE_READ_TIME, userId);
+            nkvService.set(key, deadLineReadTime, DateConstants.SECONDS_FIVE_MINUTES);
+        }
+        return finalResultMap;
     }
 
     private void removeLatestDeadLineReadTimeCache(long userId) {

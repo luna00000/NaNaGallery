@@ -522,6 +522,29 @@
             <artifactId>fastjson</artifactId>
             <version>1.2.6</version>
         </dependency>
+
+        <dependency>
+            <groupId>com.netease.mz</groupId>
+            <artifactId>spel-interpreter</artifactId>
+            <version>1.0.2</version>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.jetty</groupId>
+            <artifactId>jetty-server</artifactId>
+            <version>8.1.14.v20131031</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.eclipse.jetty.orbit</groupId>
+                    <artifactId>javax.servlet</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.jetty.orbit</groupId>
+            <artifactId>javax.servlet</artifactId>
+            <version>3.0.0.v201112011016</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

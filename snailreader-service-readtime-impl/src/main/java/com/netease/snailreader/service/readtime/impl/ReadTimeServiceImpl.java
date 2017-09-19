@@ -1,5 +1,8 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.util.Collection;
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -50,6 +53,11 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     @Override
     public long getDeadLineReadTime(long userId) throws ReadTimeServiceException {
         return localReadTimeService.getDeadLineReadTime(userId, true);
+    }
+
+    @Override
+    public Map<Long, Long> getDeadLineReadTime(Collection<Long> userIds) throws ReadTimeServiceException {
+        return localReadTimeService.getDeadLineReadTime(userIds, true);
     }
 
     @Override

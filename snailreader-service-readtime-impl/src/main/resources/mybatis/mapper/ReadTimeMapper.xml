@@ -48,4 +48,36 @@
         ]]>
     </select>
 
+    <resultMap id="MaxEndTimeByUser" type="KeyValueEntry">
+        <id property="key" column="UserId"/>
+        <id property="value" column="max(EndTime)"/>
+    </resultMap>
+    <select id="maxEndTimeGroupByUser" resultMap="MaxEndTimeByUser">
+        <![CDATA[
+            select UserId, max(EndTime) from ReadTime
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <choose>
+            <when test="sqlQuery.wheres.size() > 0">
+                <![CDATA[
+                    and
+                ]]>
+            </when>
+            <otherwise>
+                <![CDATA[
+                    where
+                ]]>
+            </otherwise>
+        </choose>
+        <![CDATA[
+            UserId in
+        ]]>
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            <![CDATA[ #{userId} ]]>
+        </foreach>
+        <![CDATA[
+            group by UserId
+        ]]>
+    </select>
+
 </mapper>

@@ -1,5 +1,8 @@
 package com.netease.snailreader.service.readtime.api;
 
+import java.util.Collection;
+import java.util.Map;
+
 import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
@@ -52,6 +55,14 @@ public interface ReadTimeService {
      * @return 返回当前用户截止型时长的截止时间戳，如果没有记录则返回0
      */
     long getDeadLineReadTime(long userId) throws ReadTimeServiceException;
+
+    /**
+     * 获取用户APP截止型时长的截止日期
+     *
+     * @param userIds 获取时长的用户id
+     * @return 返回 Map(userId -> deadLineEndTime) ,其中 deadLineEndTime 是用户截止型时长的截止时间戳，如果没有记录则返回0
+     */
+    Map<Long, Long> getDeadLineReadTime(Collection<Long> userIds) throws ReadTimeServiceException;
 
     /**
      * 获取用户APP今日剩余可用阅读时长
