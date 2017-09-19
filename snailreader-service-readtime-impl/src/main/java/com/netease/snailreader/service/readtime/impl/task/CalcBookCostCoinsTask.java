@@ -78,7 +78,7 @@ public class CalcBookCostCoinsTask {
         String body = new String(message.getBody());
 
         if (logger.isDebugEnabled()) {
-            logger.debug("handle message book publish, message:{}", body);
+            logger.debug("handle message update book cost coins, message:{}", body);
         }
 
         long bookId = 0;
@@ -86,7 +86,7 @@ public class CalcBookCostCoinsTask {
             JsonNode rootNode = JacksonUtil.readTree(body);
             bookId = rootNode.get("resourceId").asLong();
         } catch (Exception e) {
-            logger.error("error handle message book publish, message:{}", body, e);
+            logger.error("error handle message update book cost coins, message:{}", body, e);
         }
         if (bookId <= 0) {
             return;
