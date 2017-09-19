@@ -47,8 +47,8 @@ public class CalcBookCostCoinsTask {
         long anchor = 0;
         while (true) {
             SqlQuery sqlQuery = new SqlQuery();
-            sqlQuery.whereEquals("BookType", 0).andEquals("Status", 0).andGreaterThan("BookId", anchor);
-
+            sqlQuery.whereEquals("BookType", 0).andEquals("Status", 0).andGreaterThan("BookId", anchor)
+                    .orderAsc("BookId");
             List<Book> books = bookService.getBookByPageQuery(sqlQuery.pageQuery(1, 1000, false));
 
             if (books.isEmpty()) {
