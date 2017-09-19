@@ -171,25 +171,27 @@ public class ReadTimeFacade {
             return !payment.isFinish();
         }
 
-        long time = System.currentTimeMillis();
         ReadTimeGood good = readTimeGoodService.getGood(iap.getProductId());
         if (good == null) {
             logger.warn("can not find good, iap:{}, userId:{}", iap.toJsonString(), userId);
             return false;
         }
 
-        PayMethod payMethod = iap.isSandbox() ? PayMethod.APPLE_IAP_SANDBOX : PayMethod.APPLE_IAP;
-        ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, clientPlatform, deviceId, ip);
-
         String lockKey = keyMaker.make("iapTransactionLock", transactionId);
         if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
-            throw new IllegalStateException("transaction is in updating, transactionId:" + transactionId);
+            logger.warn("transaction is in updating, iap:{}, userId:{}", iap.toJsonString(), userId);
+            return false;
         }
         lockKeys.add(lockKey);
 
+        PayMethod payMethod = iap.isSandbox() ? PayMethod.APPLE_IAP_SANDBOX : PayMethod.APPLE_IAP;
+        ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, clientPlatform, deviceId, ip);
         readTimeTradeService.addReadTimeTrade(trade);
+
+        long time = System.currentTimeMillis();
         payment = Payment.newInstance(trade, iap, time);
         updateReadTimeTradeAsPaid(trade, payment, iap.getPayTime(), time);
+
         return true;
     }
 }
