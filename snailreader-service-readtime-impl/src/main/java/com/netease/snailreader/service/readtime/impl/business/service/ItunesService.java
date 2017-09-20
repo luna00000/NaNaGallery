@@ -56,7 +56,7 @@ public class ItunesService {
         Map<String, Object> map = new HashMap<String, Object>();
         map.put("receipt-data", receipt);
         String password = sandbox ? PASSWORD_SANDBOX : PASSWORD;
-        map.put("passowrd", password);
+        map.put("password", password);
         request.contentType(MediaType.APPLICATION_JSON_VALUE).requestEntity(JacksonUtil.toString(map));
 
         CachedHttpResponse response = request.send();
