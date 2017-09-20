@@ -6,6 +6,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
 import com.netease.snailreader.common.util.StringUtil;
+import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayPlatformSource;
 
@@ -140,17 +141,17 @@ public class Payment implements Serializable {
         return payment;
     }
 
-    public static Payment newInstance(ReadTimeTrade trade, IAP iap, long time) {
+    public static Payment newInstance(ReadTimeTrade trade, ItunesService.PurchaseInfo purchaseInfo, long time) {
         Payment payment = new Payment();
         payment.setUserId(trade.getUserId());
         payment.setTradeId(trade.getTradeId());
-        payment.setTransactionId(iap.getTransactionId());
+        payment.setTransactionId(purchaseInfo.getTransactionId());
         payment.setPayPlatform(PayPlatform.APPLE);
         payment.setMoney(trade.getMoney());
         payment.setCreateTime(time);
         payment.setUpdateTime(time);
-        payment.setDetailInfo(iap.toJsonString());
-        if (iap.isSandbox()) {
+        payment.setDetailInfo(purchaseInfo.toJsonString());
+        if (purchaseInfo.isSandbox()) {
             payment.setRemark("sandbox");
         }
         return payment;

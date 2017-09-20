@@ -1,6 +1,5 @@
 package com.netease.snailreader.service.readtime.impl;
 
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +26,6 @@ import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTr
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
-import com.netease.snailreader.service.readtime.impl.entity.IAP;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
@@ -186,20 +184,18 @@ public class PayServiceImpl implements PayService {
     @Override
     public List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
                                          String ip) throws ReadTimeServiceException {
-        List<IAP> iapList = null;
+        ItunesService.ReceiptInfo receiptInfo = null;
         try {
-            iapList = itunesService.verifyReceipt(receipt, false);
+            receiptInfo = itunesService.verifyReceipt(receipt, false);
         } catch (Exception e) {
             throw new ReadTimeServiceException(e);
         }
-        if (iapList == null) {
+        if (receiptInfo == null) {
             logger.warn("verify receipt fail, receipt:{}, userId:{}", receipt, userId);
             return null;
-        } else if (iapList.isEmpty()) {
-            return Collections.emptyList();
         }
 
-        return readTimeFacade.addIapTrades(userId, iapList, clientPlatform, deviceId, ip);
+        return readTimeFacade.addIapTrades(userId, receiptInfo, clientPlatform, deviceId, ip);
     }
 
     @Override
