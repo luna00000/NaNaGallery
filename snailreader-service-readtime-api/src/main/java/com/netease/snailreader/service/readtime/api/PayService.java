@@ -93,4 +93,11 @@ public interface PayService {
      * @param transactionIds 需要结束的交易的transactionId
      */
     void appleIapFinish(long userId, Set<String> transactionIds) throws ReadTimeServiceException;
+
+    /**
+     * 苹果订阅类型回调，具体参考：https://developer.apple.com/library/content/documentation/NetworkingInternet/Conceptual/StoreKitGuide/Chapters/Subscriptions.html#//apple_ref/doc/uid/TP40008267-CH7-SW13 [Status Update Notifications]
+     *
+     * @param callback 苹果服务器的回调内容：json字符串
+     */
+    void appleIapNotify(String callback) throws ReadTimeServiceException;
 }

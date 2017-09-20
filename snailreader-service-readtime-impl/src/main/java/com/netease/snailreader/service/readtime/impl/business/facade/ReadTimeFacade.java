@@ -15,6 +15,7 @@ import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessages;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
@@ -23,6 +24,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.PaymentSer
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserAccountService;
+import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -198,6 +200,9 @@ public class ReadTimeFacade {
         }
     }
 
+    /**
+     * 添加订阅类型的原始订单或者restore过来的订单
+     */
     private boolean addRenewableIapTrade(ItunesService.PurchaseInfo purchaseInfo, ReadTimeGood good,
                                          String clientPlatform, String deviceId, String ip, List<String> lockKeys) {
         String transactionId = purchaseInfo.getTransactionId();
@@ -216,8 +221,9 @@ public class ReadTimeFacade {
         if (purchaseInfo.isOriginalTransaction()) {
             userId = userAccountService.getDeviceUserId(deviceId);
         } else {
-            payment = paymentService.getPayment(PayPlatform.APPLE, purchaseInfo.getOriginalTransactionId());
-            userId = payment == null ? 0 : payment.getUserId();
+            String originalTransactionId = purchaseInfo.getOriginalTransactionId();
+            Payment originalPayment = paymentService.getPayment(PayPlatform.APPLE, originalTransactionId);
+            userId = originalPayment == null ? 0 : originalPayment.getUserId();
         }
 
         if (userId <= 0) {
@@ -268,5 +274,59 @@ public class ReadTimeFacade {
         updateReadTimeTradeAsPaid(trade, payment, purchaseInfo.getPayTime(), time);
 
         return true;
+    }
+
+    /**
+     * 添加订阅类型的续订订单
+     */
+    @Transactional(rollbackFor = Exception.class)
+    @SendMessages(@SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                               routingKey = "readtimetrade.paid",
+                               body = "#thisObject.buildReadTimePaidMessage(T(java.util.Collections).singletonList(#purchaseInfo.transactionId))"))
+    public void addRenewableIapTrade(ItunesService.PurchaseInfo purchaseInfo) {
+        String transactionId = purchaseInfo.getTransactionId();
+        Payment payment = paymentService.getPayment(PayPlatform.APPLE, transactionId);
+        if (payment != null) {
+            logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
+            return;
+        }
+
+        Payment originalPayment = paymentService.getPayment(PayPlatform.APPLE, purchaseInfo.getOriginalTransactionId());
+        if (originalPayment == null) {
+            String msg = String.format("original transaction not exists, purchaseInfo:%s", purchaseInfo.toJsonString());
+            logger.error(msg);
+            throw new ReadTimeServiceException(msg);
+        }
+        long userId = originalPayment.getUserId();
+
+        ReadTimeGood good = readTimeGoodService.getGood(purchaseInfo.getProductId());
+        if (good == null) {
+            logger.warn("good not exists, purchaseInfo:%s", purchaseInfo.toJsonString());
+            return;
+        }
+
+        String lockKey = keyMaker.make("iapTransactionLock", transactionId);
+        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            logger.warn("transaction is in updating, purchaseInfo:%s", purchaseInfo.toJsonString());
+            return;
+        }
+
+        try {
+            PayMethod payMethod = purchaseInfo.isSandbox() ? PayMethod.APPLE_IAP_SANDBOX : PayMethod.APPLE_IAP;
+            String clientPlatform = ClientPlatform.IPHONE.getStringValue();
+            ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, clientPlatform, null, null);
+            readTimeTradeService.addReadTimeTrade(trade);
+
+            long time = System.currentTimeMillis();
+            payment = Payment.newInstance(trade, purchaseInfo, time);
+            updateReadTimeTradeAsPaid(trade, payment, purchaseInfo.getPayTime(), time);
+        } catch (Exception e) {
+            for (int i = 0; i < 3; i++) {
+                if (nkvService.remove(lockKey)) {
+                    break;
+                }
+            }
+            throw e;
+        }
     }
 }

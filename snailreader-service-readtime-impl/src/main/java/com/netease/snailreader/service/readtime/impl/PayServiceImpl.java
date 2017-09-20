@@ -12,7 +12,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
+import com.netease.snailreader.common.util.StringUtil;
 import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
@@ -32,6 +34,7 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.huawei.HuaweipayNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayNotify;
+import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
  * @author baizhichao
@@ -217,6 +220,35 @@ public class PayServiceImpl implements PayService {
 
         if (!payments.isEmpty()) {
             paymentService.finishPayments(payments);
+        }
+    }
+
+    @Override
+    public void appleIapNotify(String callback) throws ReadTimeServiceException {
+        JsonNode rootNode = JacksonUtil.readTree(callback);
+        String notificationType = rootNode.get("notification_type").asText();
+        if (StringUtil.in(notificationType, "INITIAL_BUY", "RENEWAL", "INTERACTIVE_RENEWAL")) {
+            String latestReceipt = rootNode.get("latest_receipt").asText();
+            ItunesService.ReceiptInfo receiptInfo = null;
+            try {
+                receiptInfo = itunesService.verifyReceipt(latestReceipt, false);
+            } catch (Exception e) {
+                throw new ReadTimeServiceException(e);
+            }
+            if (receiptInfo == null) {
+                logger.warn("verify receipt fail, callback:{}", callback);
+                return;
+            }
+
+            ItunesService.SingleReceiptInfo singleReceiptInfo = (ItunesService.SingleReceiptInfo) receiptInfo;
+            ItunesService.PurchaseInfo purchaseInfo = singleReceiptInfo.getCurrentReceiptInfo();
+            if (purchaseInfo.isOriginalTransaction()) {//原始订单应该通过客户端提交的产生，这里不做处理
+                logger.info("ignore original transaction, purchaseInfo:{}", purchaseInfo.toJsonString());
+                return;
+            }
+            readTimeFacade.addRenewableIapTrade(purchaseInfo);
+        } else if (StringUtil.in(notificationType, "CANCEL")) {
+            //TODO 取消订阅
         }
     }
 }
