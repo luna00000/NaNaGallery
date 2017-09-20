@@ -1,9 +1,13 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
+import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,10 +21,13 @@ import com.netease.snailreader.common.component.http.httpclient.CachedHttpRespon
 import com.netease.snailreader.common.component.http.httpclient.PrepareRequest;
 import com.netease.snailreader.common.component.nos.NosService;
 import com.netease.snailreader.common.component.nos.PutObject;
-import com.netease.snailreader.service.readtime.impl.entity.IAP;
+import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
+ * 苹果iap开发文档：https://developer.apple.com/library/content/documentation/NetworkingInternet/Conceptual/StoreKitGuide/Introduction.html
+ * 凭证字段释义：https://developer.apple.com/library/content/releasenotes/General/ValidateAppStoreReceipt/Introduction.html
+ *
  * @author baizhichao
  */
 @Service
@@ -29,7 +36,11 @@ public class ItunesService {
 
     private static final String URL_RECEIPT_VERIFY = "https://buy.itunes.apple.com/verifyReceipt";
 
+    private static final String PASSWORD = "afe5937e8d9c432190d1b562624e5842";
+
     private static final String URL_RECEIPT_VERIFY_SANDBOX = "https://sandbox.itunes.apple.com/verifyReceipt";
+
+    private static final String PASSWORD_SANDBOX = "f1e8ef5ed67840cd93e0a85a8322b003";
 
     @Autowired
     @Qualifier("httpClientReadService")
@@ -39,11 +50,13 @@ public class ItunesService {
     @Qualifier("publicNosService")
     private NosService nosService;
 
-    public List<IAP> verifyReceipt(String receipt, boolean sandbox) throws Exception {
+    public ReceiptInfo verifyReceipt(String receipt, boolean sandbox) throws Exception {
         String url = sandbox ? URL_RECEIPT_VERIFY_SANDBOX : URL_RECEIPT_VERIFY;
         PrepareRequest request = httpClientService.preparePost(url);
         Map<String, Object> map = new HashMap<String, Object>();
         map.put("receipt-data", receipt);
+        String password = sandbox ? PASSWORD_SANDBOX : PASSWORD;
+        map.put("passowrd", password);
         request.contentType(MediaType.APPLICATION_JSON_VALUE).requestEntity(JacksonUtil.toString(map));
 
         CachedHttpResponse response = request.send();
@@ -67,6 +80,205 @@ public class ItunesService {
         PutObject putObject = PutObject.create().uuidKey().input(receipt, "UTF-8").build();
         nosService.putObject(putObject);
 
-        return IAP.parse(rootNode, putObject.getKey(), sandbox);
+        return parse(rootNode, putObject.getKey(), sandbox);
+    }
+
+    private ReceiptInfo parse(JsonNode rootNode, String receiptKey, boolean sandbox) {
+        JsonNode receiptInfoNode = rootNode.get("receipt");
+        JsonNode latestReceiptInfoNode = rootNode.get("latest_receipt_info");
+        boolean multi = receiptInfoNode.has("in_app");
+        if (multi) {
+            return multiParse(receiptInfoNode, latestReceiptInfoNode, receiptKey, sandbox);
+        } else {
+            return singleParse(receiptInfoNode, latestReceiptInfoNode, receiptKey, sandbox);
+        }
+    }
+
+    private MultiReceiptInfo multiParse(JsonNode receiptInfoNode, JsonNode latestReceiptInfoNode, String receiptKey,
+                                        boolean sandbox) {
+        List<PurchaseInfo> currentReceiptInfos = new ArrayList<>();
+        JsonNode inAppNode = receiptInfoNode.get("in_app");
+        for (Iterator<JsonNode> it = inAppNode.iterator(); it.hasNext(); ) {
+            currentReceiptInfos.add(PurchaseInfo.parse(it.next(), receiptKey, sandbox));
+        }
+
+        List<PurchaseInfo> latestReceiptInfos = new ArrayList<>();
+        if (latestReceiptInfoNode != null) {//没有续订订单的情况下，latest_receipt_info不会返回
+            for (Iterator<JsonNode> it = latestReceiptInfoNode.iterator(); it.hasNext(); ) {
+                latestReceiptInfos.add(PurchaseInfo.parse(it.next(), receiptKey, sandbox));
+            }
+        }
+        return new MultiReceiptInfo(currentReceiptInfos, latestReceiptInfos);
+    }
+
+    private SingleReceiptInfo singleParse(JsonNode receiptInfoNode, JsonNode latestReceiptInfoNode, String receiptKey,
+                                          boolean sandbox) {
+        PurchaseInfo currentReceiptInfo = PurchaseInfo.parse(receiptInfoNode, receiptKey, sandbox);
+        PurchaseInfo latestReceiptInfo = null;
+        if (latestReceiptInfoNode != null) {//没有续订订单的情况下，latest_receipt_info不会返回
+            latestReceiptInfo = PurchaseInfo.parse(latestReceiptInfoNode, receiptKey, sandbox);
+        }
+        return new SingleReceiptInfo(currentReceiptInfo, latestReceiptInfo);
+    }
+
+    public interface ReceiptInfo {
+        boolean isSingle();
+    }
+
+    public static class SingleReceiptInfo implements Serializable, ReceiptInfo {
+        private static final long serialVersionUID = 7756026098864677403L;
+
+        private PurchaseInfo currentReceiptInfo;
+
+        private PurchaseInfo latestReceiptInfo;
+
+        public SingleReceiptInfo(PurchaseInfo currentReceiptInfo, PurchaseInfo latestReceiptInfo) {
+            this.currentReceiptInfo = currentReceiptInfo;
+            this.latestReceiptInfo = latestReceiptInfo;
+        }
+
+        public PurchaseInfo getCurrentReceiptInfo() {
+            return currentReceiptInfo;
+        }
+
+        public void setCurrentReceiptInfo(PurchaseInfo currentReceiptInfo) {
+            this.currentReceiptInfo = currentReceiptInfo;
+        }
+
+        public PurchaseInfo getLatestReceiptInfo() {
+            return latestReceiptInfo;
+        }
+
+        public void setLatestReceiptInfo(PurchaseInfo latestReceiptInfo) {
+            this.latestReceiptInfo = latestReceiptInfo;
+        }
+
+        public boolean hasLatestInfo() {
+            return latestReceiptInfo != null;
+        }
+
+        @Override
+        public boolean isSingle() {
+            return true;
+        }
+    }
+
+    public static class MultiReceiptInfo implements Serializable, ReceiptInfo {
+        private static final long serialVersionUID = 3387557138385322678L;
+
+        private List<PurchaseInfo> currentReceiptInfos;
+
+        private List<PurchaseInfo> latestReceiptInfos;
+
+        public MultiReceiptInfo(List<PurchaseInfo> currentReceiptInfos, List<PurchaseInfo> latestReceiptInfos) {
+            this.currentReceiptInfos = currentReceiptInfos;
+            this.latestReceiptInfos = latestReceiptInfos;
+        }
+
+        public List<PurchaseInfo> getCurrentReceiptInfos() {
+            return currentReceiptInfos;
+        }
+
+        public void setCurrentReceiptInfos(List<PurchaseInfo> currentReceiptInfos) {
+            this.currentReceiptInfos = currentReceiptInfos;
+        }
+
+        public List<PurchaseInfo> getLatestReceiptInfos() {
+            return latestReceiptInfos;
+        }
+
+        public void setLatestReceiptInfos(List<PurchaseInfo> latestReceiptInfos) {
+            this.latestReceiptInfos = latestReceiptInfos;
+        }
+
+        public boolean hasLatestInfo() {
+            return latestReceiptInfos != null && !latestReceiptInfos.isEmpty();
+        }
+
+        @Override
+        public boolean isSingle() {
+            return false;
+        }
+    }
+
+    public static class PurchaseInfo implements Serializable {
+        private static final long serialVersionUID = 2370146156904161951L;
+
+        private String transactionId;
+
+        private String originalTransactionId;
+
+        private String productId;
+
+        private long payTime;
+
+        //订阅类型的商品才会包含过期时间
+        private long expireTime;
+
+        private String receiptKey;
+
+        private boolean sandbox;
+
+        public PurchaseInfo(String transactionId, String originalTransactionId, String productId, long payTime,
+                            long expireTime, String receiptKey, boolean sandbox) {
+            this.transactionId = transactionId;
+            this.originalTransactionId = originalTransactionId;
+            this.productId = productId;
+            this.payTime = payTime;
+            this.expireTime = expireTime;
+            this.receiptKey = receiptKey;
+            this.sandbox = sandbox;
+        }
+
+        public String getTransactionId() {
+            return transactionId;
+        }
+
+        public String getOriginalTransactionId() {
+            return originalTransactionId;
+        }
+
+        public String getProductId() {
+            return productId;
+        }
+
+        public long getPayTime() {
+            return payTime;
+        }
+
+        public long getExpireTime() {
+            return expireTime;
+        }
+
+        public String getReceiptKey() {
+            return receiptKey;
+        }
+
+        public boolean isSandbox() {
+            return sandbox;
+        }
+
+        public boolean isOriginalTransaction() {
+            return StringUtils.equals(this.transactionId, this.originalTransactionId);
+        }
+
+        public String toJsonString() {
+            return JacksonUtil.toString(this);
+        }
+
+        public static PurchaseInfo parse(JsonNode node, String receiptKey, boolean sandbox) {
+            String transactionId = node.get("transaction_id").asText();
+            String originalTransactionId = node.get("original_transaction_id").asText();
+            String productId = node.get("product_id").asText();
+            JsonNode purchaseNode = node.get("purchase_date");
+            long payTime = DateUtil.parseDateTime(purchaseNode.asText(), "yyyy-MM-dd HH:mm:ss ZZZ").getMillis();
+            long expireTime = 0;
+            JsonNode expireNode = node.get("expires_date_formatted");
+            if (expireNode != null) {
+                expireTime = DateUtil.parseDateTime(expireNode.asText(), "yyyy-MM-dd HH:mm:ss ZZZ").getMillis();
+            }
+            return new PurchaseInfo(transactionId, originalTransactionId, productId, payTime, expireTime, receiptKey,
+                                    sandbox);
+        }
     }
 }
