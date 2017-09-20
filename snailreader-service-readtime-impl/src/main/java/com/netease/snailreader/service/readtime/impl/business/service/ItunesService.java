@@ -73,7 +73,7 @@ public class ItunesService {
         int status = rootNode.get("status").asInt();
         if (status == 21007) {
             return verifyReceipt(receipt, true);
-        } else if (status != 0) {
+        } else if (status != 0 && status != 21006) {
             return null;
         }
 
