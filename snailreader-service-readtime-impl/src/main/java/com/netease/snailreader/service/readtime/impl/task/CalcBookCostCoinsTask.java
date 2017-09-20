@@ -47,8 +47,9 @@ public class CalcBookCostCoinsTask {
         long anchor = 0;
         while (true) {
             SqlQuery sqlQuery = new SqlQuery();
-            sqlQuery.whereEquals("BookType", 0).andEquals("Status", 0).andGreaterThan("BookId", anchor)
-                    .orderAsc("BookId");
+            sqlQuery.whereEquals("BookType", 0).andEquals("Status", 0);
+            sqlQuery.andGreaterThan("BookId", anchor).orderAsc("BookId");
+
             List<Book> books = bookService.getBookByPageQuery(sqlQuery.pageQuery(1, 1000, false));
 
             if (books.isEmpty()) {
@@ -105,7 +106,7 @@ public class CalcBookCostCoinsTask {
         for (Book book : books) {
             Integer price = bookPrices.get(book.getUuid());
             int costCoins = calcCostCoins(book.getWordCount(), price == null ? 0 : price);
-            if (Math.abs(costCoins - book.getCostCoins()) >= 100) {
+            if ((costCoins > 0 && book.getCostCoins() == 0) || Math.abs(costCoins - book.getCostCoins()) >= 100) {
                 bookService.updateBookCostCoins(book.getBookId(), costCoins);
             }
         }
