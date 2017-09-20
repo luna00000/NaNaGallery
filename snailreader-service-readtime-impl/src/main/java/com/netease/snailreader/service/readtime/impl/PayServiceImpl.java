@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.ItunesServ
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
+import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
@@ -242,11 +244,25 @@ public class PayServiceImpl implements PayService {
 
             ItunesService.SingleReceiptInfo singleReceiptInfo = (ItunesService.SingleReceiptInfo) receiptInfo;
             ItunesService.PurchaseInfo purchaseInfo = singleReceiptInfo.getCurrentReceiptInfo();
-            if (purchaseInfo.isOriginalTransaction()) {//原始订单应该通过客户端提交的产生，这里不做处理
+            if (purchaseInfo.isOriginalTransaction()) {//原始订单应该通过客户端的提交产生，这里不做处理
                 logger.info("ignore original transaction, purchaseInfo:{}", purchaseInfo.toJsonString());
                 return;
             }
-            readTimeFacade.addRenewableIapTrade(purchaseInfo);
+
+            List<String> lockKeys = new ArrayList<>();
+            String clientPlatform = ClientPlatform.IPHONE.getStringValue();
+            try {
+                boolean flag = readTimeFacade.addIapTrade(0, purchaseInfo, clientPlatform, null, null, lockKeys);
+                if (!flag) {
+                    String msg = String.format("add iap trade fail while iap notify, purchaseInfo:%s",
+                                               purchaseInfo.toJsonString());
+                    logger.warn(msg);
+                    throw new ReadTimeServiceException(msg);
+                }
+            } catch (Exception e) {
+                readTimeFacade.clearCache(lockKeys);
+                throw e;
+            }
         } else if (StringUtil.in(notificationType, "CANCEL")) {
             //TODO 取消订阅
         }
