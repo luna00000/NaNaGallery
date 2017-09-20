@@ -40,7 +40,7 @@ public class CalcBookCostCoinsTask {
     /**
      * 人均阅读速度(字／分钟)，用来计算书籍定价
      */
-    private static final double READ_SPEED = 700.0D;
+    private static final double READ_SPEED = 500.0D;
 
     public void execute() {
         logger.info("start CalcBookCostCoinsTask");
@@ -113,6 +113,6 @@ public class CalcBookCostCoinsTask {
     }
 
     private int calcCostCoins(int wordCount, int price) {
-        return Math.max(price, (int) Math.ceil((wordCount / READ_SPEED) * 2 / 60 * 100));
+        return Math.max(price, (int) Math.ceil((wordCount / READ_SPEED) * 2 / 60) * 100);
     }
 }
