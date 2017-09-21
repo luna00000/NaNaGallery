@@ -254,10 +254,7 @@ public class PayServiceImpl implements PayService {
             try {
                 boolean flag = readTimeFacade.addIapTrade(0, purchaseInfo, clientPlatform, null, null, lockKeys);
                 if (!flag) {
-                    String msg = String.format("add iap trade fail while iap notify, purchaseInfo:%s",
-                                               purchaseInfo.toJsonString());
-                    logger.warn(msg);
-                    throw new ReadTimeServiceException(msg);
+                    logger.warn("add iap trade fail while iap notify, purchaseInfo:{}", purchaseInfo.toJsonString());
                 }
             } catch (Exception e) {
                 readTimeFacade.clearCache(lockKeys);
@@ -266,5 +263,22 @@ public class PayServiceImpl implements PayService {
         } else if (StringUtil.in(notificationType, "CANCEL")) {
             //TODO 取消订阅
         }
+    }
+
+    @Override
+    public void appleIapRestore(String receipt, long userId, String clientPlatform, String deviceId,
+                                String ip) throws ReadTimeServiceException {
+        ItunesService.ReceiptInfo receiptInfo = null;
+        try {
+            receiptInfo = itunesService.verifyReceipt(receipt, false);
+        } catch (Exception e) {
+            throw new ReadTimeServiceException(e);
+        }
+        if (receiptInfo == null) {
+            logger.warn("verify receipt fail, receipt:{}, userId:{}", receipt, userId);
+            return;
+        }
+
+        readTimeFacade.iapRestore(userId, receiptInfo, clientPlatform, deviceId, ip);
     }
 }
