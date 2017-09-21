@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.netease.snailreader.common.component.http.HttpClientService;
 import com.netease.snailreader.common.component.http.httpclient.CachedHttpResponse;
@@ -88,13 +89,13 @@ public class ItunesService {
         JsonNode latestReceiptInfoNode = rootNode.get("latest_receipt_info");
         boolean multi = receiptInfoNode.has("in_app");
         if (multi) {
-            return multiParse(receiptInfoNode, latestReceiptInfoNode, receiptKey, sandbox);
+            return parseMulti(receiptInfoNode, latestReceiptInfoNode, receiptKey, sandbox);
         } else {
-            return singleParse(receiptInfoNode, latestReceiptInfoNode, receiptKey, sandbox);
+            return parseSingle(receiptInfoNode, latestReceiptInfoNode, receiptKey, sandbox);
         }
     }
 
-    private MultiReceiptInfo multiParse(JsonNode receiptInfoNode, JsonNode latestReceiptInfoNode, String receiptKey,
+    private MultiReceiptInfo parseMulti(JsonNode receiptInfoNode, JsonNode latestReceiptInfoNode, String receiptKey,
                                         boolean sandbox) {
         List<PurchaseInfo> currentReceiptInfos = new ArrayList<>();
         JsonNode inAppNode = receiptInfoNode.get("in_app");
@@ -111,7 +112,7 @@ public class ItunesService {
         return new MultiReceiptInfo(currentReceiptInfos, latestReceiptInfos);
     }
 
-    private SingleReceiptInfo singleParse(JsonNode receiptInfoNode, JsonNode latestReceiptInfoNode, String receiptKey,
+    private SingleReceiptInfo parseSingle(JsonNode receiptInfoNode, JsonNode latestReceiptInfoNode, String receiptKey,
                                           boolean sandbox) {
         PurchaseInfo currentReceiptInfo = PurchaseInfo.parse(receiptInfoNode, receiptKey, sandbox);
         PurchaseInfo latestReceiptInfo = null;
@@ -258,8 +259,14 @@ public class ItunesService {
             return sandbox;
         }
 
+        @JsonIgnore
         public boolean isOriginalTransaction() {
             return StringUtils.equals(this.transactionId, this.originalTransactionId);
+        }
+
+        @JsonIgnore
+        public boolean isRenewableTransaction() {
+            return expireTime > 0;
         }
 
         public String toJsonString() {
@@ -273,9 +280,14 @@ public class ItunesService {
             JsonNode purchaseNode = node.get("purchase_date");
             long payTime = DateUtil.parseDateTime(purchaseNode.asText(), "yyyy-MM-dd HH:mm:ss ZZZ").getMillis();
             long expireTime = 0;
-            JsonNode expireNode = node.get("expires_date_formatted");
+            JsonNode expireNode = node.get("expires_date");
             if (expireNode != null) {
-                expireTime = DateUtil.parseDateTime(expireNode.asText(), "yyyy-MM-dd HH:mm:ss ZZZ").getMillis();
+                String expireDate = expireNode.asText();
+                if (expireDate.matches("\\d+")) {//凭证结果跟苹果文档有出入
+                    expireTime = Long.parseLong(expireDate);
+                } else {
+                    expireTime = DateUtil.parseDateTime(expireDate, "yyyy-MM-dd HH:mm:ss ZZZ").getMillis();
+                }
             }
             return new PurchaseInfo(transactionId, originalTransactionId, productId, payTime, expireTime, receiptKey,
                                     sandbox);

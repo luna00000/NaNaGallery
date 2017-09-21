@@ -1,6 +1,5 @@
 package com.netease.snailreader.service.readtime.impl;
 
-import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -200,7 +199,8 @@ public class PayServiceImpl implements PayService {
             return null;
         }
 
-        return readTimeFacade.addIapTrades(userId, receiptInfo, clientPlatform, deviceId, ip);
+        //只添加原始订单
+        return readTimeFacade.addIapTrades(userId, receiptInfo, clientPlatform, deviceId, ip, true);
     }
 
     @Override
@@ -242,24 +242,9 @@ public class PayServiceImpl implements PayService {
                 return;
             }
 
-            ItunesService.SingleReceiptInfo singleReceiptInfo = (ItunesService.SingleReceiptInfo) receiptInfo;
-            ItunesService.PurchaseInfo purchaseInfo = singleReceiptInfo.getCurrentReceiptInfo();
-            if (purchaseInfo.isOriginalTransaction()) {//原始订单应该通过客户端的提交产生，这里不做处理
-                logger.info("ignore original transaction, purchaseInfo:{}", purchaseInfo.toJsonString());
-                return;
-            }
-
-            List<String> lockKeys = new ArrayList<>();
             String clientPlatform = ClientPlatform.IPHONE.getStringValue();
-            try {
-                boolean flag = readTimeFacade.addIapTrade(0, purchaseInfo, clientPlatform, null, null, lockKeys);
-                if (!flag) {
-                    logger.warn("add iap trade fail while iap notify, purchaseInfo:{}", purchaseInfo.toJsonString());
-                }
-            } catch (Exception e) {
-                readTimeFacade.clearCache(lockKeys);
-                throw e;
-            }
+            //只添加非原始订单
+            readTimeFacade.addIapTrades(0, receiptInfo, clientPlatform, null, null, false);
         } else if (StringUtil.in(notificationType, "CANCEL")) {
             //TODO 取消订阅
         }
