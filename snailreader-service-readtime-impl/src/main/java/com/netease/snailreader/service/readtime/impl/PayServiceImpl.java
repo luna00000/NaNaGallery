@@ -264,21 +264,4 @@ public class PayServiceImpl implements PayService {
             //TODO 取消订阅
         }
     }
-
-    @Override
-    public void appleIapRestore(String receipt, long userId, String clientPlatform, String deviceId,
-                                String ip) throws ReadTimeServiceException {
-        ItunesService.ReceiptInfo receiptInfo = null;
-        try {
-            receiptInfo = itunesService.verifyReceipt(receipt, false);
-        } catch (Exception e) {
-            throw new ReadTimeServiceException(e);
-        }
-        if (receiptInfo == null) {
-            logger.warn("verify receipt fail, receipt:{}, userId:{}", receipt, userId);
-            return;
-        }
-
-        readTimeFacade.iapRestore(userId, receiptInfo, clientPlatform, deviceId, ip);
-    }
 }

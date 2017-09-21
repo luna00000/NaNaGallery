@@ -260,19 +260,6 @@ public class ReadTimeFacade {
         return true;
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    @SendMessages(@SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
-                               routingKey = "readtimetrade.paid",
-                               body = "#thisObject.buildReadTimePaidMessage(#returnValue)"))
-    public List<String> iapRestore(long userId, ItunesService.ReceiptInfo receiptInfo, String clientPlatform,
-                                   String deviceId, String ip) {
-        List<String> transactionIds = addIapTrades(userId, receiptInfo, clientPlatform, deviceId, ip);
-
-        //TODO  非原始账号，同步时长
-
-        return transactionIds;
-    }
-
     public void clearCache(List<String> keys) {
         if (CollectionUtils.isEmpty(keys)) {
             return;

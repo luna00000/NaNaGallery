@@ -100,16 +100,4 @@ public interface PayService {
      * @param callback 苹果服务器的回调内容：json字符串
      */
     void appleIapNotify(String callback) throws ReadTimeServiceException;
-
-    /**
-     * 苹果iap找回功能，对于非订阅类型，直接消费到当前账号，对于
-     *
-     * @param receipt        当前appleId下的所有iap购买凭证
-     * @param userId         提交验证的用户id
-     * @param clientPlatform 提交验证的客户端平台
-     * @param deviceId       提交验证客户端设备id
-     * @param ip             提交验证的客户端ip
-     */
-    void appleIapRestore(String receipt, long userId, String clientPlatform, String deviceId,
-                         String ip) throws ReadTimeServiceException;
 }
