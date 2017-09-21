@@ -1,10 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.facade;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 import org.apache.commons.lang3.time.DateUtils;
 import org.joda.time.DateTime;
@@ -17,17 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
-import com.netease.snailreader.common.util.CollectionUtil;
-import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessages;
+import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
-import com.netease.snailreader.service.readtime.impl.business.service.UserAccountService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -65,7 +60,7 @@ public class ReadTimeFacade {
     private PaymentService paymentService;
 
     @Autowired
-    private UserAccountService userAccountService;
+    private IapBindService iapBindService;
 
     /**
      * 构造购买时长成功时发送的消息，用于发送通知消息
@@ -139,19 +134,16 @@ public class ReadTimeFacade {
         return tradeIds;
     }
 
-    /**
-     * @param originalTransaction true表示单笔订单模式下只添加原始订单，false表示单笔订单模式下只添加非原始订单
-     */
     @Transactional(rollbackFor = Exception.class)
     @SendMessages(@SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                routingKey = "readtimetrade.paid",
                                body = "#thisObject.buildReadTimePaidMessage(#returnValue)"))
     public List<String> addIapTrades(long userId, ItunesService.ReceiptInfo receiptInfo, String clientPlatform,
-                                     String deviceId, String ip, boolean originalTransaction) {
+                                     String deviceId, String ip) {
         List<String> lockKeys = new ArrayList<String>();
         try {
             List<String> result = new ArrayList<String>();
-            List<ItunesService.PurchaseInfo> infos = getPurchaseInfos(receiptInfo, originalTransaction);
+            List<ItunesService.PurchaseInfo> infos = getPurchaseInfos(receiptInfo);
 
             //add original transaction
             for (ItunesService.PurchaseInfo info : infos) {
@@ -171,8 +163,6 @@ public class ReadTimeFacade {
                 }
             }
 
-            checkRestore(infos, clientPlatform, deviceId, ip);
-
             return result;
         } catch (Exception e) {
             if (!lockKeys.isEmpty()) {
@@ -186,92 +176,19 @@ public class ReadTimeFacade {
         }
     }
 
-    private void checkRestore(List<ItunesService.PurchaseInfo> infos, String clientPlatform, String deviceId,
-                              String ip) {
-        //苹果服务器续订回调可能存在这种情况
-        if (deviceId == null) {
-            return;
-        }
-
-        Set<String> originalTransactionIds = new HashSet<>();
-        for (ItunesService.PurchaseInfo info : infos) {
-            if (info.isRenewableTransaction()) {
-                originalTransactionIds.add(info.getOriginalTransactionId());
-            }
-        }
-
-        if (originalTransactionIds.isEmpty()) {
-            return;
-        } else if (originalTransactionIds.size() > 1) {
-            //理论上不会超过1，这里只考虑只有一个订阅分组的情况
-            logger.error("many renewable group find");
-            return;
-        }
-
-        String originalTransactionId = originalTransactionIds.iterator().next();
-        Payment payment = paymentService.getPayment(PayPlatform.APPLE, originalTransactionId);
-        if (payment == null) {
-            logger.error("original transaction not exists, originalTransactionId:{}, deviceId:{}",
-                         originalTransactionId, deviceId);
-            return;
-        }
-
-        long deviceUserId = userAccountService.getDeviceUserId(deviceId);
-        if (deviceUserId <= 0) {
-            logger.warn("user not exists, deviceId:{}", deviceId);
-            return;
-        }
-
-        long originalUserId = payment.getUserId();
-        if (deviceUserId == originalUserId) {
-            return;
-        }
-
-        Set<Long> userIds = CollectionUtil.createSet(deviceUserId, originalUserId);
-        Map<Long, Long> expireTimeMap = localReadTimeService.getDeadLineReadTime(userIds, true);
-
-        long time = System.currentTimeMillis();
-        long deviceUserExpireTime = expireTimeMap.get(deviceUserId);
-        if (deviceUserExpireTime < time) {
-            deviceUserExpireTime = DateUtil.getDayZeroTime(time).getMillis();
-        }
-
-        long originalUserExpireTime = expireTimeMap.get(originalUserId);
-        if (originalUserExpireTime <= deviceUserExpireTime) {
-            return;
-        }
-
-        long startTime = deviceUserExpireTime;
-        long endTime = originalUserExpireTime;
-        int gainWay = ReadTimeGainWay.IAP_RESTORE.getIntValue();
-        String relatedId = originalTransactionId;
-        ReadTime readTime = ReadTime
-                .newInstance(deviceUserId, clientPlatform, deviceId, time, gainWay, ReadTimeType.DEAD_LINE, relatedId,
-                             0, startTime, endTime);
-        localReadTimeService.addReadTime(readTime);
-    }
-
-    private List<ItunesService.PurchaseInfo> getPurchaseInfos(ItunesService.ReceiptInfo receiptInfo,
-                                                              boolean originalTransaction) {
+    private List<ItunesService.PurchaseInfo> getPurchaseInfos(ItunesService.ReceiptInfo receiptInfo) {
         List<ItunesService.PurchaseInfo> infos = new ArrayList<>();
         if (receiptInfo.isSingle()) {
             /**
-             * 如果是单笔凭证，有原始订单跟子订单的区分
-             * 非续订类型的每笔都是原始订单
-             * 续订类型的第一笔为原始订单，后续的续订订单都是该原始订单的子订单（同一个appleId下）
+             * 如果是单笔凭证
+             * 非续订类型没有latestReceiptInfo信息
+             * 续订类型会有latestReceiptInfo信息，每次都取最新的(续订未到期切换套餐客户端也会提交凭证[currentReceiptInfo]，实际上交易未发生，这个时候使用currentReceiptInfo的话会有问题)
              */
             ItunesService.SingleReceiptInfo singleReceiptInfo = (ItunesService.SingleReceiptInfo) receiptInfo;
-            ItunesService.PurchaseInfo purchaseInfo = singleReceiptInfo.getCurrentReceiptInfo();
-            if (originalTransaction) {
-                //客户端主动提交单笔订单凭证的时候，只添加原始订单，因为续订未到期切换套餐客户端也会产生一个订单凭证，实际上交易未发生
-                if (purchaseInfo.isOriginalTransaction()) {
-                    infos.add(purchaseInfo);
-                }
+            if (singleReceiptInfo.hasLatestInfo()) {
+                infos.add(singleReceiptInfo.getLatestReceiptInfo());
             } else {
-                //苹果服务器续订回调的时候只添加非原始订单，原始订单理论上已经通过客户端主动提交生成
-                if (!purchaseInfo.isOriginalTransaction()) {
-                    infos.add(purchaseInfo);
-                }
+                infos.add(singleReceiptInfo.getCurrentReceiptInfo());
             }
         } else {
             /**
@@ -309,31 +226,22 @@ public class ReadTimeFacade {
         }
 
         /**
-         * 自动续订类型的订单直接绑定到设备账号下
-         * 如果是原始订单，则为当前设备账号持久化一条订单记录
-         * 如果不是原始订单，则通过originalTransactionId找到原始订单的设备账号，再持久化订单记录
+         * 续订类型的订单，有起始订单跟子订单的区分(同一个appleId下，第一笔续订订单是起始订单，后续的订单都是起始订单的子订单，通过originalTransactionId关联)
+         * 如果是原始订单，则为当前账号持久化一条订单记录
+         * 如果是子订单，则通过originalTransactionId找到原始订单的账号，为原始订单的账号再持久化一条订单记录
          */
         if (purchaseInfo.isRenewableTransaction()) {
-            if (purchaseInfo.isOriginalTransaction()) {
-                userId = userAccountService.getDeviceUserId(deviceId);
-                if (userId <= 0) {
-                    logger.warn("user not exists, purchaseInfo:{}, deviceId:{}", purchaseInfo.toJsonString(), deviceId);
-                    return false;
-                }
-            } else {
-                String originalTransactionId = purchaseInfo.getOriginalTransactionId();
-                Payment originalPayment = paymentService.getPayment(PayPlatform.APPLE, originalTransactionId);
-                if (originalPayment == null) {
-                    logger.warn("original transaction not exists, purchaseInfo:{}, deviceId:{}",
-                                purchaseInfo.toJsonString(), deviceId);
-                    return false;
-                }
-                userId = originalPayment.getUserId();
+            String originalTransactionId = purchaseInfo.getOriginalTransactionId();
+            long bindUserId = iapBindService.getBindUserId(originalTransactionId);
+            if (bindUserId > 0) {
+                userId = bindUserId;
+            } else if (userId > 0) {
+                iapBindService.bindUserId(originalTransactionId, userId);
             }
         }
 
         if (userId <= 0) {
-            throw new IllegalStateException("userId can not be 0");
+            throw new IllegalStateException("userId can not <= 0");
         }
 
         String lockKey = keyMaker.make("iapTransactionLock", transactionId);

@@ -124,6 +124,8 @@ public class ItunesService {
 
     public interface ReceiptInfo {
         boolean isSingle();
+
+        boolean hasLatestInfo();
     }
 
     public static class SingleReceiptInfo implements Serializable, ReceiptInfo {
@@ -154,6 +156,7 @@ public class ItunesService {
             this.latestReceiptInfo = latestReceiptInfo;
         }
 
+        @Override
         public boolean hasLatestInfo() {
             return latestReceiptInfo != null;
         }
@@ -192,6 +195,7 @@ public class ItunesService {
             this.latestReceiptInfos = latestReceiptInfos;
         }
 
+        @Override
         public boolean hasLatestInfo() {
             return latestReceiptInfos != null && !latestReceiptInfos.isEmpty();
         }
