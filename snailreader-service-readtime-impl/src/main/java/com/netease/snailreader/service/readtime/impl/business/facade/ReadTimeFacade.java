@@ -24,7 +24,6 @@ import com.netease.snailreader.service.readtime.impl.business.service.LocalReadT
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
-import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -67,9 +66,6 @@ public class ReadTimeFacade {
     @Autowired
     private IapBindService iapBindService;
 
-    @Autowired
-    private TransactionSupport transactionSupport;
-
     /**
      * 构造购买时长成功时发送的消息，用于发送通知消息
      */
@@ -106,9 +102,10 @@ public class ReadTimeFacade {
         addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, deviceId);
     }
 
-    public void addDeadLineReadTime(final long userId, int days, final int gainWay, final long nowTime,
-                                    final String relatedId, final String platform, final String deviceId) {
-        final long expireReadTime = expireReadTimeService.getExpireReadTime(userId);
+    @Transactional(rollbackFor = Exception.class)
+    public void addDeadLineReadTime(long userId, int days, int gainWay, long nowTime, String relatedId, String platform,
+                                    String deviceId) {
+        long expireReadTime = expireReadTimeService.getExpireReadTime(userId);
         long startTime = 0;
         if (expireReadTime > nowTime) {
             startTime = expireReadTime;
@@ -120,18 +117,13 @@ public class ReadTimeFacade {
                 days++;
             }
         }
-        final long endTime = startTime + days * DateUtils.MILLIS_PER_DAY;
+        long endTime = startTime + days * DateUtils.MILLIS_PER_DAY;
         ReadTimeType type = ReadTimeType.DEAD_LINE;
-        final ReadTime readTime = ReadTime
+        ReadTime readTime = ReadTime
                 .newInstance(userId, platform, deviceId, nowTime, gainWay, type, relatedId, 0, startTime, endTime);
 
-        transactionSupport.doWithTransaction(new Runnable() {
-            @Override
-            public void run() {
-                localReadTimeService.addReadTime(readTime);
-                expireReadTimeService.updateExpireReadTime(userId, endTime);
-            }
-        });
+        localReadTimeService.addReadTime(readTime);
+        expireReadTimeService.updateExpireReadTime(userId, endTime);
     }
 
     /**
