@@ -199,7 +199,6 @@ public class PayServiceImpl implements PayService {
             return null;
         }
 
-        //只添加原始订单
         return readTimeFacade.addIapTrades(userId, receiptInfo, clientPlatform, deviceId, ip);
     }
 
@@ -243,7 +242,6 @@ public class PayServiceImpl implements PayService {
             }
 
             String clientPlatform = ClientPlatform.IPHONE.getStringValue();
-            //只添加非原始订单
             readTimeFacade.addIapTrades(0, receiptInfo, clientPlatform, null, null);
         } else if (StringUtil.in(notificationType, "CANCEL")) {
             //TODO 取消订阅
