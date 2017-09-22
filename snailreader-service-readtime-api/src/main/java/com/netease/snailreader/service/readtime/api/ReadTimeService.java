@@ -40,6 +40,17 @@ public interface ReadTimeService {
                              String deviceId) throws ReadTimeServiceException;
 
     /**
+     * 赠送APP截止类型时长
+     *
+     * @param userIds  用户id集合
+     * @param days     获取时长时间，单位天
+     * @param operator 操作者信息
+     * @param remark   赠送备注
+     */
+    void grantDeadLineReadTime(Collection<Long> userIds, int days, String operator,
+                               String remark) throws ReadTimeServiceException;
+
+    /**
      * 获取APP计时类型时长
      *
      * @param userId  获取时长的用户id

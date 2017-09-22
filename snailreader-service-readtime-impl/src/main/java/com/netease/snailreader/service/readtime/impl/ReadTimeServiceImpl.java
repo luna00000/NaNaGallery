@@ -12,8 +12,13 @@ import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAd
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGrantService;
+import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
+import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
+import com.netease.snailreader.service.readtime.impl.entity.ReadTimeGrant;
 
 /**
  * @author baizhichao
@@ -28,10 +33,16 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     private ExpireReadTimeService expireReadTimeService;
 
     @Autowired
+    private ReadTimeGrantService readTimeGrantService;
+
+    @Autowired
     private ReadDataAdapter readDataAdapter;
 
     @Autowired
     private ReadTimeFacade readTimeFacade;
+
+    @Autowired
+    private TransactionSupport transactionSupport;
 
     @Override
     public void addCountDownReadTime(long userId, int gainTimes, int gainWay, long nowTime, String relatedId,
@@ -47,6 +58,31 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     public void addDeadLineReadTime(long userId, int days, int gainWay, long nowTime, String relatedId, String platform,
                                     String deviceId) throws ReadTimeServiceException {
         readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, deviceId);
+    }
+
+    @Override
+    public void grantDeadLineReadTime(final Collection<Long> userIds, final int days, final String operator,
+                                      final String remark) throws ReadTimeServiceException {
+        transactionSupport.doWithTransaction(new Runnable() {
+            @Override
+            public void run() {
+                long nowTime = System.currentTimeMillis();
+                int gainWay = ReadTimeGainWay.AWARD.getIntValue();
+                String platform = ClientPlatform.CLIENT.getStringValue();
+
+                for (long userId : userIds) {
+                    ReadTimeGrant grant = new ReadTimeGrant();
+                    grant.setUserId(userId);
+                    grant.setOperator(operator);
+                    grant.setRemark(remark);
+                    grant.setCreateTime(nowTime);
+                    readTimeGrantService.addGrant(grant);
+
+                    String relatedId = String.valueOf(grant.getId());
+                    readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, null);
+                }
+            }
+        });
     }
 
     @Override
