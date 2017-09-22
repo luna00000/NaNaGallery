@@ -47,10 +47,11 @@ public class ExpireReadTimeService {
         }
 
         String platform = ClientPlatform.CLIENT.getStringValue();
-        long oldExpireReadTime = getExpireReadTime(userId);
-        if (oldExpireReadTime <= 0) {
+        ExpireReadTime expireReadTime = getPlatformExpireReadTime(userId);
+        if (expireReadTime == null) {
             expireReadTimeMapper.addExpireReadTime(userId, platform, newExpireReadTime);
         } else {
+            long oldExpireReadTime = expireReadTime.getExpireTime();
             int count = expireReadTimeMapper
                     .updateExpireReadTime(userId, platform, oldExpireReadTime, newExpireReadTime);
             if (count != 1) {
