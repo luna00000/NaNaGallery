@@ -10,6 +10,7 @@ import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConstants;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserCoinMapper;
@@ -26,6 +27,8 @@ public class LocalUserCoinService {
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(LocalUserCoinService.class);
 
     private static final String NAMESPACE_CONVERTED_TIMES = "convertedTimes";
+
+    private static final String NAMESPACE_USER_COINS = "userCoins";
 
     @Autowired
     private NkvService nkvService;
@@ -78,6 +81,7 @@ public class LocalUserCoinService {
         if (UserCoinGainWay.READ_TIME_CONVERT.is(gainWay)) {
             removeConvertedTimesCache(userId);
         }
+        removeUserCoinsCache(userId);
     }
 
     /**
@@ -105,10 +109,6 @@ public class LocalUserCoinService {
         }
     }
 
-    public Map<String, UserCoin> getPlatformUserCoinMap(long userId) {
-        return userCoinMapper.getPlatformUserCoinMap(userId);
-    }
-
     public Map<String, Integer> getPlatformCoinMap(long userId) {
         Map<String, UserCoin> userCoinMap = getPlatformUserCoinMap(userId);
         Map<String, Integer> result = new HashMap<>(userCoinMap.size());
@@ -122,5 +122,32 @@ public class LocalUserCoinService {
         Map<String, UserCoin> userCoinMap = getPlatformUserCoinMap(userId);
         UserCoin userCoin = userCoinMap.get(platform);
         return userCoin == null ? 0 : userCoin.getCoins();
+    }
+
+    public UserCoin getPlatformUserCoin(long userId, String platform) {
+        return getPlatformUserCoinMap(userId).get(platform);
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, UserCoin> getPlatformUserCoinMap(long userId) {
+        String key = keyMaker.make(NAMESPACE_USER_COINS, userId);
+        Object obj = nkvService.get(key);
+        if (obj instanceof Map) {
+            return (Map<String, UserCoin>) obj;
+        }
+
+        Map<String, UserCoin> map = userCoinMapper.getPlatformUserCoinMap(userId);
+        int cacheSeconds = CommonConstants.CURRENT_ENV.isDevMode() ? 1 : DateConstants.SECONDS_FIVE_MINUTES;
+        nkvService.set(key, map, cacheSeconds);
+        return map;
+    }
+
+    private void removeUserCoinsCache(long userId) {
+        String key = keyMaker.make(NAMESPACE_USER_COINS, userId);
+        for (int i = 0; i < 3; i++) {
+            if (nkvService.remove(key)) {
+                return;
+            }
+        }
     }
 }
