@@ -42,11 +42,11 @@ public class ReadTimeTradeService {
 
     /**
      * 不建议直接调用，因为有一些额外的工作需要完成<br>
-     * 完整的过程参考 {@link com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade#updateReadTimeTradeAsPaid(ReadTimeTrade, Payment, long, long)}
+     * 完整的过程参考 {@link com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade#updateReadTimeTradeAsPaid(ReadTimeTrade, Payment, long)}
      */
     @Deprecated
-    public int updateReadTimeTradeAsPaid(long tradeId, long payTime, long time) {
-        return readTimeTradeMapper.updateReadTimeTradeAsPaid(tradeId, payTime, time);
+    public int updateReadTimeTradeAsPaid(long tradeId, long payTime) {
+        return readTimeTradeMapper.updateReadTimeTradeAsPaid(tradeId, payTime);
     }
 
     public List<ReadTimeTrade> getByPageQuery(SqlPageQuery sqlPageQuery) {

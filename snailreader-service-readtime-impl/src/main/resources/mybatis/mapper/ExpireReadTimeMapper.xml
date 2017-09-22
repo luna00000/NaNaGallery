@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.ExpireReadTimeMapper">
+
+    <insert id="addExpireReadTime" parameterType="map">
+        <![CDATA[
+            insert into ExpireReadTime
+            (UserId, Platform, ExpireTime, CreateTime, UpdateTime)
+            values
+            (#{userId}, #{platform}, #{expireTime}, unix_timestamp()*1000, unix_timestamp()*1000)
+        ]]>
+    </insert>
+
+    <update id="updateExpireReadTime" parameterType="map">
+        <![CDATA[
+            update ExpireReadTime
+            set ExpireTime = #{newExpireTime}, UpdateTime = unix_timestamp()*1000
+            where UserId = #{userId} and Platform = #{platform} and ExpireTime = #{oldExpireTime}
+        ]]>
+    </update>
+
+    <select id="getPlatformExpireReadTimeMap" parameterType="map" resultType="ExpireReadTime">
+        <![CDATA[
+            select * from ExpireReadTime
+            where UserId = #{userId}
+        ]]>
+    </select>
+
+    <select id="getUserExpireReadTimeMap" parameterType="map" resultType="ExpireReadTime">
+        <![CDATA[
+            select * from ExpireReadTime
+            where UserId in
+        ]]>
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            <![CDATA[
+                #{userId}
+            ]]>
+        </foreach>
+        <![CDATA[
+            and Platform = #{platform}
+        ]]>
+    </select>
+</mapper>

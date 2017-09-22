@@ -60,10 +60,10 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 userActivityRecordService.add(record);
 
                 int gainWay = ReadTimeGainWay.ACTIVITY_GIFT_INVITE_CODE.getIntValue();
-                readTimeFacade.addReadTime(inviteeId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
-                                           ClientPlatform.CLIENT.getStringValue(), deviceId);
-                readTimeFacade.addReadTime(inviterId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
-                                           ClientPlatform.CLIENT.getStringValue(), null);
+                readTimeFacade.addDeadLineReadTime(inviteeId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
+                                                   ClientPlatform.CLIENT.getStringValue(), deviceId);
+                readTimeFacade.addDeadLineReadTime(inviterId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
+                                                   ClientPlatform.CLIENT.getStringValue(), null);
                 return record.getId();
             }
         });
@@ -93,8 +93,8 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 userActivityRecordService.add(record);
 
                 int gainWay = ReadTimeGainWay.ACTIVITY_GIFT_GIFT_CODE.getIntValue();
-                readTimeFacade.addReadTime(userId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
-                                           ClientPlatform.CLIENT.getStringValue(), deviceId);
+                readTimeFacade.addDeadLineReadTime(userId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
+                                                   ClientPlatform.CLIENT.getStringValue(), deviceId);
                 return record.getId();
             }
         });
@@ -124,7 +124,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
 
                 String relatedId = String.valueOf(record.getId());
                 int gainWay = ReadTimeGainWay.ACTIVITY_DEADLINE.getIntValue();
-                readTimeFacade.addReadTime(userId, days, gainWay, nowTime, relatedId, platform, deviceId);
+                readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, deviceId);
             }
         });
     }

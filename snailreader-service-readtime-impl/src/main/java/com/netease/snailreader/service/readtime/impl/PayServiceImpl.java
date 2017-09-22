@@ -178,9 +178,8 @@ public class PayServiceImpl implements PayService {
             return result.setReturnMsg(msg);
         }
 
-        long time = System.currentTimeMillis();
-        Payment payment = Payment.newInstance(trade, notify, time);
-        readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime(), time);
+        Payment payment = Payment.newInstance(trade, notify);
+        readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime());
 
         return result.setSuccess(true).setReturnMsg(msg);
     }

@@ -17,12 +17,14 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessages;
+import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
+import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -57,10 +59,16 @@ public class ReadTimeFacade {
     private LocalReadTimeService localReadTimeService;
 
     @Autowired
+    private ExpireReadTimeService expireReadTimeService;
+
+    @Autowired
     private PaymentService paymentService;
 
     @Autowired
     private IapBindService iapBindService;
+
+    @Autowired
+    private TransactionSupport transactionSupport;
 
     /**
      * 构造购买时长成功时发送的消息，用于发送通知消息
@@ -78,14 +86,14 @@ public class ReadTimeFacade {
     @SendMessages(@SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                routingKey = "readtimetrade.paid",
                                body = "#thisObject.buildReadTimePaidMessage(#payment)"))
-    public void updateReadTimeTradeAsPaid(ReadTimeTrade trade, Payment payment, long payTime, long time) {
+    public void updateReadTimeTradeAsPaid(ReadTimeTrade trade, Payment payment, long payTime) {
         if (trade.getTradeStatus() != TradeStatus.UNPAID) {
             logger.error("unexpected trade status, tradeNo:{}, tradeStatus:{}", trade.getTradeNo(),
                          trade.getTradeStatus());
             throw new IllegalStateException("trade status error");
         }
 
-        int count = readTimeTradeService.updateReadTimeTradeAsPaid(trade.getTradeId(), payTime, time);
+        int count = readTimeTradeService.updateReadTimeTradeAsPaid(trade.getTradeId(), payTime);
         if (count != 1) {
             throw new IllegalStateException("update trade status error, tradeNo:" + trade.getTradeNo());
         }
@@ -94,32 +102,39 @@ public class ReadTimeFacade {
         long userId = trade.getUserId();
         int days = trade.getDays();
         int gainWay = ReadTimeGainWay.BUY.getIntValue();
+        long nowTime = System.currentTimeMillis();
         String relatedId = String.valueOf(trade.getTradeId());
         String platform = trade.getPlatform();
         String deviceId = trade.getDeviceId();
-        addReadTime(userId, days, gainWay, time, relatedId, platform, deviceId);
+        addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, deviceId);
     }
 
-    public ReadTime addReadTime(long userId, int days, int gainWay, long time, String relatedId, String platform,
-                                String deviceId) {
-        long deadLineReadTime = localReadTimeService.getDeadLineReadTime(userId, false);
+    public void addDeadLineReadTime(final long userId, int days, final int gainWay, final long nowTime,
+                                    final String relatedId, final String platform, final String deviceId) {
+        final long expireReadTime = expireReadTimeService.getExpireReadTime(userId);
         long startTime = 0;
-        if (deadLineReadTime > time) {
-            startTime = deadLineReadTime;
+        if (expireReadTime > nowTime) {
+            startTime = expireReadTime;
         } else {
             //23点前购买算一天，23点后购买当天不算
-            DateTime dateTime = new DateTime(time);
+            DateTime dateTime = new DateTime(nowTime);
             startTime = dateTime.withMillisOfDay(0).getMillis();
             if (dateTime.getHourOfDay() >= 23) {
                 days++;
             }
         }
-        long endTime = startTime + days * DateUtils.MILLIS_PER_DAY;
-        ReadTime readTime = ReadTime
-                .newInstance(userId, platform, deviceId, time, gainWay, ReadTimeType.DEAD_LINE, relatedId, 0, startTime,
-                             endTime);
-        localReadTimeService.addReadTime(readTime);
-        return readTime;
+        final long endTime = startTime + days * DateUtils.MILLIS_PER_DAY;
+        ReadTimeType type = ReadTimeType.DEAD_LINE;
+        final ReadTime readTime = ReadTime
+                .newInstance(userId, platform, deviceId, nowTime, gainWay, type, relatedId, 0, startTime, endTime);
+
+        transactionSupport.doWithTransaction(new Runnable() {
+            @Override
+            public void run() {
+                localReadTimeService.addReadTime(readTime);
+                expireReadTimeService.updateExpireReadTime(userId, endTime);
+            }
+        });
     }
 
     /**
@@ -255,9 +270,8 @@ public class ReadTimeFacade {
         ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, clientPlatform, deviceId, ip);
         readTimeTradeService.addReadTimeTrade(trade);
 
-        long time = System.currentTimeMillis();
-        payment = Payment.newInstance(trade, purchaseInfo, time);
-        updateReadTimeTradeAsPaid(trade, payment, purchaseInfo.getPayTime(), time);
+        payment = Payment.newInstance(trade, purchaseInfo);
+        updateReadTimeTradeAsPaid(trade, payment, purchaseInfo.getPayTime());
 
         return true;
     }

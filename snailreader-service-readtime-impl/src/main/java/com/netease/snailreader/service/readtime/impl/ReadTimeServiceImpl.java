@@ -10,6 +10,7 @@ import com.netease.snailreader.service.readtime.api.ReadTimeService;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
+import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
@@ -22,6 +23,9 @@ public class ReadTimeServiceImpl implements ReadTimeService {
 
     @Autowired
     private LocalReadTimeService localReadTimeService;
+
+    @Autowired
+    private ExpireReadTimeService expireReadTimeService;
 
     @Autowired
     private ReadDataAdapter readDataAdapter;
@@ -42,7 +46,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     @Override
     public void addDeadLineReadTime(long userId, int days, int gainWay, long nowTime, String relatedId, String platform,
                                     String deviceId) throws ReadTimeServiceException {
-        readTimeFacade.addReadTime(userId, days, gainWay, nowTime, relatedId, platform, deviceId);
+        readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, deviceId);
     }
 
     @Override
@@ -52,12 +56,12 @@ public class ReadTimeServiceImpl implements ReadTimeService {
 
     @Override
     public long getDeadLineReadTime(long userId) throws ReadTimeServiceException {
-        return localReadTimeService.getDeadLineReadTime(userId, true);
+        return expireReadTimeService.getExpireReadTime(userId);
     }
 
     @Override
     public Map<Long, Long> getDeadLineReadTime(Collection<Long> userIds) throws ReadTimeServiceException {
-        return localReadTimeService.getDeadLineReadTime(userIds, true);
+        return expireReadTimeService.getExpireReadTimes(userIds);
     }
 
     @Override

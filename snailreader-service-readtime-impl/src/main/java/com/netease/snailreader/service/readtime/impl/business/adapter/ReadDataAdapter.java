@@ -19,6 +19,7 @@ import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
+import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadLogStatisService;
@@ -48,6 +49,9 @@ public class ReadDataAdapter {
 
     @Autowired
     private LocalReadTimeService localReadTimeService;
+
+    @Autowired
+    private ExpireReadTimeService expireReadTimeService;
 
     @Autowired
     private ReadLogStatisService readLogStatisService;
@@ -238,8 +242,8 @@ public class ReadDataAdapter {
         long leftDayMillis = DateUtil.getDayZeroTime(time).plusDays(1).getMillis() - time;
         int leftDaySeconds = (int) (leftDayMillis / 1000);
 
-        long deadLineReadTime = localReadTimeService.getDeadLineReadTime(userId, true);
-        if (deadLineReadTime > time) {
+        long expireReadTime = expireReadTimeService.getExpireReadTime(userId);
+        if (expireReadTime > time) {
             return leftDaySeconds;
         }
 

@@ -9,6 +9,7 @@ import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.api.LikeReadTimeService;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
+import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
@@ -27,6 +28,9 @@ public class LikeReadTimeServiceImpl implements LikeReadTimeService {
 
     @Autowired
     private LocalReadTimeService localReadTimeService;
+
+    @Autowired
+    private ExpireReadTimeService expireReadTimeService;
 
     @Autowired
     private PropertiesService propertiesService;
@@ -79,8 +83,8 @@ public class LikeReadTimeServiceImpl implements LikeReadTimeService {
     }
 
     private boolean validateConsume(long userId, long time, int consumeReadTimes) {
-        long deadLineReadTime = localReadTimeService.getDeadLineReadTime(userId, true);
-        if (deadLineReadTime > time) {
+        long expireReadTime = expireReadTimeService.getExpireReadTime(userId);
+        if (expireReadTime > time) {
             int totalDayReadTimes = localReadTimeService.getCountDownReadTimes(userId, time);
             if (totalDayReadTimes >= consumeReadTimes) {
                 return true;
