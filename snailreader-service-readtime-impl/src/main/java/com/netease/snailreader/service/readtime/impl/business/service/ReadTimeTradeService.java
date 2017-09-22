@@ -45,8 +45,11 @@ public class ReadTimeTradeService {
      * 完整的过程参考 {@link com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade#updateReadTimeTradeAsPaid(ReadTimeTrade, Payment, long)}
      */
     @Deprecated
-    public int updateReadTimeTradeAsPaid(long tradeId, long payTime) {
-        return readTimeTradeMapper.updateReadTimeTradeAsPaid(tradeId, payTime);
+    public void updateReadTimeTradeAsPaid(long tradeId, long payTime) {
+        int count = readTimeTradeMapper.updateReadTimeTradeAsPaid(tradeId, payTime);
+        if (count != 1) {
+            throw new IllegalStateException("update trade as paid error, tradeId:" + tradeId);
+        }
     }
 
     public List<ReadTimeTrade> getByPageQuery(SqlPageQuery sqlPageQuery) {

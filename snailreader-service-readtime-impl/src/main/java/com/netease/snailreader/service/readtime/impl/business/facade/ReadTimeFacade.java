@@ -93,10 +93,7 @@ public class ReadTimeFacade {
             throw new IllegalStateException("trade status error");
         }
 
-        int count = readTimeTradeService.updateReadTimeTradeAsPaid(trade.getTradeId(), payTime);
-        if (count != 1) {
-            throw new IllegalStateException("update trade status error, tradeNo:" + trade.getTradeNo());
-        }
+        readTimeTradeService.updateReadTimeTradeAsPaid(trade.getTradeId(), payTime);
         paymentService.addPayment(payment);
 
         long userId = trade.getUserId();
