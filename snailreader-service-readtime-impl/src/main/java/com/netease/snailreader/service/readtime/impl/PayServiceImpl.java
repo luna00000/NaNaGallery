@@ -228,10 +228,14 @@ public class PayServiceImpl implements PayService {
         JsonNode rootNode = JacksonUtil.readTree(callback);
         String notificationType = rootNode.get("notification_type").asText();
         if (StringUtil.in(notificationType, "INITIAL_BUY", "RENEWAL", "INTERACTIVE_RENEWAL")) {
-            String latestReceipt = rootNode.get("latest_receipt").asText();
+            JsonNode latestReceiptNode = rootNode.get("latest_receipt");
+            if (latestReceiptNode == null) {
+                return;
+            }
+
             ItunesService.ReceiptInfo receiptInfo = null;
             try {
-                receiptInfo = itunesService.verifyReceipt(latestReceipt, false);
+                receiptInfo = itunesService.verifyReceipt(latestReceiptNode.asText(), false);
             } catch (Exception e) {
                 throw new ReadTimeServiceException(e);
             }
