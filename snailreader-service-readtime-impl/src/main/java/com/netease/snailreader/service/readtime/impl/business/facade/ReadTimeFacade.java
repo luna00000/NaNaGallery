@@ -220,7 +220,7 @@ public class ReadTimeFacade {
         Payment payment = paymentService.getPayment(PayPlatform.APPLE, transactionId);
         if (payment != null) {
             // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
-            return true;
+            return !payment.isFinish();
         }
 
         ReadTimeGood good = readTimeGoodService.getGood(purchaseInfo.getProductId());
