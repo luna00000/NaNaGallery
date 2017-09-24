@@ -44,7 +44,7 @@ public class LocalUserCoinService {
 
     public void addUserCoins(final long userId, final int gainCoins, final int gainWay, final String relatedId,
                              final String platform, final String deviceId) {
-        Map<String, UserCoin> coinMap = getPlatformUserCoinMap(userId);
+        Map<String, UserCoin> coinMap = getPlatformUserCoinMap(userId, false);
         final UserCoin userCoin = coinMap.get(platform);
         final int oldCoins = userCoin == null ? 0 : userCoin.getCoins();
         final int newCoins = oldCoins + gainCoins;
@@ -109,8 +109,8 @@ public class LocalUserCoinService {
         }
     }
 
-    public Map<String, Integer> getPlatformCoinMap(long userId) {
-        Map<String, UserCoin> userCoinMap = getPlatformUserCoinMap(userId);
+    public Map<String, Integer> getPlatformCoinMap(long userId, boolean useCache) {
+        Map<String, UserCoin> userCoinMap = getPlatformUserCoinMap(userId, useCache);
         Map<String, Integer> result = new HashMap<>(userCoinMap.size());
         for (Map.Entry<String, UserCoin> entry : userCoinMap.entrySet()) {
             result.put(entry.getKey(), entry.getValue().getCoins());
@@ -118,18 +118,22 @@ public class LocalUserCoinService {
         return result;
     }
 
-    public int getPlatformCoin(long userId, String platform) {
-        Map<String, UserCoin> userCoinMap = getPlatformUserCoinMap(userId);
+    public int getPlatformCoin(long userId, String platform, boolean useCache) {
+        Map<String, UserCoin> userCoinMap = getPlatformUserCoinMap(userId, useCache);
         UserCoin userCoin = userCoinMap.get(platform);
         return userCoin == null ? 0 : userCoin.getCoins();
     }
 
-    public UserCoin getPlatformUserCoin(long userId, String platform) {
-        return getPlatformUserCoinMap(userId).get(platform);
+    public UserCoin getPlatformUserCoin(long userId, String platform, boolean useCache) {
+        return getPlatformUserCoinMap(userId, useCache).get(platform);
     }
 
     @SuppressWarnings("unchecked")
-    public Map<String, UserCoin> getPlatformUserCoinMap(long userId) {
+    public Map<String, UserCoin> getPlatformUserCoinMap(long userId, boolean useCache) {
+        if (!useCache) {
+            return userCoinMapper.getPlatformUserCoinMap(userId);
+        }
+
         String key = keyMaker.make(NAMESPACE_USER_COINS, userId);
         Object obj = nkvService.get(key);
         if (obj instanceof Map) {

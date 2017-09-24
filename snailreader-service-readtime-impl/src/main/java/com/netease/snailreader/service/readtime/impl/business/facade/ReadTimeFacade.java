@@ -105,25 +105,29 @@ public class ReadTimeFacade {
     @Transactional(rollbackFor = Exception.class)
     public void addDeadLineReadTime(long userId, int days, int gainWay, long nowTime, String relatedId, String platform,
                                     String deviceId) {
-        long expireReadTime = expireReadTimeService.getExpireReadTime(userId);
-        long startTime = 0;
-        if (expireReadTime > nowTime) {
-            startTime = expireReadTime;
-        } else {
-            //23点前购买算一天，23点后购买当天不算
-            DateTime dateTime = new DateTime(nowTime);
-            startTime = dateTime.withMillisOfDay(0).getMillis();
-            if (dateTime.getHourOfDay() >= 23) {
-                days++;
+        if (days > 0) {
+            long expireReadTime = expireReadTimeService.getExpireReadTime(userId, false);
+            long startTime = 0;
+            if (expireReadTime > nowTime) {
+                startTime = expireReadTime;
+            } else {
+                //23点前购买算一天，23点后购买当天不算
+                DateTime dateTime = new DateTime(nowTime);
+                startTime = dateTime.withMillisOfDay(0).getMillis();
+                if (dateTime.getHourOfDay() >= 23) {
+                    days++;
+                }
             }
-        }
-        long endTime = startTime + days * DateUtils.MILLIS_PER_DAY;
-        ReadTimeType type = ReadTimeType.DEAD_LINE;
-        ReadTime readTime = ReadTime
-                .newInstance(userId, platform, deviceId, nowTime, gainWay, type, relatedId, 0, startTime, endTime);
+            long endTime = startTime + days * DateUtils.MILLIS_PER_DAY;
+            ReadTimeType type = ReadTimeType.DEAD_LINE;
+            ReadTime readTime = ReadTime
+                    .newInstance(userId, platform, deviceId, nowTime, gainWay, type, relatedId, 0, startTime, endTime);
 
-        localReadTimeService.addReadTime(readTime);
-        expireReadTimeService.updateExpireReadTime(userId, endTime);
+            localReadTimeService.addReadTime(readTime);
+            expireReadTimeService.updateExpireReadTime(userId, endTime);
+        } else if (days < 0) {
+
+        }
     }
 
     /**

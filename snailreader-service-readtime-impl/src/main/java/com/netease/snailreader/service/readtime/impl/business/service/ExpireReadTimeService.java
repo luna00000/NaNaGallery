@@ -47,7 +47,7 @@ public class ExpireReadTimeService {
         }
 
         String platform = ClientPlatform.CLIENT.getStringValue();
-        ExpireReadTime expireReadTime = getPlatformExpireReadTime(userId);
+        ExpireReadTime expireReadTime = getPlatformExpireReadTime(userId, false);
         if (expireReadTime == null) {
             expireReadTimeMapper.addExpireReadTime(userId, platform, newExpireReadTime);
         } else {
@@ -61,8 +61,8 @@ public class ExpireReadTimeService {
         removeCache(userId);
     }
 
-    public long getExpireReadTime(long userId) {
-        ExpireReadTime expireReadTime = getPlatformExpireReadTime(userId);
+    public long getExpireReadTime(long userId, boolean useCache) {
+        ExpireReadTime expireReadTime = getPlatformExpireReadTime(userId, useCache);
         return expireReadTime == null ? getDeadLineReadTime(userId) : expireReadTime.getExpireTime();
     }
 
@@ -76,8 +76,8 @@ public class ExpireReadTimeService {
         return readTime == null ? 0 : readTime.getEndTime();
     }
 
-    public Map<String, Long> getExpireReadTimeMap(long userId) {
-        Map<String, ExpireReadTime> expireReadTimeMap = getPlatformExpireReadTimeMap(userId);
+    public Map<String, Long> getExpireReadTimeMap(long userId, boolean useCache) {
+        Map<String, ExpireReadTime> expireReadTimeMap = getPlatformExpireReadTimeMap(userId, useCache);
         Map<String, Long> result = new HashMap<>();
         for (Map.Entry<String, ExpireReadTime> entry : expireReadTimeMap.entrySet()) {
             result.put(entry.getKey(), entry.getValue().getExpireTime());
@@ -85,13 +85,17 @@ public class ExpireReadTimeService {
         return result;
     }
 
-    public ExpireReadTime getPlatformExpireReadTime(long userId) {
+    public ExpireReadTime getPlatformExpireReadTime(long userId, boolean useCache) {
         String platform = ClientPlatform.CLIENT.getStringValue();
-        return getPlatformExpireReadTimeMap(userId).get(platform);
+        return getPlatformExpireReadTimeMap(userId, useCache).get(platform);
     }
 
     @SuppressWarnings("unchecked")
-    public Map<String, ExpireReadTime> getPlatformExpireReadTimeMap(long userId) {
+    public Map<String, ExpireReadTime> getPlatformExpireReadTimeMap(long userId, boolean useCache) {
+        if (!useCache) {
+            return expireReadTimeMapper.getPlatformExpireReadTimeMap(userId);
+        }
+
         String key = keyMaker.make(NAMESPACE_EXPIRE_READ_TIME, userId);
         Object obj = nkvService.get(key);
         if (obj instanceof Map) {

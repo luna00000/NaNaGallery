@@ -30,12 +30,12 @@ public class UserCoinServiceImpl implements UserCoinService {
 
     @Override
     public int getPlatformCoin(long userId, String platform) throws ReadTimeServiceException {
-        return localUserCoinService.getPlatformCoin(userId, platform);
+        return localUserCoinService.getPlatformCoin(userId, platform, true);
     }
 
     @Override
     public Map<String, Integer> getPlatformCoinMap(long userId) throws ReadTimeServiceException {
-        return localUserCoinService.getPlatformCoinMap(userId);
+        return localUserCoinService.getPlatformCoinMap(userId, true);
     }
 
     @Override

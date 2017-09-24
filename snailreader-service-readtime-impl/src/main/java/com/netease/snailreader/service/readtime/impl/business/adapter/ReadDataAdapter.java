@@ -242,7 +242,7 @@ public class ReadDataAdapter {
         long leftDayMillis = DateUtil.getDayZeroTime(time).plusDays(1).getMillis() - time;
         int leftDaySeconds = (int) (leftDayMillis / 1000);
 
-        long expireReadTime = expireReadTimeService.getExpireReadTime(userId);
+        long expireReadTime = expireReadTimeService.getExpireReadTime(userId, true);
         if (expireReadTime > time) {
             return leftDaySeconds;
         }
