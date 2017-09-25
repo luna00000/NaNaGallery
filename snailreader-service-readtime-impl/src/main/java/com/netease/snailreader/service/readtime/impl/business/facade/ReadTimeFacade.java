@@ -126,7 +126,7 @@ public class ReadTimeFacade {
             localReadTimeService.addReadTime(readTime);
             expireReadTimeService.updateExpireReadTime(userId, endTime);
         } else if (days < 0) {
-
+            throw new UnsupportedOperationException();
         }
     }
 
