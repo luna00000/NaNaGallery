@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogStatisMapper">
+
+    <insert id="addStatis" parameterType="map">
+        <![CDATA[
+            insert into ReadLogStatis
+            (Id, UserId, BookId, DayTime, ReadTimes, EffectiveReadTimes, ReadWords, CreateTime, ProviderId)
+            values
+        ]]>
+        <foreach collection="statises" item="statis" separator=",">
+            <![CDATA[
+                (seq, #{statis.userId}, #{statis.bookId}, #{statis.dayTime}, #{statis.readTimes}, #{statis.effectiveReadTimes}, #{statis.readWords}, #{statis.createTime}, #{statis.providerId})
+            ]]>
+        </foreach>
+        <![CDATA[
+            on duplicate key
+            update ReadTimes = values(ReadTimes), EffectiveReadTimes = values(EffectiveReadTimes), ReadWords = values(ReadWords)
+        ]]>
+    </insert>
+
+    <select id="sumReadTimes" parameterType="map" resultType="Integer">
+        <![CDATA[
+            select sum(ReadTimes) from ReadLogStatis
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+    </select>
+</mapper>

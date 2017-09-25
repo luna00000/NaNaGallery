@@ -2,6 +2,8 @@ package com.netease.snailreader.service.readtime.impl.entity;
 
 import java.io.Serializable;
 
+import org.apache.commons.codec.digest.DigestUtils;
+
 /**
  * @author baizhichao
  */
@@ -117,6 +119,17 @@ public class ReadLog implements Serializable {
 
     public void setCreateTime(long createTime) {
         this.createTime = createTime;
+    }
+
+    /**
+     * 将记录的相关信息（不可随意调整）进行拼装，然后计算md5值做为阅读记录的唯一标识，防止同个账号下重复提交记录
+     * 同时可以防止通过重放客户端请求来达到刷阅读时长的目的
+     */
+    public String getMd5() {
+        StringBuilder builder = new StringBuilder();
+        builder.append(bookId).append(articleId).append(String.format("%.2f", percent)).append(readTimes)
+               .append(effectiveReadTimes).append(readWords).append(startTime).append(endTime);
+        return DigestUtils.md5Hex(builder.toString());
     }
 
     public boolean validate() {

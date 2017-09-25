@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.BookMapper">
+
+    <select id="getBookByPageQuery" resultType="Book">
+        <![CDATA[
+            select * from Book
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <include refid="SqlQueryMapper.orderCondition"/>
+        <![CDATA[
+            limit ${offset}, ${limit}
+        ]]>
+    </select>
+
+    <select id="getBooks" parameterType="map" resultType="Book">
+        <![CDATA[
+            select * from Book
+            where BookId in
+        ]]>
+        <foreach collection="bookIds" item="bookId" open="(" separator="," close=")">
+            <![CDATA[
+                #{bookId}
+            ]]>
+        </foreach>
+    </select>
+
+    <resultMap id="BookUuidPrice" type="KeyValueEntry">
+        <id property="key" column="SourceUuid"/>
+        <id property="value" column="VipPrice"/>
+    </resultMap>
+    <select id="getBookPrices" parameterType="map" resultMap="BookUuidPrice">
+        <![CDATA[
+            select SourceUuid, VipPrice from PRIS_BookSource
+            where SourceUuid in
+        ]]>
+        <foreach collection="bookUuids" item="uuid" open="(" separator="," close=")">
+            <![CDATA[
+                #{uuid}
+            ]]>
+        </foreach>
+    </select>
+
+</mapper>

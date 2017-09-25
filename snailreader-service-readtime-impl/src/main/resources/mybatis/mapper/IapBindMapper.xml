@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.IapBindMapper">
+
+    <select id="getBindUserId" parameterType="map" resultType="Long">
+        <![CDATA[
+            select BindUserId from IapBind
+            where TransactionId = #{transactionId} and Status = 0
+        ]]>
+    </select>
+
+    <update id="unbindUserId" parameterType="map">
+        <![CDATA[
+            update IapBind
+            set Status = -1, Uni = -unix_timestamp()*1000, UpdateTime = unix_timestamp()*1000
+            where TransactionId = #{transactionId} and Status = 0
+        ]]>
+    </update>
+
+    <insert id="bindUserId" parameterType="map">
+        <![CDATA[
+            insert into IapBind
+            (Id, TransactionId, BindUserId, CreateTime, UpdateTime)
+            values
+            (seq, #{transactionId}, #{bindUserId}, unix_timestamp()*1000, unix_timestamp()*1000)
+        ]]>
+    </insert>
+</mapper>

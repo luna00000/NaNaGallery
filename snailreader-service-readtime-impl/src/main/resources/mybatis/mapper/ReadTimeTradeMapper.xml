@@ -6,9 +6,9 @@
     <insert id="addReadTimeTrade" useGeneratedKeys="true" keyProperty="tradeId">
         <![CDATA[
             insert into ReadTimeTrade
-            (TradeId, TradeNo, UserId, Days, Money, TradeStatus, PayMethod, Platform, DeviceId, Ip, CreateTime, UpdateTime, Status)
+            (TradeId, TradeNo, UserId, Days, Money, TradeStatus, PayMethod, Platform, DeviceId, Ip, CreateTime, UpdateTime, Status, GoodId)
             values
-            (seq, #{tradeNo}, #{userId}, #{days}, #{money}, #{tradeStatus}, #{payMethod}, #{platform}, #{deviceId}, #{ip}, #{createTime}, #{updateTime}, #{status})
+            (seq, #{tradeNo}, #{userId}, #{days}, #{money}, #{tradeStatus}, #{payMethod}, #{platform}, #{deviceId}, #{ip}, #{createTime}, #{updateTime}, #{status}, #{goodId})
         ]]>
     </insert>
 
@@ -22,7 +22,7 @@
     <update id="updateReadTimeTradeAsPaid" parameterType="map">
         <![CDATA[
             update ReadTimeTrade
-            set TradeStatus = 10, PayTime = #{payTime}, UpdateTime = #{time}
+            set TradeStatus = 10, PayTime = #{payTime}, UpdateTime = unix_timestamp()*1000
             where TradeId = #{tradeId} and TradeStatus = 0
         ]]>
     </update>

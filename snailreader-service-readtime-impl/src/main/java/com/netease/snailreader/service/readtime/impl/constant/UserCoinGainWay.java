@@ -1,0 +1,35 @@
+package com.netease.snailreader.service.readtime.impl.constant;
+
+import com.netease.snailreader.common.component.enumeration.IntEnum;
+
+/**
+ * @author baizhichao
+ */
+public enum UserCoinGainWay implements IntEnum {
+
+    //有效阅读时长转化
+    READ_TIME_CONVERT(1),
+
+    //兑换书籍
+    EXCHANGE_BOOK(2);
+
+    private UserCoinGainWay(int intValue) {
+        this.intValue = intValue;
+    }
+
+    private int intValue;
+
+    @Override
+    public int getIntValue() {
+        return intValue;
+    }
+
+    @Override
+    public boolean isNull() {
+        return false;
+    }
+
+    public boolean is(int intValue) {
+        return getIntValue() == intValue;
+    }
+}

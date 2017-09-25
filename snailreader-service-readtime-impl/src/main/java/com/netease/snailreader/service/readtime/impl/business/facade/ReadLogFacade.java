@@ -1,7 +1,13 @@
 package com.netease.snailreader.service.readtime.impl.business.facade;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.time.DateUtils;
@@ -9,13 +15,24 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
+import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
+import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessages;
+import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
+import com.netease.snailreader.service.readtime.impl.business.service.BookService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.ResourceType;
+import com.netease.snailreader.service.readtime.impl.entity.Book;
+import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
+import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
+import com.netease.snailreader.service.readtime.impl.entity.book.catalog.BookCatalogRoot;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
+import com.netease.snailreader.service.statistics.api.constant.Action;
+import com.netease.snailreader.service.statistics.api.entity.ActionLog;
 
 /**
  * @author baizhichao
@@ -29,19 +46,26 @@ public class ReadLogFacade {
     private LocalReadLogService localReadLogService;
 
     @Autowired
+    private BookExchangeService bookExchangeService;
+
+    @Autowired
     private ReadDataAdapter readDataAdapter;
 
-    @Transactional(rollbackFor = Exception.class)
-    public void addReadLog(long userId, Collection<ReadLog> readLogs) {
+    @Autowired
+    private BookService bookService;
+
+    @SendMessages(value = { @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                         routingKey = "action.add",
+                                         body = "#thisObject.buildActionLogs(#userId, #readLogs, #clientInfo)"),
+                            @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                         routingKey = "readlog.add",
+                                         body = "#thisObject.buildMessage(#userId, #clientInfo)") })
+    public void addReadLog(long userId, List<ReadLog> readLogs, ClientInfo clientInfo) {
         if (CollectionUtils.isEmpty(readLogs)) {
             return;
         }
 
-        long time = System.currentTimeMillis();
-        int addDayReadWords = 0;
-        int addDayReadTimes = 0;
-        long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
-        long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
+        Set<Long> bookIds = new HashSet<>(readLogs.size());
         for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
             ReadLog readLog = it.next();
             if (!readLog.validate()) {
@@ -50,24 +74,99 @@ public class ReadLogFacade {
                 continue;
             }
 
-            if (dayZeroTime <= readLog.getStartTime() && readLog.getStartTime() < dayEndTime) {
-                addDayReadWords += readLog.getReadWords();
-                addDayReadTimes += readLog.getReadTimes();
-            }
-
+            //老版本没有提交有效阅读时长，使用阅读时长替代
             if (readLog.getEffectiveReadTimes() == null) {
                 readLog.setEffectiveReadTimes(readLog.getReadTimes());
             }
+            bookIds.add(readLog.getBookId());
         }
 
-        try {
-            readDataAdapter.addDayReadWords(userId, time, addDayReadWords);
-            readDataAdapter.addUsedDayReadTimes(userId, time, addDayReadTimes);
-            localReadLogService.addReadLog(userId, readLogs);
-        } catch (Exception e) {
-            readDataAdapter.removeDayReadWordsCache(userId, time);
-            readDataAdapter.removeUsedDayReadTimesCache(userId, time);
-            throw e;
+        //客户端可能重复上报，这个时候可能添加无效，insert ignore
+        int count = localReadLogService.addReadLog(userId, readLogs);
+        if (count <= 0) {
+            return;
         }
+
+        long time = System.currentTimeMillis();
+        long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
+        long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
+        int addDayReadWords = 0;//今日阅读字数
+        int addDayReadTimes = 0;//今日阅读时长
+        int addDayExchangedReadTimes = 0;//今日兑换书籍阅读时长
+        Map<Long, BookExchangeRecord> recordMap = bookExchangeService.getRecordMap(userId, bookIds);
+        for (ReadLog readLog : readLogs) {
+            if (dayZeroTime <= readLog.getStartTime() && readLog.getStartTime() < dayEndTime) {
+                addDayReadWords += readLog.getReadWords();
+                addDayReadTimes += readLog.getReadTimes();
+
+                BookExchangeRecord record = recordMap.get(readLog.getBookId());
+                if (record != null && readLog.getStartTime() >= record.getCreateTime()) {
+                    addDayExchangedReadTimes += readLog.getReadTimes();
+                }
+            }
+        }
+
+        if (addDayReadWords > 0) {
+            readDataAdapter.removeDayReadWordsCache(userId, time);
+        }
+        if (addDayReadTimes > 0) {
+            readDataAdapter.removeDayReadTimesCache(userId, time);
+        }
+        if (addDayExchangedReadTimes > 0) {
+            readDataAdapter.removeDayExchangedReadTimesCache(userId, time);
+        }
+    }
+
+    public Map<String, Object> buildMessage(long userId, ClientInfo clientInfo) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("userId", userId);
+        if (clientInfo != null) {
+            map.put("clientInfo", clientInfo);
+        }
+        return map;
+    }
+
+    public List<ActionLog> buildActionLogs(long userId, Collection<ReadLog> readLogs, ClientInfo clientInfo) {
+        if (readLogs.isEmpty()) {
+            return null;
+        }
+        List<ActionLog> actionLogs = new ArrayList<>();
+        Set<Long> bookIds = new HashSet<>();
+        for (ReadLog readLog : readLogs) {
+            bookIds.add(readLog.getBookId());
+        }
+        Map<Long, Book> bookMap = bookService.getBookMap(bookIds);
+
+        for (ReadLog readLog : readLogs) {
+            if (readLog.getEffectiveReadTimes() == null || readLog.getEffectiveReadTimes() <= 0) {
+                continue;
+            }
+            Book book = bookMap.get(readLog.getBookId());
+            if (book == null) {
+                continue;
+            }
+            bookIds.add(readLog.getBookId());
+            String bookId = String.valueOf(readLog.getBookId());
+            ActionLog actionLog = ActionLog.newInstance(Action.READ, ResourceType.BOOK.getStringValue(), bookId);
+            actionLog.setUserId(userId);
+            actionLog.setActionDuration(readLog.getEffectiveReadTimes());
+
+            BookCatalogRoot catalog = bookService.getBookCatalog(book);
+            float progress = catalog == null ? 0 : catalog.getBookPercent(readLog.getArticleId(), readLog.getPercent());
+            actionLog.setActionProgress(progress);
+
+            actionLog.setActionTime(readLog.getStartTime());
+            if (clientInfo != null) {
+                actionLog.setClientPlatform(clientInfo.getClientPlatform().getStringValue());
+                actionLog.setClientVersion(clientInfo.getClientVersion());
+                actionLog.setChannelId(clientInfo.getChannelId());
+            }
+            actionLogs.add(actionLog);
+        }
+
+        if (actionLogs.isEmpty()) {
+            return null;
+        }
+        return actionLogs;
     }
 }

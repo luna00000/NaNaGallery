@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 
 import org.apache.commons.collections.CollectionUtils;
@@ -11,11 +12,12 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
-import com.netease.snailreader.service.readtime.api.ReadLogService;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogMapper;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
+import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
@@ -23,7 +25,7 @@ import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
  */
 @Service
 public class LocalReadLogService {
-    private static final Logger logger = LoggerFactory.getLogger(ReadLogService.class);
+    private static final Logger logger = LoggerFactory.getLogger(LocalReadLogService.class);
 
     @Autowired
     private ReadLogMapper readLogMapper;
@@ -33,9 +35,9 @@ public class LocalReadLogService {
     private ExecutorService executorService;
 
     @Transactional(rollbackFor = Exception.class)
-    public void addReadLog(long userId, Collection<ReadLog> readLogs) {
+    public int addReadLog(long userId, Collection<ReadLog> readLogs) {
         if (CollectionUtils.isEmpty(readLogs)) {
-            return;
+            return 0;
         }
 
         for (ReadLog readLog : readLogs) {
@@ -47,9 +49,9 @@ public class LocalReadLogService {
             }
         }
 
-        readLogMapper.addReadLog(userId, readLogs);
-
-        restoreReadLog(userId); //FIXME 涉及付费统计问题
+        int count = readLogMapper.addReadLog(userId, readLogs);
+        restoreReadLog(userId); //结算统计不能以readLog表为依据
+        return count;
     }
 
     private void restoreReadLog(final long userId) {
@@ -74,8 +76,25 @@ public class LocalReadLogService {
         return result == null ? 0 : result;
     }
 
+    public int sumEffectiveReadTimesBySqlQuery(SqlQuery sqlQuery) {
+        Integer result = readLogMapper.sumEffectiveReadTimesBySqlQuery(sqlQuery);
+        return result == null ? 0 : result;
+    }
+
     public int sumReadWordsBySqlQuery(SqlQuery sqlQuery) {
         Integer result = readLogMapper.sumReadWordsBySqlQuery(sqlQuery);
         return result == null ? 0 : result;
+    }
+
+    public List<Long> getUserIdByPageQuery(SqlPageQuery sqlPageQuery) {
+        return readLogMapper.getUserIdByPageQuery(sqlPageQuery);
+    }
+
+    public List<Long> getBookIdByPageQuery(SqlPageQuery sqlPageQuery) {
+        return readLogMapper.getBookIdByPageQuery(sqlPageQuery);
+    }
+
+    public List<ReadLogStatis> getStatises(SqlQuery sqlQuery) {
+        return readLogMapper.getStatises(sqlQuery);
     }
 }

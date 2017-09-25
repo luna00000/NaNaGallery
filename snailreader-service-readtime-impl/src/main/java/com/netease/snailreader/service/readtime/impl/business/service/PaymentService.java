@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.PaymentMapper;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
@@ -28,11 +29,16 @@ public class PaymentService {
     @Transactional(rollbackFor = Exception.class)
     public void finishPayments(List<Payment> payments) {
         for (Payment payment : payments) {
-            String remark = StringUtils.defaultString(payment.getRemark());
-            if (StringUtils.isNotBlank(remark)) {
-                remark += "|";
+            if (payment.isFinish()) {
+                continue;
             }
-            remark += Payment.IAP_FINISH;
+
+            String remark = StringUtils.defaultString(payment.getRemark());
+            List<String> remarks = CollectionUtil.createList(StringUtils.split(remark, '|'));
+            if (!remarks.contains(Payment.IAP_FINISH)) {
+                remarks.add(Payment.IAP_FINISH);
+            }
+            remark = StringUtils.join(remarks, '|');
             paymentMapper.finishPayment(payment.getId(), remark);
         }
     }

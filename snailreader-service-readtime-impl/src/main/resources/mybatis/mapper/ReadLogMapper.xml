@@ -19,13 +19,13 @@
 
     <insert id="addReadLog" parameterType="map">
         <![CDATA[
-            insert into ReadLog
-            (Id, UserId, BookId, ArticleId, Percent, ReadTimes, EffectiveReadTimes, ReadWords, StartTime, EndTime, CreateTime)
+            insert ignore into ReadLog
+            (Id, UserId, BookId, ArticleId, Percent, ReadTimes, EffectiveReadTimes, ReadWords, StartTime, EndTime, CreateTime, MD5)
             values
         ]]>
         <foreach collection="readLogs" item="readLog" separator=",">
             <![CDATA[
-                 (seq, #{userId}, #{readLog.bookId}, #{readLog.articleId}, #{readLog.percent}, #{readLog.readTimes}, #{readLog.effectiveReadTimes}, #{readLog.readWords}, #{readLog.startTime}, #{readLog.endTime}, #{readLog.createTime})
+                 (seq, #{userId}, #{readLog.bookId}, #{readLog.articleId}, #{readLog.percent}, #{readLog.readTimes}, #{readLog.effectiveReadTimes}, #{readLog.readWords}, #{readLog.startTime}, #{readLog.endTime}, #{readLog.createTime}, #{readLog.md5})
              ]]>
         </foreach>
     </insert>
@@ -37,10 +37,56 @@
         <include refid="SqlQueryMapper.whereCondition"/>
     </select>
 
+    <select id="sumEffectiveReadTimesBySqlQuery" resultType="Integer">
+        <![CDATA[
+            select sum(EffectiveReadTimes) from ReadLog
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+    </select>
+
     <select id="sumReadWordsBySqlQuery" resultType="Integer">
         <![CDATA[
             select sum(ReadWords) from ReadLog
         ]]>
         <include refid="SqlQueryMapper.whereCondition"/>
+    </select>
+
+    <select id="getUserIdByPageQuery" parameterType="map" resultType="long">
+        <![CDATA[
+            select distinct UserId from ReadLog
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <include refid="SqlQueryMapper.orderCondition"/>
+        <![CDATA[
+            limit ${offset}, ${limit}
+        ]]>
+    </select>
+
+    <select id="getBookIdByPageQuery" parameterType="map" resultType="long">
+        <![CDATA[
+            select distinct BookId from ReadLog
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <include refid="SqlQueryMapper.orderCondition"/>
+        <![CDATA[
+            limit ${offset}, ${limit}
+        ]]>
+    </select>
+
+    <resultMap id="readLogStatisMap" type="ReadLogStatis">
+        <result property="bookId" column="BookId"/>
+        <result property="readTimes" column="sum(ReadTimes)"/>
+        <result property="effectiveReadTimes" column="sum(EffectiveReadTimes)"/>
+        <result property="readWords" column="sum(ReadWords)"/>
+    </resultMap>
+
+    <select id="getStatises" parameterType="map" resultMap="readLogStatisMap">
+        <![CDATA[
+            select BookId, sum(ReadTimes), sum(EffectiveReadTimes), sum(ReadWords) from ReadLog
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <![CDATA[
+            group by BookId
+        ]]>
     </select>
 </mapper>

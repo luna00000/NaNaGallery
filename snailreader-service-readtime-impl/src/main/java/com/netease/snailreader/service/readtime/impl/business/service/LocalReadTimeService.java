@@ -1,6 +1,5 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,7 +9,6 @@ import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
-import com.netease.snailreader.common.component.sql.OrderRule;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
@@ -29,8 +27,6 @@ public class LocalReadTimeService {
 
     private static final String NAMESPACE_COUNTDOWN_READ_TIMES = "countDownReadTimes_v2";
 
-    private static final String NAMESPACE_DEADLINE_READ_TIME = "deadLineReadTime_v2";
-
     @Autowired
     private ReadTimeMapper readTimeMapper;
 
@@ -43,8 +39,6 @@ public class LocalReadTimeService {
         long userId = readTime.getUserId();
         if (readTime.getType() == ReadTimeType.COUNT_DOWN) {
             removeCountDownReadTimeCache(userId, readTime.getStartTime());
-        } else if (readTime.getType() == ReadTimeType.DEAD_LINE) {
-            removeLatestDeadLineReadTimeCache(userId);
         }
     }
 
@@ -70,39 +64,9 @@ public class LocalReadTimeService {
 
     private void removeCountDownReadTimeCache(long userId, long time) {
         int dayTime = DateUtil.getIntDate(time);
-        List<String> keys = new ArrayList<String>();
-        keys.add(keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime));
+        String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime);
         for (int i = 0; i < 3; i++) {
-            if (nkvService.removeMulti(keys)) {
-                return;
-            }
-        }
-    }
-
-    public long getDeadLineReadTime(long userId, boolean useCache) {
-        String key = keyMaker.make(NAMESPACE_DEADLINE_READ_TIME, userId);
-        if (useCache) {
-            Object obj = nkvService.get(key);
-            if (obj instanceof Long) {
-                return (Long) obj;
-            }
-        }
-
-        SqlQuery sqlQuery = new SqlQuery();
-        sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.DEAD_LINE);
-        sqlQuery.andIn("Platform", ClientPlatform.getAppClient());
-        sqlQuery.order("EndTime", OrderRule.DESC);
-        ReadTime readTime = getBySqlQuery(sqlQuery);
-        long deadLineReadTime = readTime == null ? 0 : readTime.getEndTime();
-        nkvService.set(key, deadLineReadTime, DateConstants.SECONDS_FIVE_MINUTES);
-        return deadLineReadTime;
-    }
-
-    private void removeLatestDeadLineReadTimeCache(long userId) {
-        List<String> keys = new ArrayList<String>();
-        keys.add(keyMaker.make(NAMESPACE_DEADLINE_READ_TIME, userId));
-        for (int i = 0; i < 3; i++) {
-            if (nkvService.removeMulti(keys)) {
+            if (nkvService.remove(key)) {
                 return;
             }
         }

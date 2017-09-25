@@ -4,7 +4,7 @@
     <parent>
         <groupId>com.netease.snailreader</groupId>
         <artifactId>snailreader-service-readtime</artifactId>
-        <version>1.0.0</version>
+        <version>1.0.1</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>snailreader-service-readtime-impl</artifactId>
@@ -26,6 +26,12 @@
             <groupId>com.netease.snailreader</groupId>
             <artifactId>snailreader-service-readtime-api</artifactId>
             <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.netease.snailreader</groupId>
+            <artifactId>snailreader-service-statistics-api</artifactId>
+            <version>1.0.0</version>
         </dependency>
 
         <!-- RPC -->
@@ -515,6 +521,29 @@
             <groupId>com.alibaba</groupId>
             <artifactId>fastjson</artifactId>
             <version>1.2.6</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.netease.mz</groupId>
+            <artifactId>spel-interpreter</artifactId>
+            <version>1.0.2</version>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.jetty</groupId>
+            <artifactId>jetty-server</artifactId>
+            <version>8.1.14.v20131031</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.eclipse.jetty.orbit</groupId>
+                    <artifactId>javax.servlet</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.jetty.orbit</groupId>
+            <artifactId>javax.servlet</artifactId>
+            <version>3.0.0.v201112011016</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

@@ -6,5 +6,5 @@
        http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd">
 
     <context:property-placeholder location="classpath:/dubbo.properties, classpath:/services.properties, classpath:/constants.properties"/>
-    <aop:aspectj-autoproxy proxy-target-class="false"/>
+    <aop:aspectj-autoproxy proxy-target-class="true"/>
 </beans>

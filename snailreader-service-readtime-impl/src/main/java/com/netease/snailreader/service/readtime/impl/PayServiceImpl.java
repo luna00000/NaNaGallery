@@ -1,6 +1,5 @@
 package com.netease.snailreader.service.readtime.impl;
 
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +12,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
+import com.netease.snailreader.common.util.StringUtil;
 import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
@@ -24,16 +25,17 @@ import com.netease.snailreader.service.readtime.impl.business.service.ItunesServ
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
+import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
-import com.netease.snailreader.service.readtime.impl.entity.IAP;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.huawei.HuaweipayNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayNotify;
+import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
  * @author baizhichao
@@ -176,9 +178,8 @@ public class PayServiceImpl implements PayService {
             return result.setReturnMsg(msg);
         }
 
-        long time = System.currentTimeMillis();
-        Payment payment = Payment.newInstance(trade, notify, time);
-        readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime(), time);
+        Payment payment = Payment.newInstance(trade, notify);
+        readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime());
 
         return result.setSuccess(true).setReturnMsg(msg);
     }
@@ -186,20 +187,18 @@ public class PayServiceImpl implements PayService {
     @Override
     public List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
                                          String ip) throws ReadTimeServiceException {
-        List<IAP> iapList = null;
+        ItunesService.ReceiptInfo receiptInfo = null;
         try {
-            iapList = itunesService.verifyReceipt(receipt, false);
+            receiptInfo = itunesService.verifyReceipt(receipt, false);
         } catch (Exception e) {
             throw new ReadTimeServiceException(e);
         }
-        if (iapList == null) {
+        if (receiptInfo == null) {
             logger.warn("verify receipt fail, receipt:{}, userId:{}", receipt, userId);
             return null;
-        } else if (iapList.isEmpty()) {
-            return Collections.emptyList();
         }
 
-        return readTimeFacade.addIapTrades(userId, iapList, clientPlatform, deviceId, ip);
+        return readTimeFacade.addIapTrades(userId, receiptInfo, clientPlatform, deviceId, ip);
     }
 
     @Override
@@ -221,6 +220,34 @@ public class PayServiceImpl implements PayService {
 
         if (!payments.isEmpty()) {
             paymentService.finishPayments(payments);
+        }
+    }
+
+    @Override
+    public void appleIapNotify(String callback) throws ReadTimeServiceException {
+        JsonNode rootNode = JacksonUtil.readTree(callback);
+        String notificationType = rootNode.get("notification_type").asText();
+        if (StringUtil.in(notificationType, "INITIAL_BUY", "RENEWAL", "INTERACTIVE_RENEWAL")) {
+            JsonNode latestReceiptNode = rootNode.get("latest_receipt");
+            if (latestReceiptNode == null) {
+                return;
+            }
+
+            ItunesService.ReceiptInfo receiptInfo = null;
+            try {
+                receiptInfo = itunesService.verifyReceipt(latestReceiptNode.asText(), false);
+            } catch (Exception e) {
+                throw new ReadTimeServiceException(e);
+            }
+            if (receiptInfo == null) {
+                logger.warn("verify receipt fail, callback:{}", callback);
+                return;
+            }
+
+            String clientPlatform = ClientPlatform.IPHONE.getStringValue();
+            readTimeFacade.addIapTrades(0, receiptInfo, clientPlatform, null, null);
+        } else if (StringUtil.in(notificationType, "CANCEL")) {
+            //TODO 取消订阅
         }
     }
 }

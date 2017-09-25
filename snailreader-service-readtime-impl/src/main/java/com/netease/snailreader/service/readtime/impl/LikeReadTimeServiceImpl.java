@@ -9,6 +9,7 @@ import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.api.LikeReadTimeService;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
+import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
@@ -27,6 +28,9 @@ public class LikeReadTimeServiceImpl implements LikeReadTimeService {
 
     @Autowired
     private LocalReadTimeService localReadTimeService;
+
+    @Autowired
+    private ExpireReadTimeService expireReadTimeService;
 
     @Autowired
     private PropertiesService propertiesService;
@@ -78,11 +82,11 @@ public class LikeReadTimeServiceImpl implements LikeReadTimeService {
         return consumeSeconds;
     }
 
-    private boolean validateConsume(long userId, long time, int consumeTimes) {
-        int totalDayReadTimes = localReadTimeService.getCountDownReadTimes(userId, time);
-        long deadLineReadTime = localReadTimeService.getDeadLineReadTime(userId, true);
-        if (deadLineReadTime > time) {
-            if (totalDayReadTimes >= consumeTimes) {
+    private boolean validateConsume(long userId, long time, int consumeReadTimes) {
+        long expireReadTime = expireReadTimeService.getExpireReadTime(userId, true);
+        if (expireReadTime > time) {
+            int totalDayReadTimes = localReadTimeService.getCountDownReadTimes(userId, time);
+            if (totalDayReadTimes >= consumeReadTimes) {
                 return true;
             }
 
@@ -99,11 +103,10 @@ public class LikeReadTimeServiceImpl implements LikeReadTimeService {
 
             int freeSeconds = propertiesService.getInt(PropertyName.CLIENT_FREE_TIME_EVERY_DAY) *
                               DateConstants.SECONDS_PER_MINUTE;
-            return (totalDayReadTimes + freeSeconds) >= consumeTimes;
+            return (totalDayReadTimes + freeSeconds) >= consumeReadTimes;
+        } else {
+            int leftDayReadTimes = readDataAdapter.getLeftDayReadTimes(userId, time);
+            return leftDayReadTimes >= consumeReadTimes;
         }
-
-        int usedDayReadTimes = readDataAdapter.addUsedDayReadTimes(userId, time, 0);
-        int leftDayReadTimes = totalDayReadTimes - usedDayReadTimes;
-        return leftDayReadTimes >= consumeTimes;
     }
 }

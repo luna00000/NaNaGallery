@@ -1,5 +1,8 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.util.Collection;
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -7,9 +10,15 @@ import com.netease.snailreader.service.readtime.api.ReadTimeService;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
+import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGrantService;
+import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
+import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
+import com.netease.snailreader.service.readtime.impl.entity.ReadTimeGrant;
 
 /**
  * @author baizhichao
@@ -21,10 +30,19 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     private LocalReadTimeService localReadTimeService;
 
     @Autowired
+    private ExpireReadTimeService expireReadTimeService;
+
+    @Autowired
+    private ReadTimeGrantService readTimeGrantService;
+
+    @Autowired
     private ReadDataAdapter readDataAdapter;
 
     @Autowired
     private ReadTimeFacade readTimeFacade;
+
+    @Autowired
+    private TransactionSupport transactionSupport;
 
     @Override
     public void addCountDownReadTime(long userId, int gainTimes, int gainWay, long nowTime, String relatedId,
@@ -39,7 +57,32 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     @Override
     public void addDeadLineReadTime(long userId, int days, int gainWay, long nowTime, String relatedId, String platform,
                                     String deviceId) throws ReadTimeServiceException {
-        readTimeFacade.addReadTime(userId, days, gainWay, nowTime, relatedId, platform, deviceId);
+        readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, deviceId);
+    }
+
+    @Override
+    public void grantDeadLineReadTime(final Collection<Long> userIds, final int days, final String operator,
+                                      final String remark) throws ReadTimeServiceException {
+        transactionSupport.doWithTransaction(new Runnable() {
+            @Override
+            public void run() {
+                long nowTime = System.currentTimeMillis();
+                int gainWay = ReadTimeGainWay.AWARD.getIntValue();
+                String platform = ClientPlatform.CLIENT.getStringValue();
+
+                for (long userId : userIds) {
+                    ReadTimeGrant grant = new ReadTimeGrant();
+                    grant.setUserId(userId);
+                    grant.setOperator(operator);
+                    grant.setRemark(remark);
+                    grant.setCreateTime(nowTime);
+                    readTimeGrantService.addGrant(grant);
+
+                    String relatedId = String.valueOf(grant.getId());
+                    readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, null);
+                }
+            }
+        });
     }
 
     @Override
@@ -49,7 +92,12 @@ public class ReadTimeServiceImpl implements ReadTimeService {
 
     @Override
     public long getDeadLineReadTime(long userId) throws ReadTimeServiceException {
-        return localReadTimeService.getDeadLineReadTime(userId, true);
+        return expireReadTimeService.getExpireReadTime(userId, true);
+    }
+
+    @Override
+    public Map<Long, Long> getDeadLineReadTime(Collection<Long> userIds) throws ReadTimeServiceException {
+        return expireReadTimeService.getExpireReadTimes(userIds);
     }
 
     @Override
@@ -60,5 +108,10 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     @Override
     public int getDayReadWords(long userId, long nowTime) throws ReadTimeServiceException {
         return readDataAdapter.addDayReadWords(userId, nowTime, 0);
+    }
+
+    @Override
+    public int getTotalReadTimes(long userId) throws ReadTimeServiceException {
+        return readDataAdapter.getTotalReadTimes(userId);
     }
 }

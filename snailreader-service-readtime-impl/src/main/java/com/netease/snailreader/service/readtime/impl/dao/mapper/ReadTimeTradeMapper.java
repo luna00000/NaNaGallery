@@ -16,8 +16,7 @@ public interface ReadTimeTradeMapper {
 
     ReadTimeTrade getTradeByTradeNo(@Param("tradeNo") String tradeNo);
 
-    int updateReadTimeTradeAsPaid(@Param("tradeId") long tradeId, @Param("payTime") long payTime,
-                                  @Param("time") long time);
+    int updateReadTimeTradeAsPaid(@Param("tradeId") long tradeId, @Param("payTime") long payTime);
 
     List<ReadTimeTrade> getByPageQuery(SqlPageQuery sqlPageQuery);
 

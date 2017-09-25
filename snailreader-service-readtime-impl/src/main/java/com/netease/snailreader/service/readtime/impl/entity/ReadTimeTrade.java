@@ -56,6 +56,9 @@ public class ReadTimeTrade implements Serializable {
     @JsonIgnore
     private int status;
 
+    @JsonIgnore
+    private long goodId;
+
     public long getTradeId() {
         return tradeId;
     }
@@ -168,6 +171,14 @@ public class ReadTimeTrade implements Serializable {
         this.status = status;
     }
 
+    public long getGoodId() {
+        return goodId;
+    }
+
+    public void setGoodId(long goodId) {
+        this.goodId = goodId;
+    }
+
     public static ReadTimeTrade newInstance(long userId, ReadTimeGood good, PayMethod payMethod, String clientPlatform,
                                             String deviceId, String ip) {
         long time = System.currentTimeMillis();
@@ -185,6 +196,7 @@ public class ReadTimeTrade implements Serializable {
         trade.setCreateTime(time);
         trade.setUpdateTime(time);
         trade.setStatus(0);
+        trade.setGoodId(good.getGoodId());
         return trade;
     }
 

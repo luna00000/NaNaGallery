@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+    <bean id="interpreter" class="com.netease.mz.spel.interpreter.SpELInterpreterFactoryBean">
+        <!--默认加载的包名前缀列表，以这些为前缀的包名都会被加载，在SpEL表达式中可以用简类名直接引用-->
+        <property name="packagePrefixes">
+            <list>
+                <value>com.netease.snailreader</value>
+            </list>
+        </property>
+        <property name="resultConverters">
+            <list>
+                <bean class="com.netease.mz.spel.interpreter.converter.JacksonToStringConverter"/>
+            </list>
+        </property>
+
+        <!--启用自带的HTTP服务器，需要引入jetty-server(7.0+)依赖支持-->
+        <property name="httpServerEnabled" value="#{ '${mode}' == 'dev' }"/>
+        <!--HTTP服务器的端口号，默认8080-->
+        <property name="httpPort" value="8080"/>
+        <!--映射到GET方法的Path，默认为/spel/interpreter-->
+        <property name="httpPath" value="/spel/interpreter"/>
+    </bean>
+
+</beans>

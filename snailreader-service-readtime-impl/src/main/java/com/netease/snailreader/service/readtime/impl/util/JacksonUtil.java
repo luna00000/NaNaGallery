@@ -92,4 +92,12 @@ public class JacksonUtil {
             throw new RuntimeException(e);
         }
     }
+
+    public static <T> T convertValue(Object fromObject, Class<T> toValueType) {
+        return convertValue(getInstance(), fromObject, toValueType);
+    }
+
+    public static <T> T convertValue(ObjectMapper objectMapper, Object fromObject, Class<T> toValueType) {
+        return objectMapper.convertValue(fromObject, toValueType);
+    }
 }
