@@ -113,6 +113,8 @@ public class CalcBookCostCoinsTask {
     }
 
     private int calcCostCoins(int wordCount, int price) {
-        return Math.max(price, (int) Math.ceil((wordCount / READ_SPEED) * 2 / 60) * 100);
+        price = (int) Math.ceil(price / 100.0D) * 100;
+        int calcPrice = (int) Math.ceil((wordCount / READ_SPEED) * 2 / 60) * 100;
+        return Math.max(price, calcPrice);
     }
 }
