@@ -3,6 +3,17 @@
 
 <mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.IapBindMapper">
 
+    <select id="getByPageQuery" resultType="IapBind">
+        <![CDATA[
+            select * from IapBind
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <include refid="SqlQueryMapper.orderCondition"/>
+        <![CDATA[
+            limit ${offset}, ${limit}
+        ]]>
+    </select>
+
     <select id="getBindTransactionIds" parameterType="map" resultType="String">
         <![CDATA[
             select TransactionId from IapBind

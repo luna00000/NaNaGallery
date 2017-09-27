@@ -5,7 +5,9 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.IapBindMapper;
+import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 
 /**
  * @author hzbaizhichao
@@ -15,6 +17,10 @@ public class IapBindService {
 
     @Autowired
     private IapBindMapper iapBindMapper;
+
+    public List<IapBind> getByPageQuery(SqlPageQuery sqlPageQuery) {
+        return iapBindMapper.getByPageQuery(sqlPageQuery);
+    }
 
     public List<String> getBindTransactionIds(long userId) {
         return iapBindMapper.getBindTransactionIds(userId);
