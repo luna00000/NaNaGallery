@@ -21,6 +21,7 @@ import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
+import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
@@ -62,6 +63,9 @@ public class PayServiceImpl implements PayService {
 
     @Autowired
     private PaymentService paymentService;
+
+    @Autowired
+    private IapBindService iapBindService;
 
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
@@ -249,5 +253,31 @@ public class PayServiceImpl implements PayService {
         } else if (StringUtil.in(notificationType, "CANCEL")) {
             //TODO 取消订阅
         }
+    }
+
+    @Override
+    public long getAppleIapExpireTime(long userId) throws ReadTimeServiceException {
+        List<String> transactionIds = iapBindService.getBindTransactionIds(userId);
+        if (CollectionUtils.isEmpty(transactionIds)) {
+            return 0;
+        }
+
+        String transactionId = transactionIds.get(0);
+        Payment payment = paymentService.getPayment(PayPlatform.APPLE, transactionId);
+        if (payment == null) {
+            return 0;
+        }
+
+        try {
+            String receipt = paymentService.getReceipt(payment);
+            ItunesService.ReceiptInfo receiptInfo = itunesService.verifyReceipt(receipt, false);
+            if (receiptInfo.isSingle()) {
+                ItunesService.SingleReceiptInfo singleReceiptInfo = (ItunesService.SingleReceiptInfo) receiptInfo;
+                return singleReceiptInfo.hasLatestInfo() ? singleReceiptInfo.getLatestReceiptInfo().getExpireTime() : 0;
+            }
+        } catch (Exception e) {
+            logger.error("get iap expire time error, userId:{}", userId, e);
+        }
+        return 0;
     }
 }

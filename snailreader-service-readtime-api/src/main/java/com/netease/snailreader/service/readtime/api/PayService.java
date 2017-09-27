@@ -100,4 +100,11 @@ public interface PayService {
      * @param callback 苹果服务器的回调内容：json字符串
      */
     void appleIapNotify(String callback) throws ReadTimeServiceException;
+
+    /**
+     * 获取苹果订阅类型过期时间
+     *
+     * @param userId 用户id
+     */
+    long getAppleIapExpireTime(long userId) throws ReadTimeServiceException;
 }
