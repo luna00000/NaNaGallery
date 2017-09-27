@@ -8,9 +8,6 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  */
 public enum ReadTimeGainWay implements IntEnum {
 
-    //iap找回
-    IAP_RESTORE(-3, ReadTimeType.DEAD_LINE),
-
     //对用户的奖励或补偿
     AWARD(-2, ReadTimeType.DEAD_LINE),
 

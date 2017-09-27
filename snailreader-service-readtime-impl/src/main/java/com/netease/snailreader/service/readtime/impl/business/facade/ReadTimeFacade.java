@@ -3,6 +3,7 @@ package com.netease.snailreader.service.readtime.impl.business.facade;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
@@ -134,6 +135,10 @@ public class ReadTimeFacade {
      * 构造IAP方式购买时长成功时发送的消息，用于发送通知消息
      */
     public List<Long> buildReadTimePaidMessage(List<String> transactionIds) {
+        if (CollectionUtils.isEmpty(transactionIds)) {
+            return new ArrayList<>();
+        }
+
         List<Payment> payments = paymentService.getPayments(PayPlatform.APPLE, transactionIds);
         List<Long> tradeIds = new ArrayList<Long>();
         for (Payment payment : payments) {
