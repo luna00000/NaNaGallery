@@ -45,7 +45,7 @@ public class AppleIapPollingTask {
     private ReadTimeFacade readTimeFacade;
 
     //测试环境每分钟轮询
-    @Scheduled(cron = "0 * * * * ?")
+    @Scheduled(cron = "0 0/2 * * * ?")
     @ScheduledTask
     public void execute1() {
         if (!CommonConstants.CURRENT_ENV.isDevMode()) {
