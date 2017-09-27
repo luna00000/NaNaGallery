@@ -73,14 +73,14 @@ public class PaymentService {
             return null;
         }
 
-        String key = keyMaker.make("receipt", payment.getTransactionId());
+        JsonNode detailInfo = JacksonUtil.readTree(payment.getDetailInfo());
+        String receiptKey = detailInfo.get("receiptKey").asText();
+        String key = keyMaker.make("receipt", receiptKey);
         Object obj = nkvService.get(key);
         if (obj instanceof String) {
             return (String) obj;
         }
 
-        JsonNode detailInfo = JacksonUtil.readTree(payment.getDetailInfo());
-        String receiptKey = detailInfo.get("receiptKey").asText();
         try {
             String receipt = nosService.getNotNullText(receiptKey, "UTF-8");
             nkvService.set(key, receipt, DateConstants.SECONDS_PER_DAY);
