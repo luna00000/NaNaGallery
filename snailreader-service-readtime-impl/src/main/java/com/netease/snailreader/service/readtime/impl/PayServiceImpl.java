@@ -280,7 +280,7 @@ public class PayServiceImpl implements PayService {
             String receipt = nosService.getNotNullText(receiptKey, "UTF-8");
             ItunesService.ReceiptInfo receiptInfo = itunesService.verifyReceipt(receipt, false);
             ItunesService.SingleReceiptInfo singleReceiptInfo = (ItunesService.SingleReceiptInfo) receiptInfo;
-            return singleReceiptInfo.getLatestReceiptInfo().getExpireTime();
+            return singleReceiptInfo.hasLatestInfo() ? singleReceiptInfo.getLatestReceiptInfo().getExpireTime() : 0;
         } catch (Exception e) {
             logger.error("get iap expire time error, userId:{}", userId, e);
         }
