@@ -3,6 +3,14 @@
 
 <mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.IapBindMapper">
 
+    <select id="getBindTransactionIds" parameterType="map" resultType="String">
+        <![CDATA[
+            select TransactionId from IapBind
+            where BindUserId = #{bindUserId} and Status = 0
+            order by UpdateTime desc
+        ]]>
+    </select>
+
     <select id="getBindUserId" parameterType="map" resultType="Long">
         <![CDATA[
             select BindUserId from IapBind

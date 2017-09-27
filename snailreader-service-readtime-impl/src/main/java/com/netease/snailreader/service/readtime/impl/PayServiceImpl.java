@@ -10,9 +10,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.netease.snailreader.common.component.nos.NosService;
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
 import com.netease.snailreader.common.util.StringUtil;
 import com.netease.snailreader.service.readtime.api.PayService;
@@ -21,6 +23,7 @@ import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
+import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
@@ -62,6 +65,13 @@ public class PayServiceImpl implements PayService {
 
     @Autowired
     private PaymentService paymentService;
+
+    @Autowired
+    private IapBindService iapBindService;
+
+    @Autowired
+    @Qualifier("publicNosService")
+    private NosService nosService;
 
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
@@ -249,5 +259,31 @@ public class PayServiceImpl implements PayService {
         } else if (StringUtil.in(notificationType, "CANCEL")) {
             //TODO 取消订阅
         }
+    }
+
+    @Override
+    public long getAppleIapExpireTime(long userId) throws ReadTimeServiceException {
+        List<String> transactionIds = iapBindService.getBindTransactionIds(userId);
+        if (CollectionUtils.isEmpty(transactionIds)) {
+            return 0;
+        }
+
+        String transactionId = transactionIds.get(0);
+        Payment payment = paymentService.getPayment(PayPlatform.APPLE, transactionId);
+        if (payment == null) {
+            return 0;
+        }
+
+        try {
+            JsonNode detailInfo = JacksonUtil.readTree(payment.getDetailInfo());
+            String receiptKey = detailInfo.get("receiptKey").asText();
+            String receipt = nosService.getNotNullText(receiptKey, "UTF-8");
+            ItunesService.ReceiptInfo receiptInfo = itunesService.verifyReceipt(receipt, false);
+            ItunesService.SingleReceiptInfo singleReceiptInfo = (ItunesService.SingleReceiptInfo) receiptInfo;
+            return singleReceiptInfo.getLatestReceiptInfo().getExpireTime();
+        } catch (Exception e) {
+            logger.error("get iap expire time error, userId:{}", userId, e);
+        }
+        return 0;
     }
 }
