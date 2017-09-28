@@ -179,7 +179,7 @@ public class ReadTimeTrade implements Serializable {
         this.goodId = goodId;
     }
 
-    public static ReadTimeTrade newInstance(long userId, ReadTimeGood good, PayMethod payMethod, String clientPlatform,
+    public static ReadTimeTrade newInstance(long userId, ReadTimeGood good, PayMethod payMethod, String platform,
                                             String deviceId, String ip) {
         long time = System.currentTimeMillis();
         ReadTimeTrade trade = new ReadTimeTrade();
@@ -189,7 +189,7 @@ public class ReadTimeTrade implements Serializable {
         trade.setMoney(good.getMoney());
         trade.setTradeStatus(TradeStatus.UNPAID);
         trade.setPayMethod(payMethod);
-        trade.setPlatform(clientPlatform);
+        trade.setPlatform(platform);
         trade.setDeviceId(deviceId);
         trade.setIp(ip);
         trade.setPayTime(0);
