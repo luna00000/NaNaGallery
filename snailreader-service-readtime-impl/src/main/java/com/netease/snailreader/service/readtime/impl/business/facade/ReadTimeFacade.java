@@ -174,29 +174,28 @@ public class ReadTimeFacade {
                                      String deviceId, String ip) {
         List<String> lockKeys = new ArrayList<String>();
         try {
-            List<String> result = new ArrayList<String>();
             List<ItunesService.PurchaseInfo> infos = getPurchaseInfos(receiptInfo);
 
             //add original transaction
             for (ItunesService.PurchaseInfo info : infos) {
                 if (info.isOriginalTransaction()) {
-                    if (addIapTrade(userId, info, platform, deviceId, ip, lockKeys)) {
-                        result.add(info.getTransactionId());
-                    }
+                    addIapTrade(userId, info, platform, deviceId, ip, lockKeys);
                 }
             }
 
             //add non original transaction
             for (ItunesService.PurchaseInfo info : infos) {
                 if (!info.isOriginalTransaction()) {
-                    if (addIapTrade(userId, info, platform, deviceId, ip, lockKeys)) {
-                        result.add(info.getTransactionId());
-                    }
+                    addIapTrade(userId, info, platform, deviceId, ip, lockKeys);
                 }
             }
 
             checkRestore(infos, platform, deviceId, ip);
 
+            List<String> result = new ArrayList<String>();
+            for (ItunesService.PurchaseInfo info : infos) {
+                result.add(info.getTransactionId());
+            }
             return result;
         } catch (Exception e) {
             if (!lockKeys.isEmpty()) {
@@ -309,7 +308,7 @@ public class ReadTimeFacade {
         Payment payment = paymentService.getPayment(PayPlatform.APPLE, transactionId);
         if (payment != null) {
             // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
-            return !payment.isFinish();
+            return true;
         }
 
         ReadTimeGood good = readTimeGoodService.getGood(purchaseInfo.getProductId());
