@@ -23,6 +23,7 @@ import com.netease.snailreader.common.component.http.httpclient.PrepareRequest;
 import com.netease.snailreader.common.component.nos.NosService;
 import com.netease.snailreader.common.component.nos.PutObject;
 import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConstants;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
@@ -37,11 +38,10 @@ public class ItunesService {
 
     private static final String URL_RECEIPT_VERIFY = "https://buy.itunes.apple.com/verifyReceipt";
 
-    private static final String PASSWORD = "afe5937e8d9c432190d1b562624e5842";
-
     private static final String URL_RECEIPT_VERIFY_SANDBOX = "https://sandbox.itunes.apple.com/verifyReceipt";
 
-    private static final String PASSWORD_SANDBOX = "f1e8ef5ed67840cd93e0a85a8322b003";
+    private static final String PASSWORD = CommonConstants.CURRENT_ENV.isDevMode() ? "f1e8ef5ed67840cd93e0a85a8322b003"
+                                                                                   : "afe5937e8d9c432190d1b562624e5842";
 
     @Autowired
     @Qualifier("httpClientReadService")
@@ -56,7 +56,7 @@ public class ItunesService {
         PrepareRequest request = httpClientService.preparePost(url);
         Map<String, Object> map = new HashMap<String, Object>();
         map.put("receipt-data", receipt);
-        String password = sandbox ? PASSWORD_SANDBOX : PASSWORD;
+        String password = PASSWORD;
         map.put("password", password);
         request.contentType(MediaType.APPLICATION_JSON_VALUE).requestEntity(JacksonUtil.toString(map));
 
