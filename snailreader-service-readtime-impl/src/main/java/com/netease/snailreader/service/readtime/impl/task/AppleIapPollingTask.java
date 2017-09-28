@@ -44,27 +44,27 @@ public class AppleIapPollingTask {
     @Autowired
     private ReadTimeFacade readTimeFacade;
 
-    //测试环境每分钟轮询
+    //沙盒订单每3分钟轮询
     @Scheduled(cron = "0 0/3 * * * ?")
     @ScheduledTask
     public void execute1() {
         if (!CommonConstants.CURRENT_ENV.isDevMode()) {
             return;
         }
-        doExecute();
+        doExecute(true);
     }
 
-    //正式环境每小时轮询
+    //非沙盒订单每3小时轮询
     @Scheduled(cron = "0 0 0/3 * * ?")
     @ScheduledTask
     public void execute2() {
         if (CommonConstants.CURRENT_ENV.isDevMode()) {
             return;
         }
-        doExecute();
+        doExecute(false);
     }
 
-    private void doExecute() {
+    private void doExecute(boolean sandbox) {
         long anchor = 0L;
         while (true) {
             SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
@@ -75,7 +75,7 @@ public class AppleIapPollingTask {
                 break;
             }
 
-            doPolling(iapBinds);
+            doPolling(iapBinds, sandbox);
 
             if (iapBinds.size() < 1000) {
                 break;
@@ -84,7 +84,7 @@ public class AppleIapPollingTask {
         }
     }
 
-    private void doPolling(List<IapBind> iapBinds) {
+    private void doPolling(List<IapBind> iapBinds, boolean sandbox) {
         Set<String> transactionIds = new HashSet<>(iapBinds.size());
         for (IapBind iapBind : iapBinds) {
             transactionIds.add(iapBind.getTransactionId());
@@ -96,6 +96,10 @@ public class AppleIapPollingTask {
         }
 
         for (Payment payment : payments) {
+            if (sandbox ^ payment.isSandBox()) {
+                continue;
+            }
+
             for (int i = 0; i < 3; i++) {
                 if (doPolling(payment)) {
                     break;

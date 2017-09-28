@@ -18,6 +18,8 @@ public class Payment implements Serializable {
 
     public static final String IAP_FINISH = "finish";
 
+    public static final String IAP_SANDBOX = "sandbox";
+
     private long id;
 
     private long userId;
@@ -123,6 +125,11 @@ public class Payment implements Serializable {
                (getRemark() != null && StringUtil.in(IAP_FINISH, StringUtils.split(getRemark(), "|")));
     }
 
+    public boolean isSandBox() {
+        return getPayPlatform() == PayPlatform.APPLE &&
+               (getRemark() != null && StringUtil.in(IAP_SANDBOX, StringUtils.split(getRemark(), "|")));
+    }
+
     public static Payment newInstance(ReadTimeTrade trade, AbstractPayNotify notify) {
         Payment payment = new Payment();
         payment.setUserId(trade.getUserId());
@@ -154,7 +161,7 @@ public class Payment implements Serializable {
         payment.setUpdateTime(time);
         payment.setDetailInfo(purchaseInfo.toJsonString());
         if (purchaseInfo.isSandbox()) {
-            payment.setRemark("sandbox");
+            payment.setRemark(IAP_SANDBOX);
         }
         return payment;
     }
