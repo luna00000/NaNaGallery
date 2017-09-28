@@ -24,10 +24,10 @@ public interface ExpireReadTimeMapper extends InterceptableComponent {
                              @Param("oldExpireTime") long oldExpireTime, @Param("newExpireTime") long newExpireTime);
 
     @MapKey("platform")
-    Map<String, ExpireReadTime> getPlatformExpireReadTimeMap(@Param("userId") long userId);
+    Map<String, ExpireReadTime> getExpireReadTimeMap(@Param("userId") long userId);
 
     @MapKey("userId")
     @MergeMap
-    Map<Long, ExpireReadTime> getUserExpireReadTimeMap(@NotEmpty @SplitParam @Param("userIds") Collection<Long> userIds,
-                                                       @Param("platform") String platform);
+    Map<Long, ExpireReadTime> getExpireReadTimesMap(@NotEmpty @SplitParam @Param("userIds") Collection<Long> userIds,
+                                                    @Param("platform") String platform);
 }

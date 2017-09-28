@@ -83,8 +83,8 @@ public class LikeReadTimeServiceImpl implements LikeReadTimeService {
     }
 
     private boolean validateConsume(long userId, long time, int consumeReadTimes) {
-        long expireReadTime = expireReadTimeService.getExpireReadTime(userId, true);
-        if (expireReadTime > time) {
+        long expireTime = expireReadTimeService.getExpireTime(userId, true);
+        if (expireTime > time) {
             int totalDayReadTimes = localReadTimeService.getCountDownReadTimes(userId, time);
             if (totalDayReadTimes >= consumeReadTimes) {
                 return true;

@@ -92,12 +92,12 @@ public class ReadTimeServiceImpl implements ReadTimeService {
 
     @Override
     public long getDeadLineReadTime(long userId) throws ReadTimeServiceException {
-        return expireReadTimeService.getExpireReadTime(userId, true);
+        return expireReadTimeService.getExpireTime(userId, true);
     }
 
     @Override
     public Map<Long, Long> getDeadLineReadTime(Collection<Long> userIds) throws ReadTimeServiceException {
-        return expireReadTimeService.getExpireReadTimes(userIds);
+        return expireReadTimeService.getExpireTimes(userIds);
     }
 
     @Override

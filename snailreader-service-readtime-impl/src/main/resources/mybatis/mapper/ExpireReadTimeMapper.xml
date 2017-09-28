@@ -20,14 +20,14 @@
         ]]>
     </update>
 
-    <select id="getPlatformExpireReadTimeMap" parameterType="map" resultType="ExpireReadTime">
+    <select id="getExpireReadTimeMap" parameterType="map" resultType="ExpireReadTime">
         <![CDATA[
             select * from ExpireReadTime
             where UserId = #{userId}
         ]]>
     </select>
 
-    <select id="getUserExpireReadTimeMap" parameterType="map" resultType="ExpireReadTime">
+    <select id="getExpireReadTimesMap" parameterType="map" resultType="ExpireReadTime">
         <![CDATA[
             select * from ExpireReadTime
             where UserId in
