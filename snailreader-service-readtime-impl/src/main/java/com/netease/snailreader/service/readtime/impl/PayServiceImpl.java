@@ -13,6 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
 import com.netease.snailreader.common.util.StringUtil;
 import com.netease.snailreader.service.readtime.api.PayService;
@@ -27,6 +30,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.PaymentSer
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
@@ -45,6 +49,11 @@ import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 public class PayServiceImpl implements PayService {
 
     private static final Logger logger = LoggerFactory.getLogger("PAY");
+
+    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(PayServiceImpl.class);
+
+    @Autowired
+    private NkvService nkvService;
 
     @Autowired
     private ReadTimeGoodService readTimeGoodService;
@@ -263,21 +272,33 @@ public class PayServiceImpl implements PayService {
         }
 
         String transactionId = transactionIds.get(0);
-        Payment payment = paymentService.getPayment(PayPlatform.APPLE, transactionId);
-        if (payment == null) {
-            return 0;
+        return getExpireTime(transactionId);
+    }
+
+    private long getExpireTime(String transactionId) {
+        String key = keyMaker.make("iapExpireTime", transactionId);
+        Object obj = nkvService.get(key);
+        if (obj instanceof Long) {
+            return (long) obj;
         }
 
+        long expireTime = 0;
         try {
-            String receipt = paymentService.getReceipt(payment);
-            ItunesService.ReceiptInfo receiptInfo = itunesService.verifyReceipt(receipt, false);
-            if (receiptInfo.isSingle()) {
-                ItunesService.SingleReceiptInfo singleReceiptInfo = (ItunesService.SingleReceiptInfo) receiptInfo;
-                return singleReceiptInfo.hasLatestInfo() ? singleReceiptInfo.getLatestReceiptInfo().getExpireTime() : 0;
+            Payment payment = paymentService.getPayment(PayPlatform.APPLE, transactionId);
+            if (payment != null) {
+                String receipt = paymentService.getReceipt(payment);
+                ItunesService.ReceiptInfo receiptInfo = itunesService.verifyReceipt(receipt, false);
+                if (receiptInfo.isSingle()) {
+                    ItunesService.SingleReceiptInfo singleReceiptInfo = (ItunesService.SingleReceiptInfo) receiptInfo;
+                    if (singleReceiptInfo.hasLatestInfo()) {
+                        expireTime = singleReceiptInfo.getLatestReceiptInfo().getExpireTime();
+                    }
+                }
+                nkvService.set(key, expireTime, DateConstants.SECONDS_PER_MINUTE);
             }
         } catch (Exception e) {
-            logger.error("get iap expire time error, userId:{}", userId, e);
+            logger.error("get iap expire time error, transactionId:{}", transactionId, e);
         }
-        return 0;
+        return expireTime;
     }
 }
