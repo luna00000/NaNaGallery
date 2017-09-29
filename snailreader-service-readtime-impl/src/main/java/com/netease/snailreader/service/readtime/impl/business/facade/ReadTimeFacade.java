@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
@@ -342,9 +343,16 @@ public class ReadTimeFacade {
             return false;
         }
 
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("PayPlatform", PayPlatform.APPLE)
+                                          .andEquals("TransactionId", purchaseInfo.getTransactionId());
+        if (paymentService.countBySqlQuery(sqlQuery) > 0) {
+            // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
+            return false;
+        }
+
         String uni = purchaseInfo.getUni();
-        Payment payment = paymentService.getPaymentByUni(PayPlatform.APPLE, uni);
-        if (payment != null) {
+        sqlQuery = new SqlQuery().whereEquals("PayPlatform", PayPlatform.APPLE).andEquals("Uni", uni);
+        if (paymentService.countBySqlQuery(sqlQuery) > 0) {
             // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
             return false;
         }
@@ -360,7 +368,7 @@ public class ReadTimeFacade {
         ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, platform, deviceId, ip);
         readTimeTradeService.addReadTimeTrade(trade);
 
-        payment = Payment.newInstance(trade, purchaseInfo);
+        Payment payment = Payment.newInstance(trade, purchaseInfo);
         updateReadTimeTradeAsPaid(trade, payment, purchaseInfo.getPayTime());
 
         return true;

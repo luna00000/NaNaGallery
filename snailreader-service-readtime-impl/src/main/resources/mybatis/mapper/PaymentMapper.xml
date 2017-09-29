@@ -19,20 +19,6 @@
         ]]>
     </update>
 
-    <select id="getPayment" parameterType="map" resultType="Payment">
-        <![CDATA[
-            select * from Payment
-            where PayPlatform = #{payPlatform} and TransactionId = #{transactionId}
-        ]]>
-    </select>
-
-    <select id="getPaymentByUni" parameterType="map" resultType="Payment">
-        <![CDATA[
-            select * from Payment
-            where PayPlatform = #{payPlatform} and Uni = #{uni}
-        ]]>
-    </select>
-
     <select id="getPayments" parameterType="map" resultType="Payment">
         <![CDATA[
             select * from Payment
@@ -43,5 +29,12 @@
                 #{transactionId}
             ]]>
         </foreach>
+    </select>
+
+    <select id="countBySqlQuery" resultType="int">
+        <![CDATA[
+            select count(1) from Payment
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
     </select>
 </mapper>
