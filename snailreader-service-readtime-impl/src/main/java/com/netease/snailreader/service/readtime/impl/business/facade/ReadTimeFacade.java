@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
@@ -175,19 +175,8 @@ public class ReadTimeFacade {
         List<String> lockKeys = new ArrayList<String>();
         try {
             List<ItunesService.PurchaseInfo> infos = getPurchaseInfos(receiptInfo);
-
-            //add original transaction
             for (ItunesService.PurchaseInfo info : infos) {
-                if (info.isOriginalTransaction()) {
-                    addIapTrade(userId, info, platform, deviceId, ip, lockKeys);
-                }
-            }
-
-            //add non original transaction
-            for (ItunesService.PurchaseInfo info : infos) {
-                if (!info.isOriginalTransaction()) {
-                    addIapTrade(userId, info, platform, deviceId, ip, lockKeys);
-                }
+                addIapTrade(userId, info, platform, deviceId, ip, lockKeys);
             }
 
             checkRestore(infos, platform, deviceId, ip);
@@ -304,13 +293,6 @@ public class ReadTimeFacade {
 
     private boolean addIapTrade(long userId, ItunesService.PurchaseInfo purchaseInfo, String platform, String deviceId,
                                 String ip, List<String> lockKeys) {
-        String transactionId = purchaseInfo.getTransactionId();
-        Payment payment = paymentService.getPayment(PayPlatform.APPLE, transactionId);
-        if (payment != null) {
-            // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
-            return true;
-        }
-
         ReadTimeGood good = readTimeGoodService.getGood(purchaseInfo.getProductId());
         if (good == null) {
             logger.warn("can not find good, purchaseInfo:{}, userId:{}", purchaseInfo.toJsonString(), userId);
@@ -326,9 +308,16 @@ public class ReadTimeFacade {
             String originalTransactionId = purchaseInfo.getOriginalTransactionId();
             long bindUserId = iapBindService.getBindUserId(originalTransactionId);
             if (bindUserId > 0) {
+                //如果已经绑定，则判断绑定的设备和提交凭证的设备是否一致，如果不一致，判定为其他设备找回，这种情况不处理
+                if (StringUtils.isNotBlank(deviceId)) {
+                    long deviceUserId = userAccountService.getDeviceUserId(deviceId);
+                    if (bindUserId != deviceUserId) {
+                        return false;
+                    }
+                }
                 userId = bindUserId;
             } else {
-                //如果还未绑定过，则持久化到当前设备账号
+                //如果还未绑定过，则绑定到当前设备账号
                 userId = 0;
                 if (StringUtils.isNotBlank(deviceId)) {
                     userId = userAccountService.getDeviceUserId(deviceId);
@@ -343,7 +332,18 @@ public class ReadTimeFacade {
         }
 
         if (userId <= 0) {
-            throw new IllegalStateException("userId can not <= 0");
+            logger.error("userId <= 0");
+            return false;
+        }
+
+        String transactionId = purchaseInfo.getOriginalTransactionId();
+        if (purchaseInfo.isRenewableTransaction()) {
+            transactionId = purchaseInfo.getTransactionId();
+        }
+        Payment payment = paymentService.getPayment(PayPlatform.APPLE, transactionId);
+        if (payment != null) {
+            // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
+            return true;
         }
 
         String lockKey = keyMaker.make("iapTransactionLock", transactionId);
