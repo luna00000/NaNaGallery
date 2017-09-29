@@ -40,6 +40,8 @@ public class Payment implements Serializable {
 
     private String remark;
 
+    private String uni;
+
     public long getId() {
         return id;
     }
@@ -120,6 +122,14 @@ public class Payment implements Serializable {
         this.remark = remark;
     }
 
+    public String getUni() {
+        return uni;
+    }
+
+    public void setUni(String uni) {
+        this.uni = uni;
+    }
+
     public boolean isFinish() {
         return getPayPlatform() != PayPlatform.APPLE ||
                (getRemark() != null && StringUtil.in(IAP_FINISH, StringUtils.split(getRemark(), "|")));
@@ -163,6 +173,7 @@ public class Payment implements Serializable {
         if (purchaseInfo.isSandbox()) {
             payment.setRemark(IAP_SANDBOX);
         }
+        payment.setUni(purchaseInfo.getUni());
         return payment;
     }
 }
