@@ -339,7 +339,7 @@ public class ReadTimeFacade {
         }
 
         if (userId <= 0) {
-            logger.error("userId <= 0");
+            logger.warn("userId <= 0");
             return false;
         }
 
