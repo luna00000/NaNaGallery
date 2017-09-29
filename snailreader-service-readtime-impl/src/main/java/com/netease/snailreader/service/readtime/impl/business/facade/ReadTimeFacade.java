@@ -303,6 +303,20 @@ public class ReadTimeFacade {
             return false;
         }
 
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("PayPlatform", PayPlatform.APPLE)
+                                          .andEquals("TransactionId", purchaseInfo.getTransactionId());
+        if (paymentService.countBySqlQuery(sqlQuery) > 0) {
+            // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
+            return false;
+        }
+
+        String uni = purchaseInfo.getUni();
+        sqlQuery = new SqlQuery().whereEquals("PayPlatform", PayPlatform.APPLE).andEquals("Uni", uni);
+        if (paymentService.countBySqlQuery(sqlQuery) > 0) {
+            // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
+            return false;
+        }
+
         /**
          * 续订类型的订单，有起始订单跟子订单的区分(同一个appleId下，第一笔续订订单是起始订单，后续的订单都是起始订单的子订单，通过originalTransactionId关联)
          * 如果是原始订单，则为当前账号持久化一条订单记录
@@ -340,20 +354,6 @@ public class ReadTimeFacade {
 
         if (userId <= 0) {
             logger.warn("userId <= 0");
-            return false;
-        }
-
-        SqlQuery sqlQuery = new SqlQuery().whereEquals("PayPlatform", PayPlatform.APPLE)
-                                          .andEquals("TransactionId", purchaseInfo.getTransactionId());
-        if (paymentService.countBySqlQuery(sqlQuery) > 0) {
-            // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
-            return false;
-        }
-
-        String uni = purchaseInfo.getUni();
-        sqlQuery = new SqlQuery().whereEquals("PayPlatform", PayPlatform.APPLE).andEquals("Uni", uni);
-        if (paymentService.countBySqlQuery(sqlQuery) > 0) {
-            // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
             return false;
         }
 
