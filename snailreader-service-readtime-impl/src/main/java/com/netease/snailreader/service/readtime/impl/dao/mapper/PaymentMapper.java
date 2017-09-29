@@ -19,6 +19,8 @@ public interface PaymentMapper {
 
     Payment getPayment(@Param("payPlatform") PayPlatform payPlatform, @Param("transactionId") String transactionId);
 
+    Payment getPaymentByUni(@Param("payPlatform") PayPlatform payPlatform, @Param("uni") String uni);
+
     List<Payment> getPayments(@Param("payPlatform") PayPlatform payPlatform,
                               @Param("transactionIds") Collection<String> transactionIds);
 }

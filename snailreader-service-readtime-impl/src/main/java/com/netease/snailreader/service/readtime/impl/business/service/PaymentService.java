@@ -64,6 +64,10 @@ public class PaymentService {
         return paymentMapper.getPayment(payPlatform, transactionId);
     }
 
+    public Payment getPaymentByUni(PayPlatform payPlatform, String uni) {
+        return paymentMapper.getPaymentByUni(payPlatform, uni);
+    }
+
     public List<Payment> getPayments(PayPlatform payPlatform, Collection<String> transactionIds) {
         return paymentMapper.getPayments(payPlatform, transactionIds);
     }

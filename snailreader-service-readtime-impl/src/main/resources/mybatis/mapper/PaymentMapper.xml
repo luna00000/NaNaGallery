@@ -26,6 +26,13 @@
         ]]>
     </select>
 
+    <select id="getPaymentByUni" parameterType="map" resultType="Payment">
+        <![CDATA[
+            select * from Payment
+            where PayPlatform = #{payPlatform} and Uni = #{uni}
+        ]]>
+    </select>
+
     <select id="getPayments" parameterType="map" resultType="Payment">
         <![CDATA[
             select * from Payment

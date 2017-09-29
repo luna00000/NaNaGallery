@@ -342,18 +342,14 @@ public class ReadTimeFacade {
             return false;
         }
 
-        //transactionId在跨设备找回的时候可能会变
-        String transactionId = purchaseInfo.getOriginalTransactionId();
-        if (purchaseInfo.isRenewableTransaction()) {
-            transactionId = purchaseInfo.getTransactionId();
-        }
-        Payment payment = paymentService.getPayment(PayPlatform.APPLE, transactionId);
+        String uni = purchaseInfo.getUni();
+        Payment payment = paymentService.getPaymentByUni(PayPlatform.APPLE, uni);
         if (payment != null) {
             // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
             return true;
         }
 
-        String lockKey = keyMaker.make("iapTransactionLock", transactionId);
+        String lockKey = keyMaker.make("iapTransactionLock", uni);
         if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.warn("transaction is in updating, purchaseInfo:{}, userId:{}", purchaseInfo.toJsonString(), userId);
             return false;

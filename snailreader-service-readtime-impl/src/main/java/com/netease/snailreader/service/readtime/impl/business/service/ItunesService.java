@@ -7,6 +7,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -226,6 +227,7 @@ public class ItunesService {
     public static class PurchaseInfo implements Serializable {
         private static final long serialVersionUID = 2370146156904161951L;
 
+        //会变，不可信
         private String transactionId;
 
         private String originalTransactionId;
@@ -287,6 +289,13 @@ public class ItunesService {
 
         public String toJsonString() {
             return JacksonUtil.toString(this);
+        }
+
+        //苹果的transactionId会变，所以使用originalTransactionId+productId+payTime的组合的md5值做为支付记录的唯一标识
+        public String getUni() {
+            StringBuilder builder = new StringBuilder();
+            builder.append(getOriginalTransactionId()).append(getProductId()).append(getPayTime());
+            return DigestUtils.md5Hex(builder.toString());
         }
 
         public static PurchaseInfo parse(JsonNode node, String receiptKey, boolean sandbox) {
