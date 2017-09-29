@@ -14,6 +14,8 @@ public class IapBind implements Serializable {
 
     private long bindUserId;
 
+    private long expireTime;
+
     private long createTime;
 
     private long updateTime;
@@ -42,6 +44,14 @@ public class IapBind implements Serializable {
 
     public void setBindUserId(long bindUserId) {
         this.bindUserId = bindUserId;
+    }
+
+    public long getExpireTime() {
+        return expireTime;
+    }
+
+    public void setExpireTime(long expireTime) {
+        this.expireTime = expireTime;
     }
 
     public long getCreateTime() {

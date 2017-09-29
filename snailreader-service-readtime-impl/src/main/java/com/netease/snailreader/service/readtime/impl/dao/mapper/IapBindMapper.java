@@ -14,11 +14,14 @@ public interface IapBindMapper {
 
     List<IapBind> getByPageQuery(SqlPageQuery sqlPageQuery);
 
-    List<String> getBindTransactionIds(@Param("bindUserId") long bindUserId);
+    List<IapBind> getIapBinds(@Param("bindUserId") long bindUserId);
 
-    Long getBindUserId(@Param("transactionId") String transactionId);
+    IapBind getIapBind(@Param("transactionId") String transactionId);
 
     int unbindUserId(@Param("transactionId") String transactionId);
 
-    int bindUserId(@Param("transactionId") String transactionId, @Param("bindUserId") long bindUserId);
+    int bindUserId(@Param("transactionId") String transactionId, @Param("bindUserId") long bindUserId,
+                   @Param("expireTime") long expireTime);
+
+    int updateExpireTime(@Param("id") long id, @Param("expireTime") long expireTime);
 }

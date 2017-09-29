@@ -14,17 +14,17 @@
         ]]>
     </select>
 
-    <select id="getBindTransactionIds" parameterType="map" resultType="String">
+    <select id="getIapBinds" parameterType="map" resultType="IapBind">
         <![CDATA[
-            select TransactionId from IapBind
+            select * from IapBind
             where BindUserId = #{bindUserId} and Status = 0
             order by UpdateTime desc
         ]]>
     </select>
 
-    <select id="getBindUserId" parameterType="map" resultType="Long">
+    <select id="getIapBind" parameterType="map" resultType="IapBind">
         <![CDATA[
-            select BindUserId from IapBind
+            select * from IapBind
             where TransactionId = #{transactionId} and Status = 0
         ]]>
     </select>
@@ -40,9 +40,17 @@
     <insert id="bindUserId" parameterType="map">
         <![CDATA[
             insert into IapBind
-            (Id, TransactionId, BindUserId, CreateTime, UpdateTime)
+            (Id, TransactionId, BindUserId, ExpireTime, CreateTime, UpdateTime)
             values
-            (seq, #{transactionId}, #{bindUserId}, unix_timestamp()*1000, unix_timestamp()*1000)
+            (seq, #{transactionId}, #{bindUserId}, #{expireTime}, unix_timestamp()*1000, unix_timestamp()*1000)
         ]]>
     </insert>
+
+    <update id="updateExpireTime" parameterType="map">
+        <![CDATA[
+            update IapBind
+            set ExpireTime = #{expireTime}
+            where Id = #{id}
+        ]]>
+    </update>
 </mapper>

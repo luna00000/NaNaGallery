@@ -14,6 +14,7 @@ import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.nos.NosService;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
@@ -60,8 +61,8 @@ public class PaymentService {
         }
     }
 
-    public Payment getPayment(PayPlatform payPlatform, String transactionId) {
-        return paymentMapper.getPayment(payPlatform, transactionId);
+    public int countBySqlQuery(SqlQuery sqlQuery) {
+        return paymentMapper.countBySqlQuery(sqlQuery);
     }
 
     public List<Payment> getPayments(PayPlatform payPlatform, Collection<String> transactionIds) {

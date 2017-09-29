@@ -5,9 +5,9 @@
     <insert id="addPayment">
         <![CDATA[
             insert into Payment
-            (Id, UserId, TradeId, TransactionId, PayPlatform, Money, CreateTime, UpdateTime, DetailInfo, Remark)
+            (Id, UserId, TradeId, TransactionId, PayPlatform, Money, CreateTime, UpdateTime, DetailInfo, Remark, Uni)
             values
-            (seq, #{userId}, #{tradeId}, #{transactionId}, #{payPlatform}, #{money}, #{createTime}, #{updateTime}, #{detailInfo}, #{remark})
+            (seq, #{userId}, #{tradeId}, #{transactionId}, #{payPlatform}, #{money}, #{createTime}, #{updateTime}, #{detailInfo}, #{remark}, #{uni})
         ]]>
     </insert>
 
@@ -19,13 +19,6 @@
         ]]>
     </update>
 
-    <select id="getPayment" parameterType="map" resultType="Payment">
-        <![CDATA[
-            select * from Payment
-            where PayPlatform = #{payPlatform} and TransactionId = #{transactionId}
-        ]]>
-    </select>
-
     <select id="getPayments" parameterType="map" resultType="Payment">
         <![CDATA[
             select * from Payment
@@ -36,5 +29,12 @@
                 #{transactionId}
             ]]>
         </foreach>
+    </select>
+
+    <select id="countBySqlQuery" resultType="int">
+        <![CDATA[
+            select count(1) from Payment
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
     </select>
 </mapper>

@@ -7,7 +7,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.codec.digest.DigestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -86,12 +86,14 @@ public class ItunesService {
 
     private ReceiptInfo parse(JsonNode rootNode, String receiptKey, boolean sandbox) {
         JsonNode receiptInfoNode = rootNode.get("receipt");
-        JsonNode latestReceiptInfoNode = rootNode.get("latest_receipt_info");
+        JsonNode latestReceiptInfoNode = rootNode.get("latest_receipt_info");//有续订的情况下返回
         boolean multi = receiptInfoNode.has("in_app");
         if (multi) {
             return parseMulti(receiptInfoNode, latestReceiptInfoNode, receiptKey, sandbox);
         } else {
-            return parseSingle(receiptInfoNode, latestReceiptInfoNode, receiptKey, sandbox);
+            JsonNode latestExpiredReceiptInfoNode = rootNode.get("latest_expired_receipt_info");//续订过期的情况下返回
+            return parseSingle(receiptInfoNode, latestReceiptInfoNode, latestExpiredReceiptInfoNode, receiptKey,
+                               sandbox);
         }
     }
 
@@ -104,7 +106,7 @@ public class ItunesService {
         }
 
         List<PurchaseInfo> latestReceiptInfos = new ArrayList<>();
-        if (latestReceiptInfoNode != null) {//没有续订订单的情况下，latest_receipt_info不会返回
+        if (latestReceiptInfoNode != null) {
             for (Iterator<JsonNode> it = latestReceiptInfoNode.iterator(); it.hasNext(); ) {
                 latestReceiptInfos.add(PurchaseInfo.parse(it.next(), receiptKey, sandbox));
             }
@@ -112,20 +114,22 @@ public class ItunesService {
         return new MultiReceiptInfo(currentReceiptInfos, latestReceiptInfos);
     }
 
-    private SingleReceiptInfo parseSingle(JsonNode receiptInfoNode, JsonNode latestReceiptInfoNode, String receiptKey,
-                                          boolean sandbox) {
+    private SingleReceiptInfo parseSingle(JsonNode receiptInfoNode, JsonNode latestReceiptInfoNode,
+                                          JsonNode latestExpiredReceiptInfoNode, String receiptKey, boolean sandbox) {
         PurchaseInfo currentReceiptInfo = PurchaseInfo.parse(receiptInfoNode, receiptKey, sandbox);
         PurchaseInfo latestReceiptInfo = null;
-        if (latestReceiptInfoNode != null) {//没有续订订单的情况下，latest_receipt_info不会返回
+        if (latestReceiptInfoNode != null) {
             latestReceiptInfo = PurchaseInfo.parse(latestReceiptInfoNode, receiptKey, sandbox);
         }
-        return new SingleReceiptInfo(currentReceiptInfo, latestReceiptInfo);
+        PurchaseInfo latestExpiredReceiptInfo = null;
+        if (latestExpiredReceiptInfoNode != null) {
+            latestExpiredReceiptInfo = PurchaseInfo.parse(latestExpiredReceiptInfoNode, receiptKey, sandbox);
+        }
+        return new SingleReceiptInfo(currentReceiptInfo, latestReceiptInfo, latestExpiredReceiptInfo);
     }
 
     public interface ReceiptInfo {
         boolean isSingle();
-
-        boolean hasLatestInfo();
     }
 
     public static class SingleReceiptInfo implements Serializable, ReceiptInfo {
@@ -135,9 +139,13 @@ public class ItunesService {
 
         private PurchaseInfo latestReceiptInfo;
 
-        public SingleReceiptInfo(PurchaseInfo currentReceiptInfo, PurchaseInfo latestReceiptInfo) {
+        private PurchaseInfo latestExpiredReceiptInfo;
+
+        public SingleReceiptInfo(PurchaseInfo currentReceiptInfo, PurchaseInfo latestReceiptInfo,
+                                 PurchaseInfo latestExpiredReceiptInfo) {
             this.currentReceiptInfo = currentReceiptInfo;
             this.latestReceiptInfo = latestReceiptInfo;
+            this.latestExpiredReceiptInfo = latestExpiredReceiptInfo;
         }
 
         public PurchaseInfo getCurrentReceiptInfo() {
@@ -156,9 +164,20 @@ public class ItunesService {
             this.latestReceiptInfo = latestReceiptInfo;
         }
 
-        @Override
+        public PurchaseInfo getLatestExpiredReceiptInfo() {
+            return latestExpiredReceiptInfo;
+        }
+
+        public void setLatestExpiredReceiptInfo(PurchaseInfo latestExpiredReceiptInfo) {
+            this.latestExpiredReceiptInfo = latestExpiredReceiptInfo;
+        }
+
         public boolean hasLatestInfo() {
             return latestReceiptInfo != null;
+        }
+
+        public boolean hasLatestExpiredInfo() {
+            return latestExpiredReceiptInfo != null;
         }
 
         @Override
@@ -195,7 +214,6 @@ public class ItunesService {
             this.latestReceiptInfos = latestReceiptInfos;
         }
 
-        @Override
         public boolean hasLatestInfo() {
             return latestReceiptInfos != null && !latestReceiptInfos.isEmpty();
         }
@@ -209,6 +227,7 @@ public class ItunesService {
     public static class PurchaseInfo implements Serializable {
         private static final long serialVersionUID = 2370146156904161951L;
 
+        //会变，不可信
         private String transactionId;
 
         private String originalTransactionId;
@@ -264,17 +283,19 @@ public class ItunesService {
         }
 
         @JsonIgnore
-        public boolean isOriginalTransaction() {
-            return StringUtils.equals(this.transactionId, this.originalTransactionId);
-        }
-
-        @JsonIgnore
         public boolean isRenewableTransaction() {
             return expireTime > 0;
         }
 
         public String toJsonString() {
             return JacksonUtil.toString(this);
+        }
+
+        //苹果的transactionId会变，所以使用originalTransactionId+productId+payTime的组合的md5值做为支付记录的唯一标识
+        public String getUni() {
+            StringBuilder builder = new StringBuilder();
+            builder.append(getOriginalTransactionId()).append(getProductId()).append(getPayTime());
+            return DigestUtils.md5Hex(builder.toString());
         }
 
         public static PurchaseInfo parse(JsonNode node, String receiptKey, boolean sandbox) {
