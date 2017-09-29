@@ -297,23 +297,23 @@ public class ReadTimeFacade {
 
     private boolean addIapTrade(long userId, ItunesService.PurchaseInfo purchaseInfo, String platform, String deviceId,
                                 String ip, List<String> lockKeys) {
+        String uni = purchaseInfo.getUni();
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("PayPlatform", PayPlatform.APPLE).andEquals("Uni", uni);
+        if (paymentService.countBySqlQuery(sqlQuery) > 0) {
+            // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
+            return false;
+        }
+
+        sqlQuery = new SqlQuery().whereEquals("PayPlatform", PayPlatform.APPLE)
+                                 .andEquals("TransactionId", purchaseInfo.getTransactionId());
+        if (paymentService.countBySqlQuery(sqlQuery) > 0) {
+            // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
+            return false;
+        }
+
         ReadTimeGood good = readTimeGoodService.getGood(purchaseInfo.getProductId());
         if (good == null) {
             logger.warn("can not find good, purchaseInfo:{}, userId:{}", purchaseInfo.toJsonString(), userId);
-            return false;
-        }
-
-        SqlQuery sqlQuery = new SqlQuery().whereEquals("PayPlatform", PayPlatform.APPLE)
-                                          .andEquals("TransactionId", purchaseInfo.getTransactionId());
-        if (paymentService.countBySqlQuery(sqlQuery) > 0) {
-            // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
-            return false;
-        }
-
-        String uni = purchaseInfo.getUni();
-        sqlQuery = new SqlQuery().whereEquals("PayPlatform", PayPlatform.APPLE).andEquals("Uni", uni);
-        if (paymentService.countBySqlQuery(sqlQuery) > 0) {
-            // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
             return false;
         }
 
