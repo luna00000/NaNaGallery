@@ -22,20 +22,23 @@ public class IapBindService {
         return iapBindMapper.getByPageQuery(sqlPageQuery);
     }
 
-    public List<String> getBindTransactionIds(long userId) {
-        return iapBindMapper.getBindTransactionIds(userId);
+    public List<IapBind> getIapBinds(long userId) {
+        return iapBindMapper.getIapBinds(userId);
     }
 
-    public long getBindUserId(String transactionId) {
-        Long bindUserId = iapBindMapper.getBindUserId(transactionId);
-        return bindUserId == null ? 0 : bindUserId;
+    public IapBind getIapBind(String transactionId) {
+        return iapBindMapper.getIapBind(transactionId);
     }
 
     public void unbindUserId(String transactionId) {
         iapBindMapper.unbindUserId(transactionId);
     }
 
-    public void bindUserId(String transactionId, long bindUserId) {
-        iapBindMapper.bindUserId(transactionId, bindUserId);
+    public void bindUserId(String transactionId, long bindUserId, long expireTime) {
+        iapBindMapper.bindUserId(transactionId, bindUserId, expireTime);
+    }
+
+    public void updateExpireTime(IapBind iapBind, long expireTime) {
+        iapBindMapper.updateExpireTime(iapBind.getId(), expireTime);
     }
 }

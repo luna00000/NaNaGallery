@@ -40,6 +40,7 @@ import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.ExpireReadTime;
+import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
@@ -226,13 +227,13 @@ public class ReadTimeFacade {
         }
 
         String originalTransactionId = originalTransactionIds.iterator().next();
-        long bindUserId = iapBindService.getBindUserId(originalTransactionId);
-        if (bindUserId <= 0) {
-            logger.error("bind user not exists, originalTransactionId:{}, deviceId:{}", originalTransactionId,
-                         deviceId);
+        IapBind iapBind = iapBindService.getIapBind(originalTransactionId);
+        if (iapBind == null) {
+            logger.error("iap bind not exists, originalTransactionId:{}, deviceId:{}", originalTransactionId, deviceId);
             return;
         }
 
+        long bindUserId = iapBind.getBindUserId();
         if (deviceUserId == bindUserId) {
             return;
         }
@@ -306,16 +307,19 @@ public class ReadTimeFacade {
          */
         if (purchaseInfo.isRenewableTransaction()) {
             String originalTransactionId = purchaseInfo.getOriginalTransactionId();
-            long bindUserId = iapBindService.getBindUserId(originalTransactionId);
-            if (bindUserId > 0) {
+            IapBind iapBind = iapBindService.getIapBind(originalTransactionId);
+            if (iapBind != null) {
                 //如果已经绑定，则判断绑定的设备和提交凭证的设备是否一致，如果不一致，判定为其他设备找回，这种情况不处理
                 if (StringUtils.isNotBlank(deviceId)) {
                     long deviceUserId = userAccountService.getDeviceUserId(deviceId);
-                    if (bindUserId != deviceUserId) {
+                    if (iapBind.getBindUserId() != deviceUserId) {
                         return false;
                     }
                 }
-                userId = bindUserId;
+                userId = iapBind.getBindUserId();
+                if (purchaseInfo.getExpireTime() > iapBind.getExpireTime()) {
+                    iapBindService.updateExpireTime(iapBind, purchaseInfo.getExpireTime());
+                }
             } else {
                 //如果还未绑定过，则绑定到当前设备账号
                 userId = 0;
@@ -327,7 +331,7 @@ public class ReadTimeFacade {
                                 deviceId);
                     return false;
                 }
-                iapBindService.bindUserId(originalTransactionId, userId);
+                iapBindService.bindUserId(originalTransactionId, userId, purchaseInfo.getExpireTime());
             }
         }
 
