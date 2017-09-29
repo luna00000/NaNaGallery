@@ -5,9 +5,9 @@
     <insert id="addPayment">
         <![CDATA[
             insert into Payment
-            (Id, UserId, TradeId, TransactionId, PayPlatform, Money, CreateTime, UpdateTime, DetailInfo, Remark)
+            (Id, UserId, TradeId, TransactionId, PayPlatform, Money, CreateTime, UpdateTime, DetailInfo, Remark, Uni)
             values
-            (seq, #{userId}, #{tradeId}, #{transactionId}, #{payPlatform}, #{money}, #{createTime}, #{updateTime}, #{detailInfo}, #{remark})
+            (seq, #{userId}, #{tradeId}, #{transactionId}, #{payPlatform}, #{money}, #{createTime}, #{updateTime}, #{detailInfo}, #{remark}, #{uni})
         ]]>
     </insert>
 
