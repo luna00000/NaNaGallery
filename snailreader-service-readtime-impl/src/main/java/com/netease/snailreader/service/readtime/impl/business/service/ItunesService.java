@@ -85,12 +85,14 @@ public class ItunesService {
 
     private ReceiptInfo parse(JsonNode rootNode, String receiptKey, boolean sandbox) {
         JsonNode receiptInfoNode = rootNode.get("receipt");
-        JsonNode latestReceiptInfoNode = rootNode.get("latest_receipt_info");
+        JsonNode latestReceiptInfoNode = rootNode.get("latest_receipt_info");//有续订的情况下返回
         boolean multi = receiptInfoNode.has("in_app");
         if (multi) {
             return parseMulti(receiptInfoNode, latestReceiptInfoNode, receiptKey, sandbox);
         } else {
-            return parseSingle(receiptInfoNode, latestReceiptInfoNode, receiptKey, sandbox);
+            JsonNode latestExpiredReceiptInfoNode = rootNode.get("latest_expired_receipt_info");//续订过期的情况下返回
+            return parseSingle(receiptInfoNode, latestReceiptInfoNode, latestExpiredReceiptInfoNode, receiptKey,
+                               sandbox);
         }
     }
 
@@ -103,7 +105,7 @@ public class ItunesService {
         }
 
         List<PurchaseInfo> latestReceiptInfos = new ArrayList<>();
-        if (latestReceiptInfoNode != null) {//没有续订订单的情况下，latest_receipt_info不会返回
+        if (latestReceiptInfoNode != null) {
             for (Iterator<JsonNode> it = latestReceiptInfoNode.iterator(); it.hasNext(); ) {
                 latestReceiptInfos.add(PurchaseInfo.parse(it.next(), receiptKey, sandbox));
             }
@@ -111,20 +113,22 @@ public class ItunesService {
         return new MultiReceiptInfo(currentReceiptInfos, latestReceiptInfos);
     }
 
-    private SingleReceiptInfo parseSingle(JsonNode receiptInfoNode, JsonNode latestReceiptInfoNode, String receiptKey,
-                                          boolean sandbox) {
+    private SingleReceiptInfo parseSingle(JsonNode receiptInfoNode, JsonNode latestReceiptInfoNode,
+                                          JsonNode latestExpiredReceiptInfoNode, String receiptKey, boolean sandbox) {
         PurchaseInfo currentReceiptInfo = PurchaseInfo.parse(receiptInfoNode, receiptKey, sandbox);
         PurchaseInfo latestReceiptInfo = null;
-        if (latestReceiptInfoNode != null) {//没有续订订单的情况下，latest_receipt_info不会返回
+        if (latestReceiptInfoNode != null) {
             latestReceiptInfo = PurchaseInfo.parse(latestReceiptInfoNode, receiptKey, sandbox);
         }
-        return new SingleReceiptInfo(currentReceiptInfo, latestReceiptInfo);
+        PurchaseInfo latestExpiredReceiptInfo = null;
+        if (latestExpiredReceiptInfoNode != null) {
+            latestExpiredReceiptInfo = PurchaseInfo.parse(latestExpiredReceiptInfoNode, receiptKey, sandbox);
+        }
+        return new SingleReceiptInfo(currentReceiptInfo, latestReceiptInfo, latestExpiredReceiptInfo);
     }
 
     public interface ReceiptInfo {
         boolean isSingle();
-
-        boolean hasLatestInfo();
     }
 
     public static class SingleReceiptInfo implements Serializable, ReceiptInfo {
@@ -134,9 +138,13 @@ public class ItunesService {
 
         private PurchaseInfo latestReceiptInfo;
 
-        public SingleReceiptInfo(PurchaseInfo currentReceiptInfo, PurchaseInfo latestReceiptInfo) {
+        private PurchaseInfo latestExpiredReceiptInfo;
+
+        public SingleReceiptInfo(PurchaseInfo currentReceiptInfo, PurchaseInfo latestReceiptInfo,
+                                 PurchaseInfo latestExpiredReceiptInfo) {
             this.currentReceiptInfo = currentReceiptInfo;
             this.latestReceiptInfo = latestReceiptInfo;
+            this.latestExpiredReceiptInfo = latestExpiredReceiptInfo;
         }
 
         public PurchaseInfo getCurrentReceiptInfo() {
@@ -155,9 +163,20 @@ public class ItunesService {
             this.latestReceiptInfo = latestReceiptInfo;
         }
 
-        @Override
+        public PurchaseInfo getLatestExpiredReceiptInfo() {
+            return latestExpiredReceiptInfo;
+        }
+
+        public void setLatestExpiredReceiptInfo(PurchaseInfo latestExpiredReceiptInfo) {
+            this.latestExpiredReceiptInfo = latestExpiredReceiptInfo;
+        }
+
         public boolean hasLatestInfo() {
             return latestReceiptInfo != null;
+        }
+
+        public boolean hasLatestExpiredInfo() {
+            return latestExpiredReceiptInfo != null;
         }
 
         @Override
@@ -194,7 +213,6 @@ public class ItunesService {
             this.latestReceiptInfos = latestReceiptInfos;
         }
 
-        @Override
         public boolean hasLatestInfo() {
             return latestReceiptInfos != null && !latestReceiptInfos.isEmpty();
         }

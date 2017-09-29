@@ -273,6 +273,8 @@ public class ReadTimeFacade {
             ItunesService.SingleReceiptInfo singleReceiptInfo = (ItunesService.SingleReceiptInfo) receiptInfo;
             if (singleReceiptInfo.hasLatestInfo()) {
                 infos.add(singleReceiptInfo.getLatestReceiptInfo());
+            } else if (singleReceiptInfo.hasLatestExpiredInfo()) {
+                infos.add(singleReceiptInfo.getLatestExpiredReceiptInfo());
             } else {
                 infos.add(singleReceiptInfo.getCurrentReceiptInfo());
             }
@@ -340,6 +342,7 @@ public class ReadTimeFacade {
             return false;
         }
 
+        //transactionId在跨设备找回的时候可能会变
         String transactionId = purchaseInfo.getOriginalTransactionId();
         if (purchaseInfo.isRenewableTransaction()) {
             transactionId = purchaseInfo.getTransactionId();
