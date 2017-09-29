@@ -346,7 +346,7 @@ public class ReadTimeFacade {
         Payment payment = paymentService.getPaymentByUni(PayPlatform.APPLE, uni);
         if (payment != null) {
             // logger.warn("payment exists, purchaseInfo:{}", purchaseInfo.toJsonString());
-            return true;
+            return false;
         }
 
         String lockKey = keyMaker.make("iapTransactionLock", uni);
