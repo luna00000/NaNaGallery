@@ -196,6 +196,7 @@ public class PayServiceImpl implements PayService {
         try {
             receiptInfo = itunesService.verifyReceipt(receipt, false);
         } catch (Exception e) {
+            logger.error("verify receipt error, receipt:{}, userId:{}", receipt, userId, e);
             throw new ReadTimeServiceException(e);
         }
         if (receiptInfo == null) {
