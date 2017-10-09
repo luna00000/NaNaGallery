@@ -197,7 +197,7 @@ public class PayServiceImpl implements PayService {
             receiptInfo = itunesService.verifyReceipt(receipt, false);
         } catch (Exception e) {
             logger.error("verify receipt error, receipt:{}, userId:{}", receipt, userId, e);
-            throw new ReadTimeServiceException(e);
+            throw new ReadTimeServiceException("verify receipt error, message:" + e.getMessage());
         }
         if (receiptInfo == null) {
             logger.warn("verify receipt fail, receipt:{}, userId:{}", receipt, userId);
@@ -243,7 +243,8 @@ public class PayServiceImpl implements PayService {
             try {
                 receiptInfo = itunesService.verifyReceipt(latestReceiptNode.asText(), false);
             } catch (Exception e) {
-                throw new ReadTimeServiceException(e);
+                logger.error("verify receipt error, receipt:{}", latestReceiptNode.asText(), e);
+                throw new ReadTimeServiceException("verify receipt error, message:" + e.getMessage());
             }
             if (receiptInfo == null) {
                 logger.warn("verify receipt fail, callback:{}", callback);
