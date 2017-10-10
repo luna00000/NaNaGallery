@@ -138,41 +138,42 @@ public class ReadLogMessageHandler {
     }
 
     private void doUserCoinCalc(final long userId, ClientPlatform clientPlatform, String deviceId) {
-        int secondsPerHundredCoin = DateConstants.SECONDS_PER_HOUR;
-        String key = keyMaker.make("leftReadTimes", userId);
-        ValueSupplier<Void, Integer> supplier = new ValueSupplier<Void, Integer>() {
-            @Override
-            public Integer get(Void key) {
-                int convertedTimes = localUserCoinService.getConvertedTimes(userId);
-                return readDataAdapter.getTotalReadTimes(userId) - convertedTimes;
-            }
-        };
+        String requestCountKey = keyMaker.make("requestCount", userId);
+        nkvService.incrCounter(requestCountKey, 1, 0);
 
-        int leftReadTimes = nkvService.incrCounter(key, 0, supplier);
-        int hundredCoins = leftReadTimes / secondsPerHundredCoin;
-        if (hundredCoins <= 0) {
-            removeCache(key);
-            return;
-        }
-
-        int consumeTimes = hundredCoins * secondsPerHundredCoin;
-        nkvService.decrCounter(key, consumeTimes, supplier);
-        //有效阅读时长转化为蜗牛壳没有相关id，相关id记录的是消耗的有效阅读时长（秒），防止后续因调整转换比例而丢失数据
-        String relatedId = String.valueOf(consumeTimes);
-        int gainCoins = hundredCoins * 100;
-        int gainWay = UserCoinGainWay.READ_TIME_CONVERT.getIntValue();
-        String platform = clientPlatform.getStringValue();
+        String leftReadTimesKey = keyMaker.make("leftReadTimes", userId);
         try {
+            int secondsPerHundredCoin = DateConstants.SECONDS_PER_HOUR;
+            ValueSupplier<Void, Integer> supplier = new ValueSupplier<Void, Integer>() {
+                @Override
+                public Integer get(Void key) {
+                    int convertedTimes = localUserCoinService.getConvertedTimes(userId);
+                    return readDataAdapter.getTotalReadTimes(userId) - convertedTimes;
+                }
+            };
+
+            int leftReadTimes = nkvService.incrCounter(leftReadTimesKey, 0, supplier);
+            int hundredCoins = leftReadTimes / secondsPerHundredCoin;
+            if (hundredCoins <= 0) {
+                return;
+            }
+
+            int consumeTimes = hundredCoins * secondsPerHundredCoin;
+            nkvService.decrCounter(leftReadTimesKey, consumeTimes, supplier);
+
+            //有效阅读时长转化为蜗牛壳没有相关id，相关id记录的是消耗的有效阅读时长（秒），防止后续因调整转换比例而丢失数据
+            String relatedId = String.valueOf(consumeTimes);
+            int gainCoins = hundredCoins * 100;
+            int gainWay = UserCoinGainWay.READ_TIME_CONVERT.getIntValue();
+            String platform = clientPlatform.getStringValue();
             localUserCoinService.addUserCoins(userId, gainCoins, gainWay, relatedId, platform, deviceId);
         } finally {
-            removeCache(key);
-        }
-    }
-
-    private void removeCache(String key) {
-        for (int i = 0; i < 3; i++) {
-            if (nkvService.remove(key)) {
-                break;
+            if (nkvService.decrCounter(requestCountKey, 1, 1) == 0) {
+                for (int i = 0; i < 3; i++) {
+                    if (nkvService.remove(leftReadTimesKey)) {
+                        break;
+                    }
+                }
             }
         }
     }
