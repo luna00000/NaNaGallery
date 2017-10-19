@@ -208,7 +208,13 @@ public class PayServiceImpl implements PayService {
 
     @Override
     public List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
-                                         String channelId, String ip) throws ReadTimeServiceException {
+                                         String ip) throws ReadTimeServiceException {
+        return appleIapCallbackV2(receipt, userId, clientPlatform, deviceId, null, ip);
+    }
+
+    @Override
+    public List<String> appleIapCallbackV2(String receipt, long userId, String clientPlatform, String deviceId,
+                                           String channelId, String ip) throws ReadTimeServiceException {
         ItunesService.ReceiptInfo receiptInfo = null;
         try {
             receiptInfo = itunesService.verifyReceipt(receipt, false);

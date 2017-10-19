@@ -116,12 +116,25 @@ public interface PayService {
      * @param userId         提交验证的用户id
      * @param clientPlatform 提交验证的客户端平台
      * @param deviceId       提交验证客户端设备id
+     * @param ip             提交验证的客户端ip
+     * @return 本次验证通过且生成时长订单的transactionIds
+     */
+    List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
+                                  String ip) throws ReadTimeServiceException;
+
+    /**
+     * 苹果iap回调验证
+     *
+     * @param receipt        iap凭证
+     * @param userId         提交验证的用户id
+     * @param clientPlatform 提交验证的客户端平台
+     * @param deviceId       提交验证客户端设备id
      * @param channelId      发送的客户端渠道id
      * @param ip             提交验证的客户端ip
      * @return 本次验证通过且生成时长订单的transactionIds
      */
-    List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId, String channelId,
-                                  String ip) throws ReadTimeServiceException;
+    List<String> appleIapCallbackV2(String receipt, long userId, String clientPlatform, String deviceId,
+                                    String channelId, String ip) throws ReadTimeServiceException;
 
     /**
      * 苹果iap交易结束（已经结束掉的交易，客户端后续不会再上报凭证）
