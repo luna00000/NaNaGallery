@@ -80,12 +80,27 @@ public class PayServiceImpl implements PayService {
 
     @Override
     public PayInfo getPayParams(long userId, ReadTimeGood good, String payMethod, String clientPlatform,
-                                String deviceId, String channelId, String ip, String notifyUrl,
+                                String deviceId, String ip, String notifyUrl,
                                 Map<String, String> extraMap) throws ReadTimeServiceException {
+        return getPayParamsV2(userId, good, payMethod, clientPlatform, deviceId, null, ip, notifyUrl, extraMap);
+    }
+
+    @Override
+    public PayInfo getPayUrl(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
+                             String ip, String notifyUrl, String returnUrl,
+                             Map<String, String> extraMap) throws ReadTimeServiceException {
+        return getPayUrlV2(userId, good, payMethod, clientPlatform, deviceId, null, ip, notifyUrl, returnUrl, extraMap);
+    }
+
+    @Override
+    public PayInfo getPayParamsV2(long userId, ReadTimeGood good, String payMethod, String clientPlatform,
+                                  String deviceId, String channelId, String ip, String notifyUrl,
+                                  Map<String, String> extraMap) throws ReadTimeServiceException {
         PayMethod payMethodEnum = parsePayMethod(payMethod);
         PayHelper payHelper = getPayHelper(payMethodEnum);
         try {
-            ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethodEnum, clientPlatform, deviceId, channelId, ip);
+            ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethodEnum, clientPlatform, deviceId, channelId,
+                                                   ip);
             Object payParams = payHelper.getPayParams(trade, notifyUrl, extraMap);
             return new PayInfo(trade.getTradeNo(), payParams);
         } catch (Exception e) {
@@ -95,17 +110,18 @@ public class PayServiceImpl implements PayService {
     }
 
     @Override
-    public PayInfo getPayUrl(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId, String channelId,
-                             String ip, String notifyUrl, String returnUrl,
-                             Map<String, String> extraMap) throws ReadTimeServiceException {
+    public PayInfo getPayUrlV2(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
+                               String channelId, String ip, String notifyUrl, String returnUrl,
+                               Map<String, String> extraMap) throws ReadTimeServiceException {
         PayMethod payMethodEnum = parsePayMethod(payMethod);
         PayHelper payHelper = getPayHelper(payMethodEnum);
         try {
-            ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethodEnum, clientPlatform, deviceId, channelId, ip);
-            String payUrl = payHelper.getPayUrl(trade, notifyUrl, returnUrl, extraMap);
-            return new PayInfo(trade.getTradeNo(), payUrl);
+            ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethodEnum, clientPlatform, deviceId, channelId,
+                                                   ip);
+            Object payParams = payHelper.getPayParams(trade, notifyUrl, extraMap);
+            return new PayInfo(trade.getTradeNo(), payParams);
         } catch (Exception e) {
-            logger.error("get pay url error", e);
+            logger.error("get pay params error", e);
             throw new ReadTimeServiceException(e);
         }
     }
@@ -133,7 +149,8 @@ public class PayServiceImpl implements PayService {
 
     private ReadTimeTrade newReadTimeTrade(long userId, ReadTimeGood good, PayMethod payMethod, String clientPlatform,
                                            String deviceId, String channelId, String ip) {
-        ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, clientPlatform, deviceId, channelId, ip);
+        ReadTimeTrade trade = ReadTimeTrade
+                .newInstance(userId, good, payMethod, clientPlatform, deviceId, channelId, ip);
         readTimeTradeService.addReadTimeTrade(trade);
         return trade;
     }
@@ -190,8 +207,8 @@ public class PayServiceImpl implements PayService {
     }
 
     @Override
-    public List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId, String channelId,
-                                         String ip) throws ReadTimeServiceException {
+    public List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
+                                         String channelId, String ip) throws ReadTimeServiceException {
         ItunesService.ReceiptInfo receiptInfo = null;
         try {
             receiptInfo = itunesService.verifyReceipt(receipt, false);

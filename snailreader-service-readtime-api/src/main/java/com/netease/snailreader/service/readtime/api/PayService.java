@@ -39,14 +39,48 @@ public interface PayService {
      * @param payMethod      支付方式
      * @param clientPlatform 发生的客户端平台
      * @param deviceId       发生的客户端设备id
+     * @param ip             发生交易的ip
+     * @param notifyUrl      支付结果回调地址
+     * @param extraMap       额外的参数传递，如微信公众号支付的openId
+     * @return 支付信息
+     */
+    PayInfo getPayParams(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
+                         String ip, String notifyUrl, Map<String, String> extraMap) throws ReadTimeServiceException;
+
+    /**
+     * 创建订单并获取支付链接
+     *
+     * @param userId         下单用户id
+     * @param good           商品信息
+     * @param payMethod      支付方式
+     * @param clientPlatform 发生的客户端平台
+     * @param deviceId       发生的客户端设备id
+     * @param ip             发生交易的ip
+     * @param notifyUrl      支付结果回调地址
+     * @param extraMap       额外的参数传递
+     * @return 支付信息
+     */
+    PayInfo getPayUrl(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
+                      String ip, String notifyUrl, String returnUrl,
+                      Map<String, String> extraMap) throws ReadTimeServiceException;
+
+    /**
+     * 创建订单并获取支付参数
+     *
+     * @param userId         下单用户id
+     * @param good           商品信息
+     * @param payMethod      支付方式
+     * @param clientPlatform 发生的客户端平台
+     * @param deviceId       发生的客户端设备id
      * @param channelId      发送的客户端渠道id
      * @param ip             发生交易的ip
      * @param notifyUrl      支付结果回调地址
      * @param extraMap       额外的参数传递，如微信公众号支付的openId
      * @return 支付信息
      */
-    PayInfo getPayParams(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId, String channelId,
-                         String ip, String notifyUrl, Map<String, String> extraMap) throws ReadTimeServiceException;
+    PayInfo getPayParamsV2(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
+                           String channelId, String ip, String notifyUrl,
+                           Map<String, String> extraMap) throws ReadTimeServiceException;
 
     /**
      * 创建订单并获取支付链接
@@ -62,9 +96,9 @@ public interface PayService {
      * @param extraMap       额外的参数传递
      * @return 支付信息
      */
-    PayInfo getPayUrl(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId, String channelId,
-                      String ip, String notifyUrl, String returnUrl,
-                      Map<String, String> extraMap) throws ReadTimeServiceException;
+    PayInfo getPayUrlV2(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
+                        String channelId, String ip, String notifyUrl, String returnUrl,
+                        Map<String, String> extraMap) throws ReadTimeServiceException;
 
     /**
      * 支付回调
