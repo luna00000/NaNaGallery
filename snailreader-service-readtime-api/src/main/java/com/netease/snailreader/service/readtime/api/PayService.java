@@ -39,12 +39,13 @@ public interface PayService {
      * @param payMethod      支付方式
      * @param clientPlatform 发生的客户端平台
      * @param deviceId       发生的客户端设备id
+     * @param channelId      发送的客户端渠道id
      * @param ip             发生交易的ip
      * @param notifyUrl      支付结果回调地址
      * @param extraMap       额外的参数传递，如微信公众号支付的openId
      * @return 支付信息
      */
-    PayInfo getPayParams(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
+    PayInfo getPayParams(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId, String channelId,
                          String ip, String notifyUrl, Map<String, String> extraMap) throws ReadTimeServiceException;
 
     /**
@@ -55,12 +56,13 @@ public interface PayService {
      * @param payMethod      支付方式
      * @param clientPlatform 发生的客户端平台
      * @param deviceId       发生的客户端设备id
+     * @param channelId      发送的客户端渠道id
      * @param ip             发生交易的ip
      * @param notifyUrl      支付结果回调地址
      * @param extraMap       额外的参数传递
      * @return 支付信息
      */
-    PayInfo getPayUrl(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
+    PayInfo getPayUrl(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId, String channelId,
                       String ip, String notifyUrl, String returnUrl,
                       Map<String, String> extraMap) throws ReadTimeServiceException;
 
@@ -80,10 +82,11 @@ public interface PayService {
      * @param userId         提交验证的用户id
      * @param clientPlatform 提交验证的客户端平台
      * @param deviceId       提交验证客户端设备id
+     * @param channelId      发送的客户端渠道id
      * @param ip             提交验证的客户端ip
      * @return 本次验证通过且生成时长订单的transactionIds
      */
-    List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
+    List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId, String channelId,
                                   String ip) throws ReadTimeServiceException;
 
     /**
