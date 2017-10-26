@@ -73,16 +73,9 @@
         ]]>
     </select>
 
-    <resultMap id="readLogStatisMap" type="ReadLogStatis">
-        <result property="bookId" column="BookId"/>
-        <result property="readTimes" column="sum(ReadTimes)"/>
-        <result property="effectiveReadTimes" column="sum(EffectiveReadTimes)"/>
-        <result property="readWords" column="sum(ReadWords)"/>
-    </resultMap>
-
-    <select id="getStatises" parameterType="map" resultMap="readLogStatisMap">
+    <select id="getStatises" parameterType="map" resultType="ReadLogStatis">
         <![CDATA[
-            select BookId, sum(ReadTimes), sum(EffectiveReadTimes), sum(ReadWords) from ReadLog
+            select BookId, sum(ReadTimes) as ReadTimes, sum(EffectiveReadTimes) as EffectiveReadTimes, sum(ReadWords) as ReadWords from ReadLog
         ]]>
         <include refid="SqlQueryMapper.whereCondition"/>
         <![CDATA[

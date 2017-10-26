@@ -43,6 +43,9 @@ public class ReadTimeTrade implements Serializable {
     private String deviceId;
 
     @JsonIgnore
+    private String channelId;
+
+    @JsonIgnore
     private String ip;
 
     @JsonIgnore
@@ -131,6 +134,14 @@ public class ReadTimeTrade implements Serializable {
         this.deviceId = deviceId;
     }
 
+    public String getChannelId() {
+        return channelId;
+    }
+
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
+    }
+
     public String getIp() {
         return ip;
     }
@@ -180,7 +191,7 @@ public class ReadTimeTrade implements Serializable {
     }
 
     public static ReadTimeTrade newInstance(long userId, ReadTimeGood good, PayMethod payMethod, String platform,
-                                            String deviceId, String ip) {
+                                            String deviceId, String channelId, String ip) {
         long time = System.currentTimeMillis();
         ReadTimeTrade trade = new ReadTimeTrade();
         trade.setTradeNo(genTradeNo(userId, time));
@@ -191,6 +202,7 @@ public class ReadTimeTrade implements Serializable {
         trade.setPayMethod(payMethod);
         trade.setPlatform(platform);
         trade.setDeviceId(deviceId);
+        trade.setChannelId(channelId);
         trade.setIp(ip);
         trade.setPayTime(0);
         trade.setCreateTime(time);

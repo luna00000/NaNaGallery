@@ -173,12 +173,12 @@ public class ReadTimeFacade {
                                routingKey = "readtimetrade.paid",
                                body = "#thisObject.buildReadTimePaidMessage(#returnValue)"))
     public List<String> addIapTrades(long userId, ItunesService.ReceiptInfo receiptInfo, String platform,
-                                     String deviceId, String ip) {
+                                     String deviceId, String channelId, String ip) {
         List<String> lockKeys = new ArrayList<String>();
         try {
             List<ItunesService.PurchaseInfo> infos = getPurchaseInfos(receiptInfo);
             for (ItunesService.PurchaseInfo info : infos) {
-                addIapTrade(userId, info, platform, deviceId, ip, lockKeys);
+                addIapTrade(userId, info, platform, deviceId, channelId, ip, lockKeys);
             }
 
             checkRestore(infos, platform, deviceId, ip);
@@ -296,7 +296,7 @@ public class ReadTimeFacade {
     }
 
     private boolean addIapTrade(long userId, ItunesService.PurchaseInfo purchaseInfo, String platform, String deviceId,
-                                String ip, List<String> lockKeys) {
+                                String channelId, String ip, List<String> lockKeys) {
         String uni = purchaseInfo.getUni();
         SqlQuery sqlQuery = new SqlQuery().whereEquals("PayPlatform", PayPlatform.APPLE).andEquals("Uni", uni);
         if (paymentService.countBySqlQuery(sqlQuery) > 0) {
@@ -365,7 +365,7 @@ public class ReadTimeFacade {
         lockKeys.add(lockKey);
 
         PayMethod payMethod = purchaseInfo.isSandbox() ? PayMethod.APPLE_IAP_SANDBOX : PayMethod.APPLE_IAP;
-        ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, platform, deviceId, ip);
+        ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, platform, deviceId, channelId, ip);
         readTimeTradeService.addReadTimeTrade(trade);
 
         Payment payment = Payment.newInstance(trade, purchaseInfo);
