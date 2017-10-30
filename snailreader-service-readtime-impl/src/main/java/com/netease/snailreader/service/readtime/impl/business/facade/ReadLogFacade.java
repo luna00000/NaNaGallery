@@ -21,15 +21,12 @@ import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAd
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
 import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessages;
 import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
-import com.netease.snailreader.service.readtime.impl.business.service.BookService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.ResourceType;
-import com.netease.snailreader.service.readtime.impl.entity.Book;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
-import com.netease.snailreader.service.readtime.impl.entity.book.catalog.BookCatalogRoot;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 import com.netease.snailreader.service.statistics.api.constant.Action;
 import com.netease.snailreader.service.statistics.api.entity.ActionLog;
@@ -50,9 +47,6 @@ public class ReadLogFacade {
 
     @Autowired
     private ReadDataAdapter readDataAdapter;
-
-    @Autowired
-    private BookService bookService;
 
     @SendMessages(value = { @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "action.add",
@@ -135,32 +129,22 @@ public class ReadLogFacade {
         for (ReadLog readLog : readLogs) {
             bookIds.add(readLog.getBookId());
         }
-        Map<Long, Book> bookMap = bookService.getBookMap(bookIds);
-
         for (ReadLog readLog : readLogs) {
             if (readLog.getEffectiveReadTimes() == null || readLog.getEffectiveReadTimes() <= 0) {
-                continue;
-            }
-            Book book = bookMap.get(readLog.getBookId());
-            if (book == null) {
                 continue;
             }
             bookIds.add(readLog.getBookId());
             String bookId = String.valueOf(readLog.getBookId());
             ActionLog actionLog = ActionLog.newInstance(Action.READ, ResourceType.BOOK.getStringValue(), bookId);
             actionLog.setUserId(userId);
-            actionLog.setActionDuration(readLog.getEffectiveReadTimes());
-
-            BookCatalogRoot catalog = bookService.getBookCatalog(book);
-            float progress = catalog == null ? 0 : catalog.getBookPercent(readLog.getArticleId(), readLog.getPercent());
-            actionLog.setActionProgress(progress);
-
+            actionLog.setActionDuration(readLog.getEffectiveReadTimes() * 1000); // 行为上报单位为毫秒
             actionLog.setActionTime(readLog.getStartTime());
             if (clientInfo != null) {
                 actionLog.setClientPlatform(clientInfo.getClientPlatform().getStringValue());
                 actionLog.setClientVersion(clientInfo.getClientVersion());
                 actionLog.setChannelId(clientInfo.getChannelId());
             }
+            // 阅读进度现在没有用，暂不上报
             actionLogs.add(actionLog);
         }
 
