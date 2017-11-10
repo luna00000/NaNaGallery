@@ -18,13 +18,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.message.SendMessage;
+import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
-import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
-import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessages;
 import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;

@@ -16,10 +16,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.component.message.SendMessage;
+import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
-import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessage;
-import com.netease.snailreader.service.readtime.impl.business.interceptor.message.SendMessages;
 import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
