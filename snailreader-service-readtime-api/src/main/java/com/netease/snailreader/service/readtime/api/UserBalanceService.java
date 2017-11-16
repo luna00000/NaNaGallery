@@ -6,6 +6,6 @@ import com.netease.comic.commons.dubbo.annotation.DubboService;
  * @author baizhichao
  */
 @DubboService
-public interface BalanceService {
+public interface UserBalanceService {
 
 }

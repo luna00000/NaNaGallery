@@ -210,9 +210,11 @@ public class RechargeTrade implements Serializable, PayTrade {
 
     private static final Random random = new SecureRandom();
 
+    public static final String TRADE_NO_PREFIX = "CZ";
+
     public static String genTradeNo(long userId, long time) {
         StringBuilder builder = new StringBuilder();
-        builder.append("CZ");
+        builder.append(TRADE_NO_PREFIX);
         builder.append(DateUtil.formatTime(time, "yyyyMMddHHmmssSSS"));
         builder.append(RandomStringUtils.random(3, 0, 0, false, true, null, random));
         builder.append(String.format("%03d", userId % 1000));

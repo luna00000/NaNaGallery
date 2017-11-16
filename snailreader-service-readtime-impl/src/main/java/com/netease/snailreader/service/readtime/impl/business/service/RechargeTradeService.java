@@ -11,6 +11,7 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.RechargeTradeMapper;
+import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
 import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
 
 /**
@@ -41,7 +42,7 @@ public class RechargeTradeService {
 
     /**
      * 不建议直接调用，因为有一些额外的工作需要完成<br>
-     * 完整的过程参考 {@link com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade#up
+     * 完整的过程参考 {@link com.netease.snailreader.service.readtime.impl.business.facade.RechargeFacade#updateRechargeTradeAsPaid(RechargeTrade, RechargePayment, long)}
      */
     @Deprecated
     public void updateRechargeTradeAsPaid(long rechargeId, long payTime) {
