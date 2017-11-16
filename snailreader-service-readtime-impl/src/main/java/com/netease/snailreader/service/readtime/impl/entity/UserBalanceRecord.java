@@ -28,6 +28,8 @@ public class UserBalanceRecord implements Serializable {
 
     private long createTime;
 
+    private String description;
+
     public long getId() {
         return id;
     }
@@ -106,5 +108,13 @@ public class UserBalanceRecord implements Serializable {
 
     public void setCreateTime(long createTime) {
         this.createTime = createTime;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 }

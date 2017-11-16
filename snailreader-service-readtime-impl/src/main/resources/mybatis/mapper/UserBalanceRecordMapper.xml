@@ -6,9 +6,9 @@
     <insert id="addRecord">
         <![CDATA[
             insert into UserBalanceRecord
-            (Id, UserId, Platform, DeviceId, GainMoney, GainWay, RelatedId, OldBalance, NewBalance, CreateTime)
+            (Id, UserId, Platform, DeviceId, GainMoney, GainWay, RelatedId, OldBalance, NewBalance, CreateTime, Description)
             values
-            (seq, #{userId}, #{platform}, #{deviceId}, #{gainMoney}, #{gainWay}, #{relatedId}, #{oldBalance}, #{newBalance}, #{createTime})
+            (seq, #{userId}, #{platform}, #{deviceId}, #{gainMoney}, #{gainWay}, #{relatedId}, #{oldBalance}, #{newBalance}, #{createTime}, #{description})
         ]]>
     </insert>
 

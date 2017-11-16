@@ -40,7 +40,7 @@ public class LocalUserBalanceService {
     private TransactionSupport transactionSupport;
 
     public void addUserBalance(final long userId, final int gainMoney, final int gainWay, final String relatedId,
-                               final String platform, final String deviceId) {
+                               final String description, final String platform, final String deviceId) {
         Map<String, UserBalance> userBalanceMap = getPlatformUserBalanceMap(userId, false);
         final UserBalance userBalance = userBalanceMap.get(platform);
         final int oldBalance = userBalance == null ? 0 : userBalance.getBalance();
@@ -71,6 +71,7 @@ public class LocalUserBalanceService {
                 record.setOldBalance(oldBalance);
                 record.setNewBalance(newBalance);
                 record.setCreateTime(System.currentTimeMillis());
+                record.setDescription(description);
                 userBalanceRecordMapper.addRecord(record);
             }
         });

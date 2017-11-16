@@ -7,18 +7,24 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  */
 public enum UserBalanceGainWay implements IntEnum {
 
-    //充值
-    RECHARGE(1),;
+    RECHARGE(1, "充值"),;
 
-    private UserBalanceGainWay(int intValue) {
+    private UserBalanceGainWay(int intValue, String description) {
         this.intValue = intValue;
+        this.description = description;
     }
 
     private int intValue;
 
+    private String description;
+
     @Override
     public int getIntValue() {
         return intValue;
+    }
+
+    public String getDescription() {
+        return description;
     }
 
     @Override
