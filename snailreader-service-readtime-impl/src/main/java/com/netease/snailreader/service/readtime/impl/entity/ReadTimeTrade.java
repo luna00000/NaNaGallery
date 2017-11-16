@@ -15,7 +15,7 @@ import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 /**
  * @author baizhichao
  */
-public class ReadTimeTrade implements Serializable {
+public class ReadTimeTrade implements Serializable, PayTrade {
     private static final long serialVersionUID = -9031713835923136975L;
 
     @JsonIgnore
@@ -188,6 +188,26 @@ public class ReadTimeTrade implements Serializable {
 
     public void setGoodId(long goodId) {
         this.goodId = goodId;
+    }
+
+    @Override
+    public String getPlatformTradeNo() {
+        return getTradeNo();
+    }
+
+    @Override
+    public long getTradeTime() {
+        return getCreateTime();
+    }
+
+    @Override
+    public int getTradeMoneyInCents() {
+        return getMoney();
+    }
+
+    @Override
+    public String getUserIp() {
+        return getIp();
     }
 
     public static ReadTimeTrade newInstance(long userId, ReadTimeGood good, PayMethod payMethod, String platform,

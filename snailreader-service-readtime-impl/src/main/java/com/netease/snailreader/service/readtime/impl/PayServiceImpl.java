@@ -7,14 +7,10 @@ import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
-import com.netease.snailreader.common.util.StringUtil;
 import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
@@ -26,26 +22,21 @@ import com.netease.snailreader.service.readtime.impl.business.service.ItunesServ
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
-import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
-import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.huawei.HuaweipayNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayNotify;
-import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
  * @author baizhichao
  */
 @Service
-public class PayServiceImpl implements PayService {
-
-    private static final Logger logger = LoggerFactory.getLogger("PAY");
+public class PayServiceImpl extends PaySupport implements PayService {
 
     @Autowired
     private ReadTimeGoodService readTimeGoodService;
@@ -55,9 +46,6 @@ public class PayServiceImpl implements PayService {
 
     @Autowired
     private ReadTimeFacade readTimeFacade;
-
-    @Autowired
-    private List<PayHelper> payHelpers;
 
     @Autowired
     private ItunesService itunesService;
@@ -96,62 +84,29 @@ public class PayServiceImpl implements PayService {
     public PayInfo getPayParamsV2(long userId, ReadTimeGood good, String payMethod, String clientPlatform,
                                   String deviceId, String channelId, String ip, String notifyUrl,
                                   Map<String, String> extraMap) throws ReadTimeServiceException {
-        PayMethod payMethodEnum = parsePayMethod(payMethod);
-        PayHelper payHelper = getPayHelper(payMethodEnum);
-        try {
-            ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethodEnum, clientPlatform, deviceId, channelId,
-                                                   ip);
-            Object payParams = payHelper.getPayParams(trade, notifyUrl, extraMap);
-            return new PayInfo(trade.getTradeNo(), payParams);
-        } catch (Exception e) {
-            logger.error("get pay params error", e);
-            throw new ReadTimeServiceException(e);
-        }
+        ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethod, clientPlatform, deviceId, channelId, ip);
+        return getPayParams(trade, notifyUrl, extraMap);
     }
 
     @Override
     public PayInfo getPayUrlV2(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
                                String channelId, String ip, String notifyUrl, String returnUrl,
                                Map<String, String> extraMap) throws ReadTimeServiceException {
+        ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethod, clientPlatform, deviceId, channelId, ip);
+        return getPayUrl(trade, notifyUrl, returnUrl, extraMap);
+    }
+
+    private ReadTimeTrade newReadTimeTrade(long userId, ReadTimeGood good, String payMethod, String clientPlatform,
+                                           String deviceId, String channelId, String ip) {
         PayMethod payMethodEnum = parsePayMethod(payMethod);
-        PayHelper payHelper = getPayHelper(payMethodEnum);
+        ReadTimeTrade trade = ReadTimeTrade
+                .newInstance(userId, good, payMethodEnum, clientPlatform, deviceId, channelId, ip);
         try {
-            ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethodEnum, clientPlatform, deviceId, channelId,
-                                                   ip);
-            Object payParams = payHelper.getPayParams(trade, notifyUrl, extraMap);
-            return new PayInfo(trade.getTradeNo(), payParams);
+            readTimeTradeService.addReadTimeTrade(trade);
         } catch (Exception e) {
-            logger.error("get pay params error", e);
+            logger.error("add readtime trade error", e);
             throw new ReadTimeServiceException(e);
         }
-    }
-
-    private PayMethod parsePayMethod(String payMethod) {
-        PayMethod payMethodEnum = PayMethod.parse(payMethod);
-        if (payMethodEnum == null) {
-            throw new ReadTimeServiceException(payMethod + " pay method not support");
-        }
-        return payMethodEnum;
-    }
-
-    private PayHelper getPayHelper(PayMethod payMethod) {
-        PayHelper helper = null;
-        for (PayHelper payHelper : payHelpers) {
-            if (payHelper.support(payMethod)) {
-                helper = payHelper;
-            }
-        }
-        if (helper == null) {
-            throw new ReadTimeServiceException(payMethod + " pay method not support");
-        }
-        return helper;
-    }
-
-    private ReadTimeTrade newReadTimeTrade(long userId, ReadTimeGood good, PayMethod payMethod, String clientPlatform,
-                                           String deviceId, String channelId, String ip) {
-        ReadTimeTrade trade = ReadTimeTrade
-                .newInstance(userId, good, payMethod, clientPlatform, deviceId, channelId, ip);
-        readTimeTradeService.addReadTimeTrade(trade);
         return trade;
     }
 
@@ -254,6 +209,7 @@ public class PayServiceImpl implements PayService {
 
     @Override
     public void appleIapNotify(String callback) throws ReadTimeServiceException {
+        /*
         JsonNode rootNode = JacksonUtil.readTree(callback);
         String notificationType = rootNode.get("notification_type").asText();
         if (StringUtil.in(notificationType, "INITIAL_BUY", "RENEWAL", "INTERACTIVE_RENEWAL")) {
@@ -279,6 +235,7 @@ public class PayServiceImpl implements PayService {
         } else if (StringUtil.in(notificationType, "CANCEL")) {
             //TODO 取消订阅
         }
+        */
     }
 
     @Override
