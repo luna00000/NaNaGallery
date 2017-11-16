@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.UserBalanceRecordMapper">
+
+    <insert id="addRecord">
+        <![CDATA[
+            insert into UserBalanceRecord
+            (Id, UserId, Platform, DeviceId, GainMoney, GainWay, RelatedId, OldBalance, NewBalance, CreateTime)
+            values
+            (seq, #{userId}, #{platform}, #{deviceId}, #{gainMoney}, #{gainWay}, #{relatedId}, #{oldBalance}, #{newBalance}, #{createTime})
+        ]]>
+    </insert>
+
+</mapper>
