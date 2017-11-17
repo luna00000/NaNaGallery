@@ -12,6 +12,7 @@ public class UserCoin implements Serializable {
 
     private String platform;
 
+    //蜗牛币，1蜗牛壳=100蜗牛币
     private int coins;
 
     private long createTime;
