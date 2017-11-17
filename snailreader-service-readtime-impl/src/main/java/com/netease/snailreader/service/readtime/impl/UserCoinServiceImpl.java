@@ -1,15 +1,20 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.service.readtime.api.UserCoinService;
+import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
+import com.netease.snailreader.service.readtime.impl.business.service.CoinGoodService;
+import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
+import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
 
@@ -20,13 +25,19 @@ import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
 public class UserCoinServiceImpl implements UserCoinService {
 
     @Autowired
+    private TransactionSupport transactionSupport;
+
+    @Autowired
     private LocalUserCoinService localUserCoinService;
 
     @Autowired
     private BookExchangeService bookExchangeService;
 
     @Autowired
-    private TransactionSupport transactionSupport;
+    private CoinGoodService coinGoodService;
+
+    @Autowired
+    private LocalUserBalanceService localUserBalanceService;
 
     @Override
     public int getPlatformCoin(long userId, String platform) throws ReadTimeServiceException {
@@ -61,6 +72,35 @@ public class UserCoinServiceImpl implements UserCoinService {
                 int gainWay = UserCoinGainWay.EXCHANGE_BOOK.getIntValue();
                 String relatedId = String.valueOf(record.getId());
                 localUserCoinService.addUserCoins(userId, gainCoins, gainWay, relatedId, platform, deviceId);
+            }
+        });
+    }
+
+    @Override
+    public List<CoinGood> getGoods() throws ReadTimeServiceException {
+        return coinGoodService.getGoods();
+    }
+
+    @Override
+    public CoinGood getGood(long goodId) throws ReadTimeServiceException {
+        return coinGoodService.getGood(goodId);
+    }
+
+    @Override
+    public void buy(final long userId, final CoinGood good, final String platform,
+                    final String deviceId) throws ReadTimeServiceException {
+        transactionSupport.doWithTransaction(new Runnable() {
+            @Override
+            public void run() {
+                int gainCoins = good.getCoins();
+                int coinGainWay = UserCoinGainWay.BALANCE_BUY.getIntValue();
+                localUserCoinService.addUserCoins(userId, gainCoins, coinGainWay, "", platform, deviceId);
+
+                int gainMoney = -good.getMoney();
+                int balanceGainWay = UserBalanceGainWay.BUY_COIN.getIntValue();
+                String description = UserBalanceGainWay.BUY_COIN.getDescription();
+                localUserBalanceService
+                        .addUserBalance(userId, gainMoney, balanceGainWay, "", description, platform, deviceId);
             }
         });
     }

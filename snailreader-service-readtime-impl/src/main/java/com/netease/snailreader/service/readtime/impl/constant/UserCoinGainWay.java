@@ -11,7 +11,10 @@ public enum UserCoinGainWay implements IntEnum {
     READ_TIME_CONVERT(1),
 
     //兑换书籍
-    EXCHANGE_BOOK(2);
+    EXCHANGE_BOOK(2),
+
+    //余额购买
+    BALANCE_BUY(3);
 
     private UserCoinGainWay(int intValue) {
         this.intValue = intValue;
