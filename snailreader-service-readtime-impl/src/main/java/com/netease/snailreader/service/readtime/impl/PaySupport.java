@@ -16,7 +16,7 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 /**
  * @author baizhichao
  */
-public abstract class PaySupport {
+public class PaySupport {
 
     protected static final Logger logger = LoggerFactory.getLogger("PAY");
 

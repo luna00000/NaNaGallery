@@ -94,13 +94,14 @@ public class UserCoinServiceImpl implements UserCoinService {
             public void run() {
                 int gainCoins = good.getCoins();
                 int coinGainWay = UserCoinGainWay.BALANCE_BUY.getIntValue();
-                localUserCoinService.addUserCoins(userId, gainCoins, coinGainWay, "", platform, deviceId);
+                String relatedId = String.valueOf(good.getCoinGoodId());
+                localUserCoinService.addUserCoins(userId, gainCoins, coinGainWay, relatedId, platform, deviceId);
 
                 int gainMoney = -good.getMoney();
                 int balanceGainWay = UserBalanceGainWay.BUY_COIN.getIntValue();
                 String description = UserBalanceGainWay.BUY_COIN.getDescription();
                 localUserBalanceService
-                        .addUserBalance(userId, gainMoney, balanceGainWay, "", description, platform, deviceId);
+                        .addUserBalance(userId, gainMoney, balanceGainWay, relatedId, description, platform, deviceId);
             }
         });
     }
