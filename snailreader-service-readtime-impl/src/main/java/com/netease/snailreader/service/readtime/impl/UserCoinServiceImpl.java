@@ -2,6 +2,7 @@ package com.netease.snailreader.service.readtime.impl;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -92,9 +93,10 @@ public class UserCoinServiceImpl implements UserCoinService {
         transactionSupport.doWithTransaction(new Runnable() {
             @Override
             public void run() {
+                String relatedId = UUID.randomUUID().toString() + "#" + good.getCoinGoodId();
+
                 int gainCoins = good.getCoins();
                 int coinGainWay = UserCoinGainWay.BALANCE_BUY.getIntValue();
-                String relatedId = String.valueOf(good.getCoinGoodId());
                 localUserCoinService.addUserCoins(userId, gainCoins, coinGainWay, relatedId, platform, deviceId);
 
                 int gainMoney = -good.getMoney();
