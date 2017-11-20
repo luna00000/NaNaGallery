@@ -9,7 +9,13 @@ public enum UserBalanceGainWay implements IntEnum {
 
     RECHARGE(1, "充值"),
 
-    BUY_COIN(2, "购买蜗牛壳");
+    BUY_COIN(2, "购买蜗牛壳"),
+
+    BUY_READ_TIME(3, "购买时长"),
+
+    UNLOCK_READ_TIME(4, "解锁当天时长"),
+
+    AUTO_UNLOCK_READ_TIME(5, "自动解锁当天时长"),;
 
     private UserBalanceGainWay(int intValue, String description) {
         this.intValue = intValue;
