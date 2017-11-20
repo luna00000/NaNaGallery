@@ -141,7 +141,8 @@ public class LocalUserCoinService {
         }
 
         Map<String, UserCoin> map = userCoinMapper.getPlatformUserCoinMap(userId);
-        int cacheSeconds = CommonConstants.CURRENT_ENV.isDevMode() ? 1 : DateConstants.SECONDS_FIVE_MINUTES;
+        int cacheSeconds = CommonConstants.CURRENT_ENV.isDevMode() ? DateConstants.SECONDS_PER_MINUTE
+                                                                   : DateConstants.SECONDS_FIVE_MINUTES;
         nkvService.set(key, map, cacheSeconds);
         return map;
     }
