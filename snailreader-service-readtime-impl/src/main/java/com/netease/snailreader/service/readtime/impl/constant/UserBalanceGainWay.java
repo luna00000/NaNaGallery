@@ -7,6 +7,10 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  */
 public enum UserBalanceGainWay implements IntEnum {
 
+    TRANSFER_IN(-2, "账号余额迁移"),
+
+    TRANSFER_OUT(-1, "账号余额迁移"),
+
     RECHARGE(1, "充值"),
 
     BUY_COIN(2, "购买蜗牛壳"),
@@ -15,7 +19,7 @@ public enum UserBalanceGainWay implements IntEnum {
 
     UNLOCK_READ_TIME(4, "解锁当天时长"),
 
-    AUTO_UNLOCK_READ_TIME(5, "自动解锁当天时长"),;
+    AUTO_UNLOCK_READ_TIME(5, "自动解锁当天时长");
 
     private UserBalanceGainWay(int intValue, String description) {
         this.intValue = intValue;

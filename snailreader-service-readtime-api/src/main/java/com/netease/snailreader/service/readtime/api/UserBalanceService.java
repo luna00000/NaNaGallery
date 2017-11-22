@@ -26,4 +26,12 @@ public interface UserBalanceService {
      * @return 该用户的平台跟余额的映射
      */
     Map<String, Integer> getPlatformBalanceMap(long userId) throws ReadTimeServiceException;
+
+    /**
+     * 用户余额迁移
+     *
+     * @param fromUserId 迁出的用户id
+     * @param toUserId   迁入的用户id
+     */
+    void transferBalance(long fromUserId, long toUserId) throws ReadTimeServiceException;
 }
