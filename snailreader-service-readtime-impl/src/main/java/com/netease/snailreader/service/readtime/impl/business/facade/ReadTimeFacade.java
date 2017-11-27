@@ -46,6 +46,7 @@ import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
+import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
 import com.netease.snailreader.service.readtime.impl.entity.ExpireReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
@@ -409,6 +410,8 @@ public class ReadTimeFacade {
         // 迁移过去的时长不算蜗牛壳
         int readTimes = readDataAdapter.getTotalReadTimesBefore(fromUserId, dayZeroTime);
         int gainWay = UserCoinGainWay.READ_TIME_CONVERT.getIntValue();
-        localUserCoinService.addUserCoins(toUserId, 0, gainWay, String.valueOf(readTimes), platform, deviceId);
+        int coinType = UserCoinType.FREELY.getIntValue();
+        localUserCoinService
+                .addUserCoins(toUserId, platform, coinType, 0, gainWay, String.valueOf(readTimes), deviceId);
     }
 }
