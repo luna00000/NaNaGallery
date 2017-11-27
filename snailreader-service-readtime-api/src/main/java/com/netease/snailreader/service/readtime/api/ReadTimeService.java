@@ -114,4 +114,13 @@ public interface ReadTimeService {
      */
     void buy(long userId, ReadTimeGood good, String platform, String deviceId, boolean isUnlock,
              boolean autoBuy) throws ReadTimeServiceException;
+
+    /**
+     * 用户APP所有产生的读书时长迁移到另一个用户(原用户读书时长不清除)
+     *
+     * @param fromUserId 迁出用户id
+     * @param toUserId   迁入用户id
+     */
+    void transferTotalReadTimes(long fromUserId, long toUserId, String platform,
+                                String deviceId) throws ReadTimeServiceException;
 }

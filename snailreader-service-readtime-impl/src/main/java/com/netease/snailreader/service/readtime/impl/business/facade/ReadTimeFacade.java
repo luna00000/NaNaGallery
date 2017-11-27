@@ -26,11 +26,15 @@ import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
 import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
+import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
+import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserAccountService;
@@ -41,6 +45,7 @@ import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.entity.ExpireReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
@@ -80,6 +85,18 @@ public class ReadTimeFacade {
 
     @Autowired
     private UserAccountService userAccountService;
+
+    @Autowired
+    private LocalReadLogService localReadLogService;
+
+    @Autowired
+    private ReadLogStatisService readLogStatisService;
+
+    @Autowired
+    private ReadDataAdapter readDataAdapter;
+
+    @Autowired
+    private LocalUserCoinService localUserCoinService;
 
     /**
      * 构造购买时长成功时发送的消息，用于发送通知消息
@@ -380,5 +397,18 @@ public class ReadTimeFacade {
         String relatedId = originalTransactionId;
         addDeadLineReadTime(deviceUserId, platform, deviceId, time, gainWay, relatedId, startTime, endTime,
                             deviceExpireReadTime);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void transferTotalReadTimes(long fromUserId, long toUserId, String platform, String deviceId) {
+        // 迁移今天之前的阅读历史时长
+        long dayZeroTime = DateTime.now().withMillisOfDay(0).getMillis();
+        localReadLogService.transferReadLogs(fromUserId, toUserId, dayZeroTime);
+        readLogStatisService.transferReadLogStatis(fromUserId, toUserId, dayZeroTime);
+        readDataAdapter.removeTotalReadTimesBeforeCache(toUserId, dayZeroTime);
+        // 迁移过去的时长不算蜗牛壳
+        int readTimes = readDataAdapter.getTotalReadTimesBefore(fromUserId, dayZeroTime);
+        int gainWay = UserCoinGainWay.READ_TIME_CONVERT.getIntValue();
+        localUserCoinService.addUserCoins(toUserId, 0, gainWay, String.valueOf(readTimes), platform, deviceId);
     }
 }

@@ -3,8 +3,10 @@ package com.netease.snailreader.service.readtime.impl;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.service.readtime.api.ReadTimeService;
@@ -50,6 +52,10 @@ public class ReadTimeServiceImpl implements ReadTimeService {
 
     @Autowired
     private LocalUserBalanceService localUserBalanceService;
+
+    @Autowired
+    @Qualifier("sharedExecutorService")
+    private ExecutorService executorService;
 
     @Override
     public void addCountDownReadTime(long userId, int gainTimes, int gainWay, long nowTime, String relatedId,
@@ -148,6 +154,17 @@ public class ReadTimeServiceImpl implements ReadTimeService {
                 }
                 localUserBalanceService.addUserBalance(userId, gainMoney, balanceGainWay.getIntValue(), relatedId,
                                                        balanceGainWay.getDescription(), platform, deviceId);
+            }
+        });
+    }
+
+    @Override
+    public void transferTotalReadTimes(final long fromUserId, final long toUserId, final String platform,
+                                       final String deviceId) throws ReadTimeServiceException {
+        executorService.execute(new Runnable() {
+            @Override
+            public void run() {
+                readTimeFacade.transferTotalReadTimes(fromUserId, toUserId, platform, deviceId);
             }
         });
     }

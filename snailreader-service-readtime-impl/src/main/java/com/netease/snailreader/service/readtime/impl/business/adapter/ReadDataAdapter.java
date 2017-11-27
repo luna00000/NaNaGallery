@@ -41,6 +41,8 @@ public class ReadDataAdapter {
 
     private static final String NAMESPACE_DAY_EXCHANGED_READ_TIMES = "dayExchangedReadTimes";
 
+    private static final String NAMESPACE_READ_TIMES_BEFORE = "readTimesBefore";
+
     @Autowired
     private NkvService nkvService;
 
@@ -261,7 +263,7 @@ public class ReadDataAdapter {
      */
     public int getTotalReadTimesBefore(long userId, long beforeTime) {
         int dayTime = DateUtil.getIntDate(beforeTime);
-        String key = keyMaker.make("readTimesBefore", userId + "#" + dayTime);
+        String key = keyMaker.make(NAMESPACE_READ_TIMES_BEFORE, userId + "#" + dayTime);
         Object obj = nkvService.get(key);
         if (obj instanceof Integer) {
             return (int) obj;
@@ -272,6 +274,16 @@ public class ReadDataAdapter {
         int readTimes = readLogStatisService.sumReadTimes(sqlQuery);
         nkvService.set(key, readTimes, DateConstants.SECONDS_FIVE_MINUTES);
         return readTimes;
+    }
+
+    public void removeTotalReadTimesBeforeCache(long userId, long beforeTime) {
+        int dayTime = DateUtil.getIntDate(beforeTime);
+        String key = keyMaker.make(NAMESPACE_READ_TIMES_BEFORE, userId + "#" + dayTime);
+        for (int retry = 0; retry < 3; retry++) {
+            if (nkvService.remove(key)) {
+                break;
+            }
+        }
     }
 
     public int getTotalReadTimes(long userId) {
