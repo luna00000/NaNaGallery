@@ -8,7 +8,9 @@ import org.springframework.stereotype.Service;
 import com.netease.snailreader.service.readtime.api.UserBalanceService;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
+import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
+import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 
 /**
@@ -23,6 +25,9 @@ public class UserBalanceServiceImpl implements UserBalanceService {
     @Autowired
     private LocalUserBalanceService localUserBalanceService;
 
+    @Autowired
+    private PropertiesService propertiesService;
+
     @Override
     public int getPlatformBalance(long userId, String platform) throws ReadTimeServiceException {
         return localUserBalanceService.getPlatformBalance(userId, platform, true);
@@ -35,6 +40,10 @@ public class UserBalanceServiceImpl implements UserBalanceService {
 
     @Override
     public void transferBalance(final long fromUserId, final long toUserId) throws ReadTimeServiceException {
+        if (propertiesService.get(fromUserId, PropertyName.TRANSFER_BALANCE) != null) {
+            return;
+        }
+
         transactionSupport.doWithTransaction(new Runnable() {
             @Override
             public void run() {
@@ -56,6 +65,7 @@ public class UserBalanceServiceImpl implements UserBalanceService {
                             .addUserBalance(toUserId, balance, gainWay.getIntValue(), String.valueOf(fromUserId),
                                             gainWay.getDescription(), platform, null);
                 }
+                propertiesService.set(fromUserId, PropertyName.TRANSFER_BALANCE, "true");
             }
         });
     }
