@@ -109,8 +109,8 @@ public class UserCoinServiceImpl implements UserCoinService {
                     }
                 }
 
-                if (consumeCoins > 0) {
-                    throw new IllegalStateException("unexpected consumeCoins > 0");
+                if (consumeCoins != 0) {
+                    throw new IllegalStateException("unexpected consumeCoins != 0");
                 }
 
                 BookExchangeRecord record = new BookExchangeRecord();
