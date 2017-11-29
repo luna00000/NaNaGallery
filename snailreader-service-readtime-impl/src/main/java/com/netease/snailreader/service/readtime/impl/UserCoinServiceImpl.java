@@ -91,22 +91,26 @@ public class UserCoinServiceImpl implements UserCoinService {
                     }
 
                     if (userCoin.getCoins() >= consumeCoins) {
-                        consumeCoins = 0;
                         consumeCoinMap.put(coinType, consumeCoins);
                         if (userCoinType.isCost()) {
                             useCostCoins += consumeCoins;
                         }
+                        consumeCoins = 0;
                     } else {
-                        consumeCoins -= userCoin.getCoins();
                         consumeCoinMap.put(coinType, userCoin.getCoins());
                         if (userCoinType.isCost()) {
                             useCostCoins += userCoin.getCoins();
                         }
+                        consumeCoins -= userCoin.getCoins();
                     }
 
                     if (consumeCoins <= 0) {
                         break;
                     }
+                }
+
+                if (consumeCoins > 0) {
+                    throw new IllegalStateException("unexpected consumeCoins > 0");
                 }
 
                 BookExchangeRecord record = new BookExchangeRecord();

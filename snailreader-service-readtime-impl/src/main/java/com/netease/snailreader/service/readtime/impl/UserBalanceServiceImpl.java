@@ -130,8 +130,4 @@ public class UserBalanceServiceImpl implements UserBalanceService {
             }
         }
     }
-
-    public static void main(String[] args) {
-        System.out.println(String.format("%.2f", 5000 * 1.0 / 100));
-    }
 }
