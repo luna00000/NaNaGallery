@@ -17,21 +17,21 @@ import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayClose;
 import com.netease.snailreader.common.component.sql.OrderRule;
 import com.netease.snailreader.common.component.task.ScheduledTask;
-import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
+import com.netease.snailreader.service.readtime.impl.business.service.RechargeTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
 
 /**
  * @author baizhichao
  */
 @Component
-public class ClosePayTradeTask {
+public class CloseRechargeTradeTask {
     private static final Logger logger = LoggerFactory.getLogger("PAY");
 
     @Autowired
-    private ReadTimeTradeService readTimeTradeService;
+    private RechargeTradeService rechargeTradeService;
 
     @Autowired
     private AlipayClose alipayClose;
@@ -39,69 +39,70 @@ public class ClosePayTradeTask {
     @Autowired
     private WeixinpayClose weixinpayClose;
 
-    @Scheduled(cron = "0 0 1 * * ?")
+    @Scheduled(cron = "0 0 2 * * ?")
     @ScheduledTask
     public void execute() {
-        logger.info("start pay trade close task");
+        logger.info("start recharge trade close task");
 
         DateTime dayZeroTime = new DateTime().withMillisOfDay(0);
         DateTime fromTime = dayZeroTime.plusDays(-8);
         DateTime toTime = dayZeroTime.plusDays(-1);
 
-        long preTradeId = 0;
+        long anchor = 0;
         while (true) {
             SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
             sqlPageQuery.setPageLimit(false);
             sqlPageQuery.whereGreaterThanEquals("CreateTime", fromTime.getMillis())
                         .andLessThan("CreateTime", toTime.getMillis()).andEquals("TradeStatus", TradeStatus.UNPAID)
-                        .andGreaterThan("TradeId", preTradeId).order("TradeId", OrderRule.ASC);
+                        .andGreaterThan("RechargeId", anchor).order("RechargeId", OrderRule.ASC);
 
-            List<ReadTimeTrade> trades = readTimeTradeService.getByPageQuery(sqlPageQuery);
+            List<RechargeTrade> trades = rechargeTradeService.getByPageQuery(sqlPageQuery);
             if (trades.isEmpty()) {
                 break;
             }
 
             closeTrades(trades);
-            preTradeId = trades.get(trades.size() - 1).getTradeId();
+            anchor = trades.get(trades.size() - 1).getRechargeId();
         }
-        logger.info("end pay trade close task");
+        logger.info("end recharge trade close task");
     }
 
-    private void closeTrades(List<ReadTimeTrade> trades) {
-        for (ReadTimeTrade trade : trades) {
+    private void closeTrades(List<RechargeTrade> trades) {
+        for (RechargeTrade trade : trades) {
             closeTrade(trade);
         }
     }
 
-    private void closeTrade(ReadTimeTrade trade) {
+    private void closeTrade(RechargeTrade trade) {
         try {
             int result = closeTransactionTrade(trade);
             if (result != 0) {
                 if (result == -1) {
-                    logger.error("close trade fail, tradeId:{}", trade.getTradeId());
+                    logger.error("close trade fail, rechargeId:{}", trade.getRechargeId());
                 }
                 return;
             }
 
-            int count = readTimeTradeService.updateTradeAsClosed(trade.getTradeId());
+            int count = rechargeTradeService.updateTradeAsClosed(trade.getRechargeId());
             if (count != 1) {
-                logger.error("close trade fail, tradeId:{}", trade.getTradeId());
+                logger.error("close trade fail, rechargeId:{}", trade.getRechargeId());
             }
         } catch (Exception e) {
-            logger.error("close trade error, tradeId:{}", trade.getTradeId(), e);
+            logger.error("close trade error, rechargeId:{}", trade.getRechargeId(), e);
         }
     }
 
-    private int closeTransactionTrade(ReadTimeTrade trade) throws IOException {
+    private int closeTransactionTrade(RechargeTrade trade) throws IOException {
         PayMethod payMethod = trade.getPayMethod();
         if (payMethod == null) {
             return -2;
         }
 
         if (payMethod.getPayPlatform() == PayPlatform.ALIPAY) {
-            return alipayClose.closeTrade((IAlipayConfig) payMethod.getPayConfig(), trade.getTradeNo()) ? 0 : -1;
+            return alipayClose.closeTrade((IAlipayConfig) payMethod.getPayConfig(), trade.getRechargeNo()) ? 0 : -1;
         } else if (payMethod.getPayPlatform() == PayPlatform.WEIXINPAY) {
-            return weixinpayClose.closeTrade((IWeixinpayConfig) payMethod.getPayConfig(), trade.getTradeNo()) ? 0 : -1;
+            return weixinpayClose.closeTrade((IWeixinpayConfig) payMethod.getPayConfig(), trade.getRechargeNo()) ? 0
+                                                                                                                 : -1;
         }
         return -2;
     }
