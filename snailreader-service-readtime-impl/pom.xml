@@ -27,11 +27,15 @@
             <artifactId>snailreader-service-readtime-api</artifactId>
             <version>${project.version}</version>
         </dependency>
-
         <dependency>
             <groupId>com.netease.snailreader</groupId>
             <artifactId>snailreader-service-statistics-api</artifactId>
             <version>1.0.1</version>
+        </dependency>
+        <dependency>
+            <groupId>com.netease.snailreader</groupId>
+            <artifactId>snailreader-service-common-api</artifactId>
+            <version>1.0.5</version>
         </dependency>
 
         <!-- RPC -->
