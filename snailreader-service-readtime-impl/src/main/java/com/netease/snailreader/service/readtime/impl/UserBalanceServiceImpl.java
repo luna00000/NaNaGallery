@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.concurrent.Callable;
 
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -27,7 +29,7 @@ import com.netease.snailreader.service.readtime.impl.entity.User;
 @Service
 public class UserBalanceServiceImpl implements UserBalanceService {
 
-
+    private static final Logger logger = LoggerFactory.getLogger(UserBalanceServiceImpl.class);
 
     @Autowired
     private TransactionSupport transactionSupport;
@@ -110,7 +112,8 @@ public class UserBalanceServiceImpl implements UserBalanceService {
 
             String toMsg = String.format("账号余额迁移成功，匿名状态下的%s元余额已经迁移至当前账号下。", money);
             sendNotify(toUser, toMsg);
-        } catch (Exception ignore) {
+        } catch (Exception e) {
+            logger.error("send notify error, fromUserId:{}, toUserId:{}", fromUserId, toUserId, e);
         }
     }
 
