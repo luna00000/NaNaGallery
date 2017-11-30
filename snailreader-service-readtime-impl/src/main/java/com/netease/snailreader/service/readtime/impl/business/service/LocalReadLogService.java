@@ -97,25 +97,4 @@ public class LocalReadLogService {
     public List<ReadLogStatis> getStatises(SqlQuery sqlQuery) {
         return readLogMapper.getStatises(sqlQuery);
     }
-
-    public void transferReadLogs(long fromUserId, long toUserId, long beforeTime) {
-        SqlQuery sqlQuery = new SqlQuery().whereEquals("UserId", fromUserId);
-        sqlQuery.andLessThan("CreateTime", beforeTime).orderDesc("CreateTime");
-
-        for (int page = 0; ; page++) {
-            List<ReadLog> readLogs = readLogMapper.selectList(sqlQuery.pageQuery(page, 1000, false));
-            if (readLogs.isEmpty()) {
-                break;
-            }
-
-            for (ReadLog readLog : readLogs) {
-                readLog.setUserId(toUserId);
-            }
-            readLogMapper.addReadLog(toUserId, readLogs);
-
-            if (readLogs.size() < 1000) {
-                break;
-            }
-        }
-    }
 }

@@ -11,14 +11,13 @@ import com.netease.snailreader.common.component.intercept.prevalid.annotation.No
 import com.netease.snailreader.common.component.intercept.split.annotation.SplitParam;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
-import com.netease.snailreader.common.component.sql.mapper.SelectCommonMapper;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
 
 /**
  * @author baizhichao
  */
-public interface ReadLogMapper extends InterceptableComponent, SelectCommonMapper<ReadLog> {
+public interface ReadLogMapper extends InterceptableComponent {
 
     int countBySqlQuery(@Param("sqlQuery") SqlQuery sqlQuery);
 
