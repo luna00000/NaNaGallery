@@ -6,9 +6,9 @@
     <insert id="addRecord">
         <![CDATA[
             insert into UserCoinRecord
-            (Id, UserId, Platform, DeviceId, GainCoins, GainWay, RelatedId, OldCoins, NewCoins, CreateTime)
+            (Id, UserId, Platform, CoinType, DeviceId, GainCoins, GainWay, RelatedId, OldCoins, NewCoins, CreateTime)
             values
-            (seq, #{userId}, #{platform}, #{deviceId}, #{gainCoins}, #{gainWay}, #{relatedId}, #{oldCoins}, #{newCoins}, #{createTime})
+            (seq, #{userId}, #{platform}, #{coinType}, #{deviceId}, #{gainCoins}, #{gainWay}, #{relatedId}, #{oldCoins}, #{newCoins}, #{createTime})
         ]]>
     </insert>
 
