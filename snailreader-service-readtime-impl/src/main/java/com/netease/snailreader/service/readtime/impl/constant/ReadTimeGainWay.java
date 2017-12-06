@@ -41,6 +41,9 @@ public enum ReadTimeGainWay implements IntEnum {
     // 兑换码活动奖励
     ACTIVITY_GIFT_GIFT_CODE(41, ReadTimeType.DEAD_LINE),
 
+    // 2018元旦活动抽红包时长
+    ACTIVITY_2018_NEW_YEAR_COUNTDOWN(42, ReadTimeType.COUNT_DOWN),
+
     //活动截止日期型
     ACTIVITY_DEADLINE(50, ReadTimeType.DEAD_LINE),
 
