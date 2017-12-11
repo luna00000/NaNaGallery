@@ -30,6 +30,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.ExpireRead
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
+import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
@@ -41,6 +42,7 @@ import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.entity.ExpireReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
@@ -81,6 +83,9 @@ public class ReadTimeFacade {
     @Autowired
     private UserAccountService userAccountService;
 
+    @Autowired
+    private LocalUserBalanceService localUserBalanceService;
+
     /**
      * 构造购买时长成功时发送的消息，用于发送通知消息
      */
@@ -104,17 +109,26 @@ public class ReadTimeFacade {
             throw new IllegalStateException("trade status error");
         }
 
+        //更新时长订单状态
         readTimeTradeService.updateReadTimeTradeAsPaid(trade.getTradeId(), payTime);
         paymentService.addPayment(payment);
 
         long userId = trade.getUserId();
-        int days = trade.getDays();
-        int gainWay = ReadTimeGainWay.BUY.getIntValue();
-        long nowTime = System.currentTimeMillis();
         String relatedId = String.valueOf(trade.getTradeId());
         String platform = trade.getPlatform();
         String deviceId = trade.getDeviceId();
-        addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, deviceId);
+
+        //添加阅读时长
+        int gainWay = ReadTimeGainWay.BUY.getIntValue();
+        long nowTime = System.currentTimeMillis();
+        addDeadLineReadTime(userId, trade.getDays(), gainWay, nowTime, relatedId, platform, deviceId);
+
+        //模拟充值消费
+        UserBalanceGainWay balanceGainWay = UserBalanceGainWay.PAY_READ_TIME;
+        localUserBalanceService.addUserBalance(userId, trade.getMoney(), balanceGainWay.getIntValue(), relatedId,
+                                               balanceGainWay.getDescription(), platform, deviceId);
+        localUserBalanceService.addUserBalance(userId, -trade.getMoney(), balanceGainWay.getIntValue(), relatedId,
+                                               balanceGainWay.getDescription(), platform, deviceId);
     }
 
     @Transactional(rollbackFor = Exception.class)

@@ -7,6 +7,9 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  */
 public enum UserBalanceGainWay implements IntEnum {
 
+    //模拟购买时长，不展示给用户(不展示给用户的值设定为<=-100)
+    PAY_READ_TIME(-100, "支付购买时长"),
+
     TRANSFER_IN(-2, "账号余额迁移"),
 
     TRANSFER_OUT(-1, "账号余额迁移"),
