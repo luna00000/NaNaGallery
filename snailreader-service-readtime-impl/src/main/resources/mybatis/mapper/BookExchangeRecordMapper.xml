@@ -6,9 +6,9 @@
     <insert id="addRecord" useGeneratedKeys="true" keyProperty="id">
         <![CDATA[
             insert into BookExchangeRecord
-            (Id, UserId, BookId, UseCoins, UseCostCoins, CreateTime, UpdateTime)
+            (Id, UserId, BookId, ExchangeType, UseCoins, UseCostCoins, OriginalUseCoins, CreateTime, UpdateTime)
             values
-            (seq, #{userId}, #{bookId}, #{useCoins}, #{useCostCoins}, #{createTime}, #{updateTime})
+            (seq, #{userId}, #{bookId}, #{exchangeType}, #{useCoins}, #{useCostCoins}, #{originalUseCoins}, #{createTime}, #{updateTime})
         ]]>
     </insert>
 

@@ -33,13 +33,27 @@ public interface UserCoinService {
     /**
      * 蜗牛壳兑换书籍
      *
-     * @param userId    用户id
-     * @param bookId    待兑换书籍
-     * @param costCoins 使用蜗牛壳数
-     * @param platform  客户端平台
-     * @param deviceId  客户端设备id
+     * @param userId   用户id
+     * @param bookId   待兑换书籍
+     * @param useCoins 使用蜗牛壳数
+     * @param platform 客户端平台
+     * @param deviceId 客户端设备id
      */
-    void exchangeBook(long userId, long bookId, int costCoins, String platform,
+    @Deprecated
+    void exchangeBook(long userId, long bookId, int useCoins, String platform,
+                      String deviceId) throws ReadTimeServiceException;
+
+    /**
+     * 蜗牛壳兑换书籍
+     *
+     * @param userId           用户id
+     * @param bookId           待兑换书籍
+     * @param originalUseCoins 使用蜗牛壳数（原价）
+     * @param finalUseCoins    最终使用蜗牛壳数（剔除折扣后的价格）
+     * @param platform         客户端平台
+     * @param deviceId         客户端设备id
+     */
+    void exchangeBook(long userId, long bookId, int originalUseCoins, int finalUseCoins, String platform,
                       String deviceId) throws ReadTimeServiceException;
 
     /**

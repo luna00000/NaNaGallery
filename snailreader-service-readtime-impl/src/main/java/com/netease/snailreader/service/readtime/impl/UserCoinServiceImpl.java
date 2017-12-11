@@ -19,6 +19,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.CoinGoodSe
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
+import com.netease.snailreader.service.readtime.impl.constant.BookExchangeType;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
@@ -66,16 +67,22 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     @Override
-    public void exchangeBook(final long userId, final long bookId, final int costCoins, final String platform,
+    public void exchangeBook(final long userId, final long bookId, final int useCoins, final String platform,
                              final String deviceId) throws ReadTimeServiceException {
-        if (costCoins < 0) {
-            throw new ReadTimeServiceException("costCoins can not less than 0");
+        exchangeBook(userId, bookId, useCoins, useCoins, platform, deviceId);
+    }
+
+    @Override
+    public void exchangeBook(final long userId, final long bookId, final int originalUseCoins, final int finalUseCoins,
+                             final String platform, final String deviceId) throws ReadTimeServiceException {
+        if (finalUseCoins < 0) {
+            throw new ReadTimeServiceException("finalUseCoins < 0");
         }
 
         transactionSupport.doWithTransaction(new Runnable() {
             @Override
             public void run() {
-                int consumeCoins = costCoins;
+                int consumeCoins = finalUseCoins;
                 int useCostCoins = 0;
                 Map<Integer, Integer> consumeCoinMap = new HashMap<>();
 
@@ -116,8 +123,10 @@ public class UserCoinServiceImpl implements UserCoinService {
                 BookExchangeRecord record = new BookExchangeRecord();
                 record.setUserId(userId);
                 record.setBookId(bookId);
-                record.setUseCoins(costCoins);
+                record.setExchangeType(BookExchangeType.NORMAL.getIntValue());
+                record.setUseCoins(finalUseCoins);
                 record.setUseCostCoins(useCostCoins);
+                record.setOriginalUseCoins(originalUseCoins);
                 long time = System.currentTimeMillis();
                 record.setCreateTime(time);
                 record.setUpdateTime(time);
