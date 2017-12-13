@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.RechargeTradeMapper">
+
+    <insert id="addRechargeTrade" useGeneratedKeys="true" keyProperty="rechargeId">
+        <![CDATA[
+            insert into RechargeTrade
+            (RechargeId, RechargeNo, UserId, Money, TradeStatus, PayMethod, Platform, DeviceId, ChannelId, Ip, CreateTime, UpdateTime, Status, RechargeGoodId)
+            values
+            (seq, #{rechargeNo}, #{userId}, #{money}, #{tradeStatus}, #{payMethod}, #{platform}, #{deviceId}, #{channelId}, #{ip}, #{createTime}, #{updateTime}, #{status}, #{rechargeGoodId})
+        ]]>
+    </insert>
+
+    <select id="getTradeByRechargeNo" parameterType="map" resultType="RechargeTrade">
+        <![CDATA[
+            select * from RechargeTrade
+            where RechargeNo = #{rechargeNo}
+        ]]>
+    </select>
+
+    <update id="updateRechargeTradeAsPaid" parameterType="map">
+        <![CDATA[
+            update RechargeTrade
+            set TradeStatus = 10, PayTime = #{payTime}, UpdateTime = unix_timestamp()*1000
+            where RechargeId = #{rechargeId} and TradeStatus = 0
+        ]]>
+    </update>
+
+    <select id="getByPageQuery" resultType="RechargeTrade">
+        <![CDATA[
+            select * from RechargeTrade
+        ]]>
+        <include refid="SqlQueryMapper.whereCondition"/>
+        <include refid="SqlQueryMapper.orderCondition"/>
+        <![CDATA[
+            limit ${offset}, ${limit}
+        ]]>
+    </select>
+
+    <update id="updateTradeAsClosed" parameterType="map">
+        <![CDATA[
+            update RechargeTrade
+            set TradeStatus = 20, UpdateTime = unix_timestamp()*1000
+            where RechargeId = #{rechargeId} and TradeStatus = 0
+        ]]>
+    </update>
+</mapper>

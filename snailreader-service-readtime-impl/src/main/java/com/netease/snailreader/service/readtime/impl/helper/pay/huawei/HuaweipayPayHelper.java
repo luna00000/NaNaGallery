@@ -9,7 +9,7 @@ import com.netease.snailreader.common.component.pay.huawei.HuaweipayPay;
 import com.netease.snailreader.common.component.pay.huawei.IHuaweipayConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
 /**
@@ -27,10 +27,10 @@ public class HuaweipayPayHelper implements PayHelper {
     }
 
     @Override
-    public Object getPayParams(ReadTimeTrade trade, String notifyUrl, Map<String, String> extraMap) throws Exception {
-        String tradeNo = trade.getTradeNo();
-        long tradeTime = trade.getCreateTime();
-        int moneyInCents = trade.getMoney();
+    public Object getPayParams(PayTrade trade, String notifyUrl, Map<String, String> extraMap) throws Exception {
+        String tradeNo = trade.getPlatformTradeNo();
+        long tradeTime = trade.getTradeTime();
+        int moneyInCents = trade.getTradeMoneyInCents();
         String goodsName = HuaweipayConstants.GOODS_NAME;
         IHuaweipayConfig config = (IHuaweipayConfig) trade.getPayMethod().getPayConfig();
         return huaweipayPay
@@ -38,7 +38,7 @@ public class HuaweipayPayHelper implements PayHelper {
     }
 
     @Override
-    public String getPayUrl(ReadTimeTrade trade, String notifyUrl, String returnUrl,
+    public String getPayUrl(PayTrade trade, String notifyUrl, String returnUrl,
                             Map<String, String> extraMap) throws Exception {
         throw new UnsupportedOperationException();
     }

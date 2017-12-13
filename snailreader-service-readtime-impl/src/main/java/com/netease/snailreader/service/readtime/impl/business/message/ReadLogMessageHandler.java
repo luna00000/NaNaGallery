@@ -24,6 +24,7 @@ import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
+import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
@@ -161,12 +162,13 @@ public class ReadLogMessageHandler {
             int consumeTimes = hundredCoins * secondsPerHundredCoin;
             nkvService.decrCounter(leftReadTimesKey, consumeTimes, supplier);
 
-            //有效阅读时长转化为蜗牛壳没有相关id，相关id记录的是消耗的有效阅读时长（秒），防止后续因调整转换比例而丢失数据
-            String relatedId = String.valueOf(consumeTimes);
+            String platform = clientPlatform.getStringValue();
+            int coinType = UserCoinType.FREELY.getIntValue();
             int gainCoins = hundredCoins * 100;
             int gainWay = UserCoinGainWay.READ_TIME_CONVERT.getIntValue();
-            String platform = clientPlatform.getStringValue();
-            localUserCoinService.addUserCoins(userId, gainCoins, gainWay, relatedId, platform, deviceId);
+            //有效阅读时长转化为蜗牛壳没有相关id，相关id记录的是消耗的有效阅读时长（秒），防止后续因调整转换比例而丢失数据
+            String relatedId = String.valueOf(consumeTimes);
+            localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, gainWay, relatedId, deviceId);
         } finally {
             if (nkvService.decrCounter(requestCountKey, 1, 1) == 0) {
                 for (int i = 0; i < 3; i++) {

@@ -14,6 +14,8 @@ public class UserCoinRecord implements Serializable {
 
     private String platform;
 
+    private int coinType;
+
     private String deviceId;
 
     private int gainCoins;
@@ -50,6 +52,14 @@ public class UserCoinRecord implements Serializable {
 
     public void setPlatform(String platform) {
         this.platform = platform;
+    }
+
+    public int getCoinType() {
+        return coinType;
+    }
+
+    public void setCoinType(int coinType) {
+        this.coinType = coinType;
     }
 
     public String getDeviceId() {

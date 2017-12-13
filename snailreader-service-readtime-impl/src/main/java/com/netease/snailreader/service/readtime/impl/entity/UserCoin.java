@@ -12,6 +12,9 @@ public class UserCoin implements Serializable {
 
     private String platform;
 
+    private int coinType;
+
+    //蜗牛币，1蜗牛壳=100蜗牛币
     private int coins;
 
     private long createTime;
@@ -32,6 +35,14 @@ public class UserCoin implements Serializable {
 
     public void setPlatform(String platform) {
         this.platform = platform;
+    }
+
+    public int getCoinType() {
+        return coinType;
+    }
+
+    public void setCoinType(int coinType) {
+        this.coinType = coinType;
     }
 
     public int getCoins() {
