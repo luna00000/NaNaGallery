@@ -9,7 +9,7 @@ import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
 /**
@@ -27,10 +27,10 @@ public class WeixinpayPayHelper implements PayHelper {
     }
 
     @Override
-    public Object getPayParams(ReadTimeTrade trade, String notifyUrl, Map<String, String> extraMap) throws Exception {
-        String tradeNo = trade.getTradeNo();
-        int moneyInCents = trade.getMoney();
-        String ip = trade.getIp();
+    public Object getPayParams(PayTrade trade, String notifyUrl, Map<String, String> extraMap) throws Exception {
+        String tradeNo = trade.getPlatformTradeNo();
+        int moneyInCents = trade.getTradeMoneyInCents();
+        String ip = trade.getUserIp();
         String body = WeixinpayConstants.BODY;
         IWeixinpayConfig config = (IWeixinpayConfig) trade.getPayMethod().getPayConfig();
         if (config.getPayType() == IWeixinpayConfig.PayType.APP) {
@@ -43,11 +43,11 @@ public class WeixinpayPayHelper implements PayHelper {
     }
 
     @Override
-    public String getPayUrl(ReadTimeTrade trade, String notifyUrl, String returnUrl,
+    public String getPayUrl(PayTrade trade, String notifyUrl, String returnUrl,
                             Map<String, String> extraMap) throws Exception {
-        String tradeNo = trade.getTradeNo();
-        int moneyInCents = trade.getMoney();
-        String ip = trade.getIp();
+        String tradeNo = trade.getPlatformTradeNo();
+        int moneyInCents = trade.getTradeMoneyInCents();
+        String ip = trade.getUserIp();
         String body = WeixinpayConstants.BODY;
         IWeixinpayConfig config = (IWeixinpayConfig) trade.getPayMethod().getPayConfig();
         return weixinpayPay.getCodePayUrl(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);

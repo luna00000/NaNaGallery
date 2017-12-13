@@ -14,7 +14,13 @@ public class BookExchangeRecord implements Serializable {
 
     private long bookId;
 
+    private int exchangeType;
+
     private int useCoins;
+
+    private int useCostCoins;
+
+    private int originalUseCoins;
 
     private long createTime;
 
@@ -46,12 +52,36 @@ public class BookExchangeRecord implements Serializable {
         this.bookId = bookId;
     }
 
+    public int getExchangeType() {
+        return exchangeType;
+    }
+
+    public void setExchangeType(int exchangeType) {
+        this.exchangeType = exchangeType;
+    }
+
     public int getUseCoins() {
         return useCoins;
     }
 
     public void setUseCoins(int useCoins) {
         this.useCoins = useCoins;
+    }
+
+    public int getUseCostCoins() {
+        return useCostCoins;
+    }
+
+    public void setUseCostCoins(int useCostCoins) {
+        this.useCostCoins = useCostCoins;
+    }
+
+    public int getOriginalUseCoins() {
+        return originalUseCoins;
+    }
+
+    public void setOriginalUseCoins(int originalUseCoins) {
+        this.originalUseCoins = originalUseCoins;
     }
 
     public long getCreateTime() {
