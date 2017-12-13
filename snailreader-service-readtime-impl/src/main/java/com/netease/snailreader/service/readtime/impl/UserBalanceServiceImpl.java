@@ -66,6 +66,8 @@ public class UserBalanceServiceImpl implements UserBalanceService {
             return;
         }
 
+        logger.info("transfer balance from:{} to:{}", fromUserId, toUserId);
+
         int transferBalance = transactionSupport.doWithTransaction(new Callable<Integer>() {
             @Override
             public Integer call() {
