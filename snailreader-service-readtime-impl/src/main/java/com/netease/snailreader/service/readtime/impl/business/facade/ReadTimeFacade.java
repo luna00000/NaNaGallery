@@ -35,6 +35,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.PaymentSer
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserAccountService;
+import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -115,20 +116,25 @@ public class ReadTimeFacade {
 
         long userId = trade.getUserId();
         String relatedId = String.valueOf(trade.getTradeId());
-        String platform = trade.getPlatform();
         String deviceId = trade.getDeviceId();
 
         //添加阅读时长
         int gainWay = ReadTimeGainWay.BUY.getIntValue();
         long nowTime = System.currentTimeMillis();
+        String platform = trade.getPlatform();
         addDeadLineReadTime(userId, trade.getDays(), gainWay, nowTime, relatedId, platform, deviceId);
 
         //模拟充值消费
+        //iphone和android隔离，iphone钱包流水只来自苹果iap方式，android钱包流水只来自非苹果iap方式，方便结算系统进行统计
+        String balancePlatform = ClientPlatform.ANDROID.getStringValue();
+        if (trade.getPayMethod().getPayPlatform() == PayPlatform.APPLE) {
+            balancePlatform = ClientPlatform.IPHONE.getStringValue();
+        }
         UserBalanceGainWay balanceGainWay = UserBalanceGainWay.PAY_READ_TIME;
         localUserBalanceService.addUserBalance(userId, trade.getMoney(), balanceGainWay.getIntValue(), relatedId,
-                                               balanceGainWay.getDescription(), platform, deviceId);
+                                               balanceGainWay.getDescription(), balancePlatform, deviceId);
         localUserBalanceService.addUserBalance(userId, -trade.getMoney(), balanceGainWay.getIntValue(), relatedId,
-                                               balanceGainWay.getDescription(), platform, deviceId);
+                                               balanceGainWay.getDescription(), balancePlatform, deviceId);
     }
 
     @Transactional(rollbackFor = Exception.class)
