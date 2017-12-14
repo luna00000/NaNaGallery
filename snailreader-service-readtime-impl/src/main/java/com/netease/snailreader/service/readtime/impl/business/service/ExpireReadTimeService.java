@@ -92,7 +92,7 @@ public class ExpireReadTimeService {
         return map;
     }
 
-    private void removeCache(long userId) {
+    public void removeCache(long userId) {
         String key = keyMaker.make(NAMESPACE_EXPIRE_READ_TIME, userId);
         for (int i = 0; i < 3; i++) {
             if (nkvService.remove(key)) {
