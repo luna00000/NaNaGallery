@@ -20,8 +20,17 @@ public enum ReadTimeGainWay implements IntEnum {
     //每日免费时长
     DAILY_GIFT(0, ReadTimeType.COUNT_DOWN),
 
-    //购买
+    //支付购买
     BUY(1, ReadTimeType.DEAD_LINE),
+
+    //余额购买
+    BALANCE_BUY(2, ReadTimeType.DEAD_LINE),
+
+    //解锁当天时长
+    UNLOCK_BUY(3, ReadTimeType.DEAD_LINE),
+
+    //自动解锁当天时长
+    AUTO_UNLOCK_BUY(4, ReadTimeType.DEAD_LINE),
 
     //WEB每日免费时长
     DAILY_GIFT_WEB(10, ReadTimeType.DEAD_LINE),

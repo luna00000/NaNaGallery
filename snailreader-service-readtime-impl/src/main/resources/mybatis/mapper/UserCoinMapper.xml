@@ -6,9 +6,9 @@
     <insert id="addUserCoin" parameterType="map">
         <![CDATA[
             insert into UserCoin
-            (UserId, Platform, Coins, CreateTime, UpdateTime)
+            (UserId, Platform, CoinType, Coins, CreateTime, UpdateTime)
             values
-            (#{userId}, #{platform}, #{coins}, unix_timestamp()*1000, unix_timestamp()*1000)
+            (#{userId}, #{platform}, #{coinType}, #{coins}, unix_timestamp()*1000, unix_timestamp()*1000)
         ]]>
     </insert>
 
@@ -16,11 +16,11 @@
         <![CDATA[
             update UserCoin
             set Coins = #{newCoins}, UpdateTime = unix_timestamp()*1000
-            where UserId = #{userId} and Platform = #{platform} and Coins = #{oldCoins}
+            where UserId = #{userId} and Platform = #{platform} and CoinType = #{coinType} and Coins = #{oldCoins}
         ]]>
     </update>
 
-    <select id="getPlatformUserCoinMap" parameterType="map" resultType="UserCoin">
+    <select id="getUserCoins" parameterType="map" resultType="UserCoin">
         <![CDATA[
             select * from UserCoin
             where UserId = #{userId}

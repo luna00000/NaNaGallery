@@ -287,6 +287,16 @@ public class ItunesService {
             return expireTime > 0;
         }
 
+        @JsonIgnore
+        public boolean isReadTimeTrade() {
+            return productId != null && productId.startsWith("readtime_");
+        }
+
+        @JsonIgnore
+        public boolean isRechargeTrade() {
+            return productId != null && productId.startsWith("money_");
+        }
+
         public String toJsonString() {
             return JacksonUtil.toString(this);
         }

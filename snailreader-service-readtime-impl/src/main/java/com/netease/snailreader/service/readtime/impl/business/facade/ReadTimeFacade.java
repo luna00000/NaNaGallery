@@ -2,6 +2,7 @@ package com.netease.snailreader.service.readtime.impl.business.facade;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -29,10 +30,12 @@ import com.netease.snailreader.service.readtime.impl.business.service.ExpireRead
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
+import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserAccountService;
+import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -40,6 +43,7 @@ import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.entity.ExpireReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
@@ -80,6 +84,9 @@ public class ReadTimeFacade {
     @Autowired
     private UserAccountService userAccountService;
 
+    @Autowired
+    private LocalUserBalanceService localUserBalanceService;
+
     /**
      * 构造购买时长成功时发送的消息，用于发送通知消息
      */
@@ -103,17 +110,31 @@ public class ReadTimeFacade {
             throw new IllegalStateException("trade status error");
         }
 
+        //更新时长订单状态
         readTimeTradeService.updateReadTimeTradeAsPaid(trade.getTradeId(), payTime);
         paymentService.addPayment(payment);
 
         long userId = trade.getUserId();
-        int days = trade.getDays();
+        String relatedId = String.valueOf(trade.getTradeId());
+        String deviceId = trade.getDeviceId();
+
+        //添加阅读时长
         int gainWay = ReadTimeGainWay.BUY.getIntValue();
         long nowTime = System.currentTimeMillis();
-        String relatedId = String.valueOf(trade.getTradeId());
         String platform = trade.getPlatform();
-        String deviceId = trade.getDeviceId();
-        addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, deviceId);
+        addDeadLineReadTime(userId, trade.getDays(), gainWay, nowTime, relatedId, platform, deviceId);
+
+        //模拟充值消费
+        //iphone和android隔离，iphone钱包流水只来自苹果iap方式，android钱包流水只来自非苹果iap方式，方便结算系统进行统计
+        String balancePlatform = ClientPlatform.ANDROID.getStringValue();
+        if (trade.getPayMethod().getPayPlatform() == PayPlatform.APPLE) {
+            balancePlatform = ClientPlatform.IPHONE.getStringValue();
+        }
+        UserBalanceGainWay balanceGainWay = UserBalanceGainWay.PAY_READ_TIME;
+        localUserBalanceService.addUserBalance(userId, trade.getMoney(), balanceGainWay.getIntValue(), relatedId,
+                                               balanceGainWay.getDescription(), balancePlatform, deviceId);
+        localUserBalanceService.addUserBalance(userId, -trade.getMoney(), balanceGainWay.getIntValue(), relatedId,
+                                               balanceGainWay.getDescription(), balancePlatform, deviceId);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -183,7 +204,7 @@ public class ReadTimeFacade {
 
             checkRestore(infos, platform, deviceId, ip);
 
-            List<String> result = new ArrayList<String>();
+            List<String> result = new ArrayList<String>(infos.size());
             for (ItunesService.PurchaseInfo info : infos) {
                 result.add(info.getTransactionId());
             }
@@ -198,69 +219,6 @@ public class ReadTimeFacade {
             }
             throw e;
         }
-    }
-
-    private void checkRestore(List<ItunesService.PurchaseInfo> infos, String platform, String deviceId, String ip) {
-        //苹果服务器续订回调可能存在这种情况
-        if (deviceId == null) {
-            return;
-        }
-
-        Set<String> originalTransactionIds = new HashSet<>();
-        for (ItunesService.PurchaseInfo info : infos) {
-            if (info.isRenewableTransaction()) {
-                originalTransactionIds.add(info.getOriginalTransactionId());
-            }
-        }
-
-        if (originalTransactionIds.isEmpty()) {
-            return;
-        } else if (originalTransactionIds.size() > 1) {
-            //理论上不会超过1，这里只考虑只有一个订阅分组的情况
-            logger.error("many renewable group find");
-            return;
-        }
-
-        long deviceUserId = userAccountService.getDeviceUserId(deviceId);
-        if (deviceUserId <= 0) {
-            logger.warn("device user not exists, deviceId:{}", deviceId);
-            return;
-        }
-
-        String originalTransactionId = originalTransactionIds.iterator().next();
-        IapBind iapBind = iapBindService.getIapBind(originalTransactionId);
-        if (iapBind == null) {
-            logger.error("iap bind not exists, originalTransactionId:{}, deviceId:{}", originalTransactionId, deviceId);
-            return;
-        }
-
-        long bindUserId = iapBind.getBindUserId();
-        if (deviceUserId == bindUserId) {
-            return;
-        }
-
-        Set<Long> userIds = CollectionUtil.createSet(deviceUserId, bindUserId);
-        Map<Long, ExpireReadTime> expireReadTimeMap = expireReadTimeService.getExpireReadTimes(userIds);
-
-        long time = System.currentTimeMillis();
-        ExpireReadTime deviceExpireReadTime = expireReadTimeMap.get(deviceUserId);
-        long deviceExpireTime = deviceExpireReadTime == null ? 0 : deviceExpireReadTime.getExpireTime();
-        if (deviceExpireTime < time) {
-            deviceExpireTime = DateUtil.getDayZeroTime(time).getMillis();
-        }
-
-        ExpireReadTime bindExpireReadTime = expireReadTimeMap.get(bindUserId);
-        long bindExpireTime = bindExpireReadTime == null ? 0 : bindExpireReadTime.getExpireTime();
-        if (bindExpireTime <= deviceExpireTime) {
-            return;
-        }
-
-        long startTime = deviceExpireTime;
-        long endTime = bindExpireTime;
-        int gainWay = ReadTimeGainWay.IAP_RESTORE.getIntValue();
-        String relatedId = originalTransactionId;
-        addDeadLineReadTime(deviceUserId, platform, deviceId, time, gainWay, relatedId, startTime, endTime,
-                            deviceExpireReadTime);
     }
 
     private List<ItunesService.PurchaseInfo> getPurchaseInfos(ItunesService.ReceiptInfo receiptInfo) {
@@ -290,6 +248,13 @@ public class ReadTimeFacade {
                 infos.addAll(multiReceiptInfo.getLatestReceiptInfos());
             } else {
                 infos.addAll(multiReceiptInfo.getCurrentReceiptInfos());
+            }
+        }
+
+        for (Iterator<ItunesService.PurchaseInfo> it = infos.iterator(); it.hasNext(); ) {
+            ItunesService.PurchaseInfo info = it.next();
+            if (!info.isReadTimeTrade()) {
+                it.remove();
             }
         }
         return infos;
@@ -372,5 +337,68 @@ public class ReadTimeFacade {
         updateReadTimeTradeAsPaid(trade, payment, purchaseInfo.getPayTime());
 
         return true;
+    }
+
+    private void checkRestore(List<ItunesService.PurchaseInfo> infos, String platform, String deviceId, String ip) {
+        //苹果服务器续订回调可能存在这种情况
+        if (deviceId == null) {
+            return;
+        }
+
+        Set<String> originalTransactionIds = new HashSet<>();
+        for (ItunesService.PurchaseInfo info : infos) {
+            if (info.isRenewableTransaction()) {
+                originalTransactionIds.add(info.getOriginalTransactionId());
+            }
+        }
+
+        if (originalTransactionIds.isEmpty()) {
+            return;
+        } else if (originalTransactionIds.size() > 1) {
+            //理论上不会超过1，这里只考虑只有一个订阅分组的情况
+            logger.error("many renewable group find");
+            return;
+        }
+
+        long deviceUserId = userAccountService.getDeviceUserId(deviceId);
+        if (deviceUserId <= 0) {
+            logger.warn("device user not exists, deviceId:{}", deviceId);
+            return;
+        }
+
+        String originalTransactionId = originalTransactionIds.iterator().next();
+        IapBind iapBind = iapBindService.getIapBind(originalTransactionId);
+        if (iapBind == null) {
+            logger.error("iap bind not exists, originalTransactionId:{}, deviceId:{}", originalTransactionId, deviceId);
+            return;
+        }
+
+        long bindUserId = iapBind.getBindUserId();
+        if (deviceUserId == bindUserId) {
+            return;
+        }
+
+        Set<Long> userIds = CollectionUtil.createSet(deviceUserId, bindUserId);
+        Map<Long, ExpireReadTime> expireReadTimeMap = expireReadTimeService.getExpireReadTimes(userIds);
+
+        long time = System.currentTimeMillis();
+        ExpireReadTime deviceExpireReadTime = expireReadTimeMap.get(deviceUserId);
+        long deviceExpireTime = deviceExpireReadTime == null ? 0 : deviceExpireReadTime.getExpireTime();
+        if (deviceExpireTime < time) {
+            deviceExpireTime = DateUtil.getDayZeroTime(time).getMillis();
+        }
+
+        ExpireReadTime bindExpireReadTime = expireReadTimeMap.get(bindUserId);
+        long bindExpireTime = bindExpireReadTime == null ? 0 : bindExpireReadTime.getExpireTime();
+        if (bindExpireTime <= deviceExpireTime) {
+            return;
+        }
+
+        long startTime = deviceExpireTime;
+        long endTime = bindExpireTime;
+        int gainWay = ReadTimeGainWay.IAP_RESTORE.getIntValue();
+        String relatedId = originalTransactionId;
+        addDeadLineReadTime(deviceUserId, platform, deviceId, time, gainWay, relatedId, startTime, endTime,
+                            deviceExpireReadTime);
     }
 }

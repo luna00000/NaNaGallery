@@ -16,4 +16,5 @@
 
     <!-- <dubbo:reference id="smsService" interface="com.netease.comic.service.yuedu.api.SmsService" version="1.0.0" /> -->
 
+    <dubbo:reference id="yunXinService" interface="com.netease.snailreader.service.common.api.YunXinService" version="1.0.0" mock="true"/>
 </beans>

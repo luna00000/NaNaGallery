@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +29,7 @@ public class LocalUserCoinService {
 
     private static final String NAMESPACE_CONVERTED_TIMES = "convertedTimes";
 
-    private static final String NAMESPACE_USER_COINS = "userCoins";
+    private static final String NAMESPACE_USER_COINS = "userCoins_v2";
 
     @Autowired
     private NkvService nkvService;
@@ -42,10 +43,10 @@ public class LocalUserCoinService {
     @Autowired
     private TransactionSupport transactionSupport;
 
-    public void addUserCoins(final long userId, final int gainCoins, final int gainWay, final String relatedId,
-                             final String platform, final String deviceId) {
-        Map<String, UserCoin> coinMap = getPlatformUserCoinMap(userId, false);
-        final UserCoin userCoin = coinMap.get(platform);
+    public void addUserCoins(final long userId, final String platform, final int coinType, final int gainCoins,
+                             final int gainWay, final String relatedId, final String deviceId) {
+        Map<Integer, UserCoin> userCoinMap = getPlatformUserCoinMap(userId, platform, false);
+        final UserCoin userCoin = userCoinMap.get(coinType);
         final int oldCoins = userCoin == null ? 0 : userCoin.getCoins();
         final int newCoins = oldCoins + gainCoins;
         if (newCoins < 0) {
@@ -56,9 +57,9 @@ public class LocalUserCoinService {
             @Override
             public void run() {
                 if (userCoin == null) {
-                    userCoinMapper.addUserCoin(userId, platform, newCoins);
+                    userCoinMapper.addUserCoin(userId, platform, coinType, newCoins);
                 } else {
-                    int count = userCoinMapper.updateUserCoin(userId, platform, oldCoins, newCoins);
+                    int count = userCoinMapper.updateUserCoin(userId, platform, coinType, oldCoins, newCoins);
                     if (count != 1) {
                         throw new IllegalStateException("update user coin error");
                     }
@@ -67,6 +68,7 @@ public class LocalUserCoinService {
                 UserCoinRecord record = new UserCoinRecord();
                 record.setUserId(userId);
                 record.setPlatform(platform);
+                record.setCoinType(coinType);
                 record.setDeviceId(deviceId);
                 record.setGainCoins(gainCoins);
                 record.setGainWay(gainWay);
@@ -110,40 +112,66 @@ public class LocalUserCoinService {
     }
 
     public Map<String, Integer> getPlatformCoinMap(long userId, boolean useCache) {
-        Map<String, UserCoin> userCoinMap = getPlatformUserCoinMap(userId, useCache);
-        Map<String, Integer> result = new HashMap<>(userCoinMap.size());
-        for (Map.Entry<String, UserCoin> entry : userCoinMap.entrySet()) {
-            result.put(entry.getKey(), entry.getValue().getCoins());
+        Map<String, Map<Integer, UserCoin>> map = getUserCoinMapByPlatformType(userId, useCache);
+        Map<String, Integer> result = new HashMap<>();
+        for (Map.Entry<String, Map<Integer, UserCoin>> entry : map.entrySet()) {
+            result.put(entry.getKey(), sumCoins(entry.getValue()));
         }
         return result;
     }
 
     public int getPlatformCoin(long userId, String platform, boolean useCache) {
-        Map<String, UserCoin> userCoinMap = getPlatformUserCoinMap(userId, useCache);
-        UserCoin userCoin = userCoinMap.get(platform);
-        return userCoin == null ? 0 : userCoin.getCoins();
+        Map<Integer, UserCoin> userCoinMap = getPlatformUserCoinMap(userId, platform, useCache);
+        return sumCoins(userCoinMap);
     }
 
-    public UserCoin getPlatformUserCoin(long userId, String platform, boolean useCache) {
-        return getPlatformUserCoinMap(userId, useCache).get(platform);
+    private int sumCoins(Map<Integer, UserCoin> userCoinMap) {
+        int result = 0;
+        for (UserCoin userCoin : userCoinMap.values()) {
+            result += userCoin.getCoins();
+        }
+        return result;
+    }
+
+    public Map<Integer, UserCoin> getPlatformUserCoinMap(long userId, String platform, boolean useCache) {
+        Map<Integer, UserCoin> userCoinMap = getUserCoinMapByPlatformType(userId, useCache).get(platform);
+        if (userCoinMap == null) {
+            userCoinMap = new HashMap<>();
+        }
+        return userCoinMap;
     }
 
     @SuppressWarnings("unchecked")
-    public Map<String, UserCoin> getPlatformUserCoinMap(long userId, boolean useCache) {
+    public Map<String, Map<Integer, UserCoin>> getUserCoinMapByPlatformType(long userId, boolean useCache) {
         if (!useCache) {
-            return userCoinMapper.getPlatformUserCoinMap(userId);
+            return getUserCoinMapByPlatformTypeInternal(userId);
         }
 
         String key = keyMaker.make(NAMESPACE_USER_COINS, userId);
         Object obj = nkvService.get(key);
         if (obj instanceof Map) {
-            return (Map<String, UserCoin>) obj;
+            return (Map<String, Map<Integer, UserCoin>>) obj;
         }
 
-        Map<String, UserCoin> map = userCoinMapper.getPlatformUserCoinMap(userId);
-        int cacheSeconds = CommonConstants.CURRENT_ENV.isDevMode() ? 1 : DateConstants.SECONDS_FIVE_MINUTES;
+        Map<String, Map<Integer, UserCoin>> map = getUserCoinMapByPlatformTypeInternal(userId);
+        int cacheSeconds = CommonConstants.CURRENT_ENV.isDevMode() ? DateConstants.SECONDS_PER_MINUTE
+                                                                   : DateConstants.SECONDS_FIVE_MINUTES;
         nkvService.set(key, map, cacheSeconds);
         return map;
+    }
+
+    private Map<String, Map<Integer, UserCoin>> getUserCoinMapByPlatformTypeInternal(long userId) {
+        List<UserCoin> userCoins = userCoinMapper.getUserCoins(userId);
+        Map<String, Map<Integer, UserCoin>> result = new HashMap<>();
+        for (UserCoin userCoin : userCoins) {
+            Map<Integer, UserCoin> typeCoinMap = result.get(userCoin.getPlatform());
+            if (typeCoinMap == null) {
+                typeCoinMap = new HashMap<>();
+                result.put(userCoin.getPlatform(), typeCoinMap);
+            }
+            typeCoinMap.put(userCoin.getCoinType(), userCoin);
+        }
+        return result;
     }
 
     private void removeUserCoinsCache(long userId) {
