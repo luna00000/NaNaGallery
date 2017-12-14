@@ -16,8 +16,8 @@ public enum UserCoinGainWay implements IntEnum {
     //余额购买
     BALANCE_BUY(3),
 
-    //2018元旦活动抽红包赠送蜗牛壳
-    ACTIVITY_2018_NEW_YEAR_GIFT(10);
+    //活动赠送蜗牛壳
+    ACTIVITY_GIFT(10);
 
     private UserCoinGainWay(int intValue) {
         this.intValue = intValue;

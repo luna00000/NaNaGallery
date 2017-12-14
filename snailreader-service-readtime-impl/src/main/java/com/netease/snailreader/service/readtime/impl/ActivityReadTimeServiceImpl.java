@@ -137,7 +137,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 userActivityRecordService.add(record);
 
                 String platform = ClientPlatform.CLIENT.getStringValue();
-                ReadTimeGainWay gainWay = ReadTimeGainWay.ACTIVITY_2018_NEW_YEAR_COUNTDOWN;
+                ReadTimeGainWay gainWay = ReadTimeGainWay.ACTIVITY_COUNTDOWN;
                 long startTime = now.withMillisOfDay(0).getMillis();
                 long endTime = startTime - DateTimeConstants.MILLIS_PER_DAY;
 
@@ -170,7 +170,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 record.setUpdateTime(time);
                 userActivityRecordService.add(record);
 
-                int gainWay = UserCoinGainWay.READ_TIME_CONVERT.getIntValue();
+                int gainWay = UserCoinGainWay.ACTIVITY_GIFT.getIntValue();
                 int coinType = UserCoinType.FREELY.getIntValue();
                 localUserCoinService
                         .addUserCoins(userId, platform, coinType, gainCoins, gainWay, String.valueOf(record.getId()),
