@@ -20,6 +20,7 @@ import com.netease.snailreader.service.readtime.impl.business.support.Transactio
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
+import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivityRecord;
 import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
@@ -170,8 +171,10 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 userActivityRecordService.add(record);
 
                 int gainWay = UserCoinGainWay.READ_TIME_CONVERT.getIntValue();
+                int coinType = UserCoinType.FREELY.getIntValue();
                 localUserCoinService
-                        .addUserCoins(userId, gainCoins, gainWay, String.valueOf(record.getId()), platform, deviceId);
+                        .addUserCoins(userId, platform, coinType, gainCoins, gainWay, String.valueOf(record.getId()),
+                                      deviceId);
                 return record.getId();
             }
         });
