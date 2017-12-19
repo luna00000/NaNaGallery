@@ -1,14 +1,17 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
 import java.util.List;
+import java.util.concurrent.Callable;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
+import com.netease.snailreader.common.component.redis.RedisLock;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
@@ -33,6 +36,9 @@ public class LocalReadTimeService {
     @Autowired
     private NkvService nkvService;
 
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
+
     public void addReadTime(ReadTime readTime) {
         readTimeMapper.addReadTime(readTime);
 
@@ -42,33 +48,63 @@ public class LocalReadTimeService {
         }
     }
 
-    public int getCountDownReadTimes(long userId, long time) {
+    public int getCountDownReadTimes(final long userId, final long time) {
         int dayTime = DateUtil.getIntDate(time);
-        String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime);
+        final String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime);
         Object obj = nkvService.get(key);
         if (obj instanceof Integer) {
             return (int) obj;
         }
-
-        SqlQuery sqlQuery = new SqlQuery();
-        sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.COUNT_DOWN);
-        sqlQuery.andIn("Platform", ClientPlatform.getAppClient());
-        sqlQuery.andLessThanEquals("StartTime", time).andGreaterThan("EndTime", time);
-        Integer readTimes = readTimeMapper.sumReadTimesBySqlQuery(sqlQuery);
-        if (readTimes == null) {
-            readTimes = 0;
-        }
-        nkvService.set(key, readTimes, DateConstants.SECONDS_FIVE_MINUTES);
-        return readTimes;
+        return doInCountDownReadTimesLock(userId, dayTime, new Callable<Integer>() {
+            @Override
+            public Integer call() {
+                Object obj = nkvService.get(key);
+                if (obj instanceof Integer) {
+                    return (int) obj;
+                }
+                SqlQuery sqlQuery = new SqlQuery();
+                sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.COUNT_DOWN);
+                sqlQuery.andIn("Platform", ClientPlatform.getAppClient());
+                sqlQuery.andLessThanEquals("StartTime", time).andGreaterThan("EndTime", time);
+                Integer readTimes = readTimeMapper.sumReadTimesBySqlQuery(sqlQuery);
+                if (readTimes == null) {
+                    readTimes = 0;
+                }
+                nkvService.set(key, readTimes, DateConstants.SECONDS_FIVE_MINUTES);
+                return readTimes;
+            }
+        });
     }
 
     private void removeCountDownReadTimeCache(long userId, long time) {
         int dayTime = DateUtil.getIntDate(time);
-        String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime);
-        for (int i = 0; i < 3; i++) {
-            if (nkvService.remove(key)) {
-                return;
+        final String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime);
+        doInCountDownReadTimesLock(userId, dayTime, new Callable<Object>() {
+            @Override
+            public Object call() {
+                for (int i = 0; i < 3; i++) {
+                    if (nkvService.remove(key)) {
+                        return null;
+                    }
+                }
+                return null;
             }
+        });
+    }
+
+    private <T> T doInCountDownReadTimesLock(long userId, int dayTime, Callable<T> callable) {
+        String lockKey = keyMaker.make("countDownReadTimesLock", userId + "#" + dayTime);
+        RedisLock redisLock = new RedisLock(stringRedisTemplate, lockKey);
+        if (redisLock.tryLock(DateConstants.SECONDS_PER_MINUTE, 100, 25)) {
+            try {
+                return callable.call();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            } finally {
+                redisLock.unlock();
+            }
+        } else {
+            throw new IllegalStateException("get countDownReadTimesLock timeout");
         }
     }
 
