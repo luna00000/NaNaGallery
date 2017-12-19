@@ -3,6 +3,8 @@ package com.netease.snailreader.service.readtime.impl.business.service;
 import java.util.List;
 import java.util.concurrent.Callable;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -26,6 +28,9 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
  */
 @Service
 public class LocalReadTimeService {
+
+    private static final Logger logger = LoggerFactory.getLogger(LocalReadTimeService.class);
+
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(LocalReadTimeService.class);
 
     private static final String NAMESPACE_COUNTDOWN_READ_TIMES = "countDownReadTimes_v2";
@@ -79,17 +84,21 @@ public class LocalReadTimeService {
     private void removeCountDownReadTimeCache(long userId, long time) {
         int dayTime = DateUtil.getIntDate(time);
         final String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime);
-        doInCountDownReadTimesLock(userId, dayTime, new Callable<Object>() {
-            @Override
-            public Object call() {
-                for (int i = 0; i < 3; i++) {
-                    if (nkvService.remove(key)) {
-                        return null;
+        try {
+            doInCountDownReadTimesLock(userId, dayTime, new Callable<Object>() {
+                @Override
+                public Object call() {
+                    for (int i = 0; i < 3; i++) {
+                        if (nkvService.remove(key)) {
+                            return null;
+                        }
                     }
+                    return null;
                 }
-                return null;
-            }
-        });
+            });
+        } catch (Exception e) {
+            logger.error("error removeCountDownReadTimeCache userId=" + userId + ",time=" + time, e);
+        }
     }
 
     private <T> T doInCountDownReadTimesLock(long userId, int dayTime, Callable<T> callable) {
