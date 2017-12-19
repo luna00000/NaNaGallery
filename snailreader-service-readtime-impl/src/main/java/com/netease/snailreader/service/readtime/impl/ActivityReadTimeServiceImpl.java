@@ -139,7 +139,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 String platform = ClientPlatform.CLIENT.getStringValue();
                 ReadTimeGainWay gainWay = ReadTimeGainWay.ACTIVITY_COUNTDOWN;
                 long startTime = now.withMillisOfDay(0).getMillis();
-                long endTime = startTime - DateTimeConstants.MILLIS_PER_DAY;
+                long endTime = startTime + DateTimeConstants.MILLIS_PER_DAY;
 
                 ReadTime readTime = ReadTime
                         .newInstance(userId, platform, deviceId, time, gainWay.getIntValue(), gainWay.getType(),
