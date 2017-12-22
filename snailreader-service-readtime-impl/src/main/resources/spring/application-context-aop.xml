@@ -14,12 +14,24 @@
         </property>
     </bean>
 
-    <bean class="com.netease.snailreader.common.ext.spring.aop.AspectJExpressionPointcutAdvisor">
+    <bean class="com.netease.snailreader.common.component.message.MessageAdvisor">
         <property name="order" value="1"/>
-        <property name="expression" value="execution(* com.netease.snailreader.service.readtime.impl.business..*.*(..)) &amp;&amp; @annotation(com.netease.snailreader.common.component.message.SendMessages)"/>
         <property name="advice">
             <bean class="com.netease.snailreader.common.component.message.MessageInterceptor">
                 <property name="defaultRabbitTemplate" ref="rabbitTemplate"/>
+            </bean>
+        </property>
+    </bean>
+
+    <bean class="com.netease.snailreader.common.component.cache.CacheAdvisor">
+        <property name="order" value="10"/>
+        <property name="advice">
+            <bean class="com.netease.snailreader.common.component.cache.CacheInterceptor">
+                <property name="defaultCacheService">
+                    <bean class="com.netease.snailreader.common.component.cache.NkvCacheServiceAdapter">
+                        <constructor-arg name="nkvService" ref="nkvService"/>
+                    </bean>
+                </property>
             </bean>
         </property>
     </bean>
