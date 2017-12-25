@@ -7,9 +7,8 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.netease.snailreader.common.component.keymaker.KeyMaker;
-import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.cache.annotation.SingleCache;
+import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ExpireReadTimeMapper;
@@ -23,15 +22,32 @@ import com.netease.snailreader.service.readtime.impl.entity.ExpireReadTime;
 @Service
 public class ExpireReadTimeService {
 
-    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(ExpireReadTimeService.class);
-
-    private static final String NAMESPACE_EXPIRE_READ_TIME = "expireReadTime";
-
-    @Autowired
-    private NkvService nkvService;
-
     @Autowired
     private ExpireReadTimeMapper expireReadTimeMapper;
+
+    @Autowired
+    private Delegate delegate;
+
+    @Service
+    static class Delegate {
+
+        private static final String NAMESPACE_EXPIRE_READ_TIME = "expireReadTime";
+
+        @Autowired
+        private ExpireReadTimeMapper expireReadTimeMapper;
+
+        @SingleCache(namespace = NAMESPACE_EXPIRE_READ_TIME,
+                     key = "#userId",
+                     condition = "#useCache",
+                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
+        public Map<String, ExpireReadTime> getExpireReadTimeMap(long userId, boolean useCache) {
+            return expireReadTimeMapper.getExpireReadTimeMap(userId);
+        }
+
+        @SingleInvalidCache(namespace = NAMESPACE_EXPIRE_READ_TIME, key = "#userId")
+        public void removeCache(long userId) {
+        }
+    }
 
     /**
      * 不允许直接调用，{@link com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade#addDeadLineReadTime}
@@ -53,7 +69,7 @@ public class ExpireReadTimeService {
                 throw new IllegalStateException("update expire read time error, userId:" + userId);
             }
         }
-        removeCache(userId);
+        delegate.removeCache(userId);
     }
 
     public long getExpireTime(long userId, boolean useCache) {
@@ -75,30 +91,8 @@ public class ExpireReadTimeService {
         return getExpireReadTimeMap(userId, useCache).get(platform);
     }
 
-    @SuppressWarnings("unchecked")
     public Map<String, ExpireReadTime> getExpireReadTimeMap(long userId, boolean useCache) {
-        if (!useCache) {
-            return expireReadTimeMapper.getExpireReadTimeMap(userId);
-        }
-
-        String key = keyMaker.make(NAMESPACE_EXPIRE_READ_TIME, userId);
-        Object obj = nkvService.get(key);
-        if (obj instanceof Map) {
-            return (Map<String, ExpireReadTime>) obj;
-        }
-
-        Map<String, ExpireReadTime> map = expireReadTimeMapper.getExpireReadTimeMap(userId);
-        nkvService.set(key, map, DateConstants.SECONDS_FIVE_MINUTES);
-        return map;
-    }
-
-    public void removeCache(long userId) {
-        String key = keyMaker.make(NAMESPACE_EXPIRE_READ_TIME, userId);
-        for (int i = 0; i < 3; i++) {
-            if (nkvService.remove(key)) {
-                return;
-            }
-        }
+        return delegate.getExpireReadTimeMap(userId, useCache);
     }
 
     public Map<Long, Long> getExpireTimes(Collection<Long> userIds) {
