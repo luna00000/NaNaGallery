@@ -46,7 +46,6 @@ public class CommonConfig {
          */
         int MAX_BOOK_REVIEW_BOOK_ITEM = 1000;
 
-
         /**
          * 问题最大长度
          */
@@ -119,5 +118,17 @@ public class CommonConfig {
          * 用于aso idfa上报的交换器
          */
         String ASO_EXCHANGE = "comic.aso.idfa";
+    }
+
+    public interface SPEL {
+        /**
+         * 用于判断当前是否处于开发环境的spel表达式
+         */
+        String DEV_MODE = "T(com.netease.snailreader.service.readtime.impl.constant.CommonConstants).CURRENT_ENV.isDevMode()";
+
+        /**
+         * 用于判断当前是否处于生产环境的spel表达式
+         */
+        String PRODUCT_MODE = "!" + DEV_MODE;
     }
 }

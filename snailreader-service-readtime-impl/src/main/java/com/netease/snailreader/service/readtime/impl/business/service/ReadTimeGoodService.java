@@ -6,14 +6,12 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.netease.snailreader.common.component.keymaker.KeyMaker;
-import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.sql.SqlQuery;
-import com.netease.snailreader.service.readtime.impl.constant.CommonConstants;
+import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeGoodMapper;
-import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 
 /**
  * @author baizhichao
@@ -21,29 +19,27 @@ import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 @Service
 public class ReadTimeGoodService {
 
-    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(ReadTimeGoodService.class);
-
     @Autowired
-    private ReadTimeGoodMapper readTimeGoodMapper;
+    private Delegate delegate;
 
-    @Autowired
-    private NkvService nkvService;
+    @Service
+    static class Delegate {
 
-    @SuppressWarnings("unchecked")
+        @Autowired
+        private ReadTimeGoodMapper readTimeGoodMapper;
+
+        @SingleCache(namespace = "goods",
+                     key = "'v1'",
+                     condition = CommonConfig.SPEL.PRODUCT_MODE,
+                     expireSeconds = DateConstants.SECONDS_PER_MINUTE)
+        public List<ReadTimeGood> getGoods() {
+            SqlQuery sqlQuery = new SqlQuery().orderDesc("OrderIndex");
+            return readTimeGoodMapper.getGoods(sqlQuery);
+        }
+    }
+
     public List<ReadTimeGood> getGoods() {
-        String key = keyMaker.make("goods");
-        Object obj = nkvService.get(key);
-        if (obj instanceof List) {
-            return (List<ReadTimeGood>) obj;
-        }
-
-        SqlQuery sqlQuery = new SqlQuery().orderDesc("OrderIndex");
-        List<ReadTimeGood> goods = readTimeGoodMapper.getGoods(sqlQuery);
-        if (!goods.isEmpty()) {
-            int cacheSeconds = CommonConstants.CURRENT_ENV.isDevMode() ? 1 : DateConstants.SECONDS_PER_MINUTE;
-            nkvService.set(key, goods, cacheSeconds);
-        }
-        return goods;
+        return delegate.getGoods();
     }
 
     public ReadTimeGood getGood(long goodId) {

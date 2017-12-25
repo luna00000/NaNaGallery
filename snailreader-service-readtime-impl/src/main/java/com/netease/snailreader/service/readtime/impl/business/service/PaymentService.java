@@ -10,9 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.netease.snailreader.common.component.keymaker.KeyMaker;
-import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.nos.NosService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.CollectionUtil;
@@ -28,17 +26,28 @@ import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 @Service
 public class PaymentService {
 
-    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(PaymentService.class);
-
-    @Autowired
-    private NkvService nkvService;
-
-    @Autowired
-    @Qualifier("publicNosService")
-    private NosService nosService;
-
     @Autowired
     private PaymentMapper paymentMapper;
+
+    @Autowired
+    private Delegate delegate;
+
+    @Service
+    static class Delegate {
+        @Autowired
+        @Qualifier("publicNosService")
+        private NosService nosService;
+
+        @SingleCache(namespace = "receipt", key = "#receiptKey", expireSeconds = DateConstants.SECONDS_PER_DAY)
+        public String getReceipt(String receiptKey) {
+            try {
+                String receipt = nosService.getNotNullText(receiptKey, "UTF-8");
+                return receipt;
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
 
     public int addPayment(Payment payment) {
         return paymentMapper.addPayment(payment);
@@ -73,21 +82,8 @@ public class PaymentService {
         if (payment.getPayPlatform() != PayPlatform.APPLE) {
             return null;
         }
-
         JsonNode detailInfo = JacksonUtil.readTree(payment.getDetailInfo());
         String receiptKey = detailInfo.get("receiptKey").asText();
-        String key = keyMaker.make("receipt", receiptKey);
-        Object obj = nkvService.get(key);
-        if (obj instanceof String) {
-            return (String) obj;
-        }
-
-        try {
-            String receipt = nosService.getNotNullText(receiptKey, "UTF-8");
-            nkvService.set(key, receipt, DateConstants.SECONDS_PER_DAY);
-            return receipt;
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        return delegate.getReceipt(receiptKey);
     }
 }
