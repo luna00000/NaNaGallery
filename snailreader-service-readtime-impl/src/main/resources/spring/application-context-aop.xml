@@ -14,8 +14,21 @@
         </property>
     </bean>
 
-    <bean class="com.netease.snailreader.common.component.message.MessageAdvisor">
+    <bean class="com.netease.snailreader.common.component.concurrent.SyncExecuteAdvisor">
         <property name="order" value="1"/>
+        <property name="advice">
+            <bean class="com.netease.snailreader.common.component.concurrent.SyncExecuteInterceptor">
+                <property name="defaultSyncExecuteService">
+                    <bean class="com.netease.snailreader.common.component.concurrent.RedisSyncExecuteService">
+                        <constructor-arg name="stringRedisTemplate" ref="stringRedisTemplate"/>
+                    </bean>
+                </property>
+            </bean>
+        </property>
+    </bean>
+
+    <bean class="com.netease.snailreader.common.component.message.MessageAdvisor">
+        <property name="order" value="5"/>
         <property name="advice">
             <bean class="com.netease.snailreader.common.component.message.MessageInterceptor">
                 <property name="defaultRabbitTemplate" ref="rabbitTemplate"/>
