@@ -51,7 +51,7 @@ public class LocalReadTimeService {
 
         @SyncExecute(namespace = NAMESPACE_COUNTDOWN_READ_TIMES,
                      key = "#userId + '#' + #thisObject.getDayTime(#time)",
-                     expireMills = 10000,
+                     expireMillis = 10000,
                      timeoutMillis = 2000)
         @SingleCache(namespace = NAMESPACE_COUNTDOWN_READ_TIMES,
                      key = "#userId + '#' + #thisObject.getDayTime(#time)",
@@ -70,7 +70,7 @@ public class LocalReadTimeService {
 
         @SyncExecute(namespace = NAMESPACE_COUNTDOWN_READ_TIMES,
                      key = "#userId + '#' + #thisObject.getDayTime(#time)",
-                     expireMills = 10000,
+                     expireMillis = 10000,
                      timeoutMillis = 2000)
         @SingleInvalidCache(namespace = NAMESPACE_COUNTDOWN_READ_TIMES,
                             key = "#userId + '#' + #thisObject.getDayTime(#time)")

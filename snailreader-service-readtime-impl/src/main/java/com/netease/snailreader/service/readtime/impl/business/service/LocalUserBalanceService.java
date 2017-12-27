@@ -42,7 +42,7 @@ public class LocalUserBalanceService {
         @SyncExecute(namespace = NAMESPACE_USER_BALANCE,
                      key = "#userId",
                      condition = "#useCache",
-                     expireMills = 10000,
+                     expireMillis = 10000,
                      timeoutMillis = 2000)
         @SingleCache(namespace = NAMESPACE_USER_BALANCE,
                      key = "#userId",
@@ -52,7 +52,7 @@ public class LocalUserBalanceService {
             return userBalanceMapper.getPlatformUserBalanceMap(userId);
         }
 
-        @SyncExecute(namespace = NAMESPACE_USER_BALANCE, key = "#userId", expireMills = 10000, timeoutMillis = 2000)
+        @SyncExecute(namespace = NAMESPACE_USER_BALANCE, key = "#userId", expireMillis = 10000, timeoutMillis = 2000)
         @SingleInvalidCache(namespace = NAMESPACE_USER_BALANCE, key = "#userId")
         public void removeUserBalanceCache(long userId) {
         }
