@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
-import com.netease.snailreader.common.component.concurrent.annotation.SyncExecute;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserBalanceMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserBalanceRecordMapper;
@@ -39,21 +38,16 @@ public class LocalUserBalanceService {
         @Autowired
         private UserBalanceMapper userBalanceMapper;
 
-        @SyncExecute(namespace = NAMESPACE_USER_BALANCE,
-                     key = "#userId",
-                     condition = "#useCache",
-                     expireMillis = 10000,
-                     timeoutMillis = 2000)
         @SingleCache(namespace = NAMESPACE_USER_BALANCE,
                      key = "#userId",
                      condition = "#useCache",
-                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
+                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
+                     sync = true)
         public Map<String, UserBalance> getPlatformUserBalanceMap(long userId, boolean useCache) {
             return userBalanceMapper.getPlatformUserBalanceMap(userId);
         }
 
-        @SyncExecute(namespace = NAMESPACE_USER_BALANCE, key = "#userId", expireMillis = 10000, timeoutMillis = 2000)
-        @SingleInvalidCache(namespace = NAMESPACE_USER_BALANCE, key = "#userId")
+        @SingleInvalidCache(namespace = NAMESPACE_USER_BALANCE, key = "#userId", sync = true)
         public void removeUserBalanceCache(long userId) {
         }
     }

@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
-import com.netease.snailreader.common.component.concurrent.annotation.SyncExecute;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ExpireReadTimeMapper;
@@ -37,24 +36,16 @@ public class ExpireReadTimeService {
         @Autowired
         private ExpireReadTimeMapper expireReadTimeMapper;
 
-        @SyncExecute(namespace = NAMESPACE_EXPIRE_READ_TIME,
-                     key = "#userId",
-                     condition = "#useCache",
-                     expireMillis = 10000,
-                     timeoutMillis = 2000)
         @SingleCache(namespace = NAMESPACE_EXPIRE_READ_TIME,
                      key = "#userId",
                      condition = "#useCache",
-                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
+                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
+                     sync = true)
         public Map<String, ExpireReadTime> getExpireReadTimeMap(long userId, boolean useCache) {
             return expireReadTimeMapper.getExpireReadTimeMap(userId);
         }
 
-        @SyncExecute(namespace = NAMESPACE_EXPIRE_READ_TIME,
-                     key = "#userId",
-                     expireMillis = 10000,
-                     timeoutMillis = 2000)
-        @SingleInvalidCache(namespace = NAMESPACE_EXPIRE_READ_TIME, key = "#userId")
+        @SingleInvalidCache(namespace = NAMESPACE_EXPIRE_READ_TIME, key = "#userId", sync = true)
         public void removeCache(long userId) {
         }
     }

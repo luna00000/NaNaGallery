@@ -10,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
-import com.netease.snailreader.common.component.concurrent.annotation.SyncExecute;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserCoinMapper;
@@ -46,29 +45,24 @@ public class LocalUserCoinService {
         @Autowired
         private UserCoinRecordMapper userCoinRecordMapper;
 
-        @SyncExecute(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId", expireMillis = 10000, timeoutMillis = 2000)
         @SingleCache(namespace = NAMESPACE_CONVERTED_TIMES,
                      key = "#userId",
-                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
+                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
+                     sync = true)
         public int getConvertedTimes(long userId) {
             Integer result = userCoinRecordMapper.getConvertedTimes(userId);
             return result == null ? 0 : result;
         }
 
-        @SyncExecute(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId", expireMillis = 10000, timeoutMillis = 2000)
-        @SingleInvalidCache(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId")
+        @SingleInvalidCache(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId", sync = true)
         public void removeConvertedTimesCache(long userId) {
         }
 
-        @SyncExecute(namespace = NAMESPACE_USER_COINS,
-                     key = "#userId",
-                     condition = "#useCache",
-                     expireMillis = 10000,
-                     timeoutMillis = 2000)
         @SingleCache(namespace = NAMESPACE_USER_COINS,
                      key = "#userId",
                      condition = "#useCache",
-                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
+                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
+                     sync = true)
         public Map<String, Map<Integer, UserCoin>> getUserCoinMapByPlatformType(long userId, boolean useCache) {
             List<UserCoin> userCoins = userCoinMapper.getUserCoins(userId);
             Map<String, Map<Integer, UserCoin>> result = new HashMap<>();
@@ -83,8 +77,7 @@ public class LocalUserCoinService {
             return result;
         }
 
-        @SyncExecute(namespace = NAMESPACE_USER_COINS, key = "#userId", expireMillis = 10000, timeoutMillis = 2000)
-        @SingleInvalidCache(namespace = NAMESPACE_USER_COINS, key = "#userId")
+        @SingleInvalidCache(namespace = NAMESPACE_USER_COINS, key = "#userId", sync = true)
         public void removeUserCoinsCache(long userId) {
         }
     }
