@@ -46,7 +46,7 @@ public class LocalUserCoinService {
         @Autowired
         private UserCoinRecordMapper userCoinRecordMapper;
 
-        @SyncExecute(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId", expireMills = 20000, timeoutMillis = 2000)
+        @SyncExecute(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId", expireMills = 10000, timeoutMillis = 2000)
         @SingleCache(namespace = NAMESPACE_CONVERTED_TIMES,
                      key = "#userId",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
@@ -55,7 +55,7 @@ public class LocalUserCoinService {
             return result == null ? 0 : result;
         }
 
-        @SyncExecute(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId", expireMills = 20000, timeoutMillis = 2000)
+        @SyncExecute(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId", expireMills = 10000, timeoutMillis = 2000)
         @SingleInvalidCache(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId")
         public void removeConvertedTimesCache(long userId) {
         }
@@ -63,7 +63,7 @@ public class LocalUserCoinService {
         @SyncExecute(namespace = NAMESPACE_USER_COINS,
                      key = "#userId",
                      condition = "#useCache",
-                     expireMills = 20000,
+                     expireMills = 10000,
                      timeoutMillis = 2000)
         @SingleCache(namespace = NAMESPACE_USER_COINS,
                      key = "#userId",
@@ -83,7 +83,7 @@ public class LocalUserCoinService {
             return result;
         }
 
-        @SyncExecute(namespace = NAMESPACE_USER_COINS, key = "#userId", expireMills = 20000, timeoutMillis = 2000)
+        @SyncExecute(namespace = NAMESPACE_USER_COINS, key = "#userId", expireMills = 10000, timeoutMillis = 2000)
         @SingleInvalidCache(namespace = NAMESPACE_USER_COINS, key = "#userId")
         public void removeUserCoinsCache(long userId) {
         }

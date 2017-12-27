@@ -40,7 +40,7 @@ public class ExpireReadTimeService {
         @SyncExecute(namespace = NAMESPACE_EXPIRE_READ_TIME,
                      key = "#userId",
                      condition = "#useCache",
-                     expireMills = 20000,
+                     expireMills = 10000,
                      timeoutMillis = 2000)
         @SingleCache(namespace = NAMESPACE_EXPIRE_READ_TIME,
                      key = "#userId",
@@ -50,7 +50,7 @@ public class ExpireReadTimeService {
             return expireReadTimeMapper.getExpireReadTimeMap(userId);
         }
 
-        @SyncExecute(namespace = NAMESPACE_EXPIRE_READ_TIME, key = "#userId", expireMills = 20000, timeoutMillis = 2000)
+        @SyncExecute(namespace = NAMESPACE_EXPIRE_READ_TIME, key = "#userId", expireMills = 10000, timeoutMillis = 2000)
         @SingleInvalidCache(namespace = NAMESPACE_EXPIRE_READ_TIME, key = "#userId")
         public void removeCache(long userId) {
         }
