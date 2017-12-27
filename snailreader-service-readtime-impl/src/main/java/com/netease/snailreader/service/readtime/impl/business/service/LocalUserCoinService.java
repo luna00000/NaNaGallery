@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
+import com.netease.snailreader.common.component.concurrent.annotation.SyncExecute;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserCoinMapper;
@@ -45,6 +46,7 @@ public class LocalUserCoinService {
         @Autowired
         private UserCoinRecordMapper userCoinRecordMapper;
 
+        @SyncExecute(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId", expireMills = 20000, timeoutMillis = 2000)
         @SingleCache(namespace = NAMESPACE_CONVERTED_TIMES,
                      key = "#userId",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
@@ -53,10 +55,16 @@ public class LocalUserCoinService {
             return result == null ? 0 : result;
         }
 
+        @SyncExecute(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId", expireMills = 20000, timeoutMillis = 2000)
         @SingleInvalidCache(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId")
         public void removeConvertedTimesCache(long userId) {
         }
 
+        @SyncExecute(namespace = NAMESPACE_USER_COINS,
+                     key = "#userId",
+                     condition = "#useCache",
+                     expireMills = 20000,
+                     timeoutMillis = 2000)
         @SingleCache(namespace = NAMESPACE_USER_COINS,
                      key = "#userId",
                      condition = "#useCache",
@@ -75,6 +83,7 @@ public class LocalUserCoinService {
             return result;
         }
 
+        @SyncExecute(namespace = NAMESPACE_USER_COINS, key = "#userId", expireMills = 20000, timeoutMillis = 2000)
         @SingleInvalidCache(namespace = NAMESPACE_USER_COINS, key = "#userId")
         public void removeUserCoinsCache(long userId) {
         }
