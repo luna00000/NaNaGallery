@@ -14,9 +14,13 @@ public interface RechargeTradeMapper {
 
     int addRechargeTrade(RechargeTrade trade);
 
+    RechargeTrade getTradeByRechargeId(@Param("rechargeId") long rechargeId);
+
     RechargeTrade getTradeByRechargeNo(@Param("rechargeNo") String rechargeNo);
 
     int updateRechargeTradeAsPaid(@Param("rechargeId") long rechargeId, @Param("payTime") long payTime);
+
+    int updateRechargeTradeAsRefund(@Param("rechargeId") long rechargeId);
 
     List<RechargeTrade> getByPageQuery(SqlPageQuery sqlPageQuery);
 

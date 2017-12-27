@@ -7,11 +7,17 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  * @author baizhichao
  */
 public enum TradeStatus implements IntEnum {
+    //未付款
     UNPAID(0),
 
+    //已付款
     PAID(10),
 
-    CLOSE(20);
+    //超时未支付关闭
+    CLOSE(20),
+
+    //退款
+    REFUND(30);
 
     private TradeStatus(int intValue) {
         this.intValue = intValue;
