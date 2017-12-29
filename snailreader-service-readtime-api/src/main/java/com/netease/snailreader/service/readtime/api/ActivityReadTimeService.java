@@ -62,6 +62,37 @@ public interface ActivityReadTimeService {
                              long nowTime) throws ReadTimeServiceException;
 
     /**
+     * 为用户发放当天阅读时长，并添加活动参与记录
+     *
+     * @param activityCode  活动代号
+     * @param userId        用户id
+     * @param deviceId      设备id
+     * @param relatedId     活动记录参数
+     * @param extraInfo     活动记录参数
+     * @param status        活动记录参数
+     * @param giftReadTimes 赠送的当日阅读时长(秒)
+     * @return 活动参与记录(UserActivityRecord)的id
+     */
+    long addDayReadTimeGift(String activityCode, long userId, String deviceId, String relatedId, String extraInfo,
+                            int status, int giftReadTimes) throws ReadTimeServiceException;
+
+    /**
+     * 为用户发放蜗牛壳，并添加活动参与记录
+     *
+     * @param activityCode 活动代号
+     * @param userId       用户id
+     * @param deviceId     设备id
+     * @param relatedId    活动记录参数
+     * @param extraInfo    活动记录参数
+     * @param status       活动记录参数
+     * @param gainCoins    赠送的蜗牛壳数
+     * @param platform     客户端平台(蜗牛壳会加到这个平台)
+     * @return 活动参与记录(UserActivityRecord)的id
+     */
+    long addUserCoinGift(String activityCode, long userId, String deviceId, String relatedId, String extraInfo,
+                         int status, int gainCoins, String platform) throws ReadTimeServiceException;
+
+    /**
      * 添加客户端渠道礼包时长
      *
      * @param activityCode  活动代码

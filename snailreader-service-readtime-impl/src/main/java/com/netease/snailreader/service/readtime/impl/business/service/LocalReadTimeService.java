@@ -5,6 +5,8 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.component.cache.annotation.SingleCache;
+import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
@@ -23,53 +25,63 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
  */
 @Service
 public class LocalReadTimeService {
+
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(LocalReadTimeService.class);
 
-    private static final String NAMESPACE_COUNTDOWN_READ_TIMES = "countDownReadTimes_v2";
+    @Autowired
+    private NkvService nkvService;
 
     @Autowired
     private ReadTimeMapper readTimeMapper;
 
     @Autowired
-    private NkvService nkvService;
+    private Delegate delegate;
+
+    @Service
+    static class Delegate {
+        private static final String NAMESPACE_COUNTDOWN_READ_TIMES = "countDownReadTimes_v2";
+
+        @Autowired
+        private ReadTimeMapper readTimeMapper;
+
+        public int getDayTime(long time) {
+            return DateUtil.getIntDate(time);
+        }
+
+        @SingleCache(namespace = NAMESPACE_COUNTDOWN_READ_TIMES,
+                     key = "#userId + '#' + #thisObject.getDayTime(#time)",
+                     expireSeconds = DateConstants.SECONDS_PER_MINUTE,
+                     sync = true)
+        public int getCountDownReadTimes(long userId, long time) {
+            SqlQuery sqlQuery = new SqlQuery();
+            sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.COUNT_DOWN);
+            sqlQuery.andIn("Platform", ClientPlatform.getAppClient());
+            sqlQuery.andLessThanEquals("StartTime", time).andGreaterThan("EndTime", time);
+            Integer readTimes = readTimeMapper.sumReadTimesBySqlQuery(sqlQuery);
+            if (readTimes == null) {
+                readTimes = 0;
+            }
+            return readTimes;
+        }
+
+        @SingleInvalidCache(namespace = NAMESPACE_COUNTDOWN_READ_TIMES,
+                            key = "#userId + '#' + #thisObject.getDayTime(#time)",
+                            sync = true)
+        public void removeCountDownReadTimeCache(long userId, long time) {
+        }
+    }
 
     public void addReadTime(ReadTime readTime) {
         readTimeMapper.addReadTime(readTime);
 
         long userId = readTime.getUserId();
         if (readTime.getType() == ReadTimeType.COUNT_DOWN) {
-            removeCountDownReadTimeCache(userId, readTime.getStartTime());
+            delegate.removeCountDownReadTimeCache(userId, readTime.getStartTime());
         }
     }
 
     public int getCountDownReadTimes(long userId, long time) {
-        int dayTime = DateUtil.getIntDate(time);
-        String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime);
-        Object obj = nkvService.get(key);
-        if (obj instanceof Integer) {
-            return (int) obj;
-        }
-
-        SqlQuery sqlQuery = new SqlQuery();
-        sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.COUNT_DOWN);
-        sqlQuery.andIn("Platform", ClientPlatform.getAppClient());
-        sqlQuery.andLessThanEquals("StartTime", time).andGreaterThan("EndTime", time);
-        Integer readTimes = readTimeMapper.sumReadTimesBySqlQuery(sqlQuery);
-        if (readTimes == null) {
-            readTimes = 0;
-        }
-        nkvService.set(key, readTimes, DateConstants.SECONDS_FIVE_MINUTES);
-        return readTimes;
-    }
-
-    private void removeCountDownReadTimeCache(long userId, long time) {
-        int dayTime = DateUtil.getIntDate(time);
-        String key = keyMaker.make(NAMESPACE_COUNTDOWN_READ_TIMES, userId + "#" + dayTime);
-        for (int i = 0; i < 3; i++) {
-            if (nkvService.remove(key)) {
-                return;
-            }
-        }
+        return delegate.getCountDownReadTimes(userId, time);
     }
 
     public boolean alreadyGranted(long userId, ReadTimeGainWay gainWay) {

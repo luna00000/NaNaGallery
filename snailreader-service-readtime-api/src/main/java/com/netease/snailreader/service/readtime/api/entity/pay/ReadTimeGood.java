@@ -18,6 +18,11 @@ public class ReadTimeGood implements Serializable {
 
     private String imageUrl;
 
+    /**
+     * 标记url，一般用于活动强调突出
+     */
+    private String markImageUrl;
+
     private int days;
 
     private int money;
@@ -57,6 +62,14 @@ public class ReadTimeGood implements Serializable {
         this.imageUrl = imageUrl;
     }
 
+    public String getMarkImageUrl() {
+        return markImageUrl;
+    }
+
+    public void setMarkImageUrl(String markImageUrl) {
+        this.markImageUrl = markImageUrl;
+    }
+
     public int getDays() {
         return days;
     }
@@ -87,6 +100,6 @@ public class ReadTimeGood implements Serializable {
     }
 
     public boolean isAutoRenewable() {
-        return getItunesId() != null && getItunesId().endsWith("_renewable");
+        return getItunesId() != null && getItunesId().contains("_renewable");
     }
 }

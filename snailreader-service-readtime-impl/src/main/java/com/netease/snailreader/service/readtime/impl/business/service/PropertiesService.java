@@ -4,11 +4,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.netease.snailreader.common.component.keymaker.KeyMaker;
-import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.cache.annotation.SingleCache;
+import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
-import com.netease.snailreader.service.readtime.impl.constant.CommonConstants;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserPropertiesMapper;
@@ -18,15 +16,53 @@ import com.netease.snailreader.service.readtime.impl.dao.mapper.UserPropertiesMa
  */
 @Service
 public class PropertiesService {
-    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(PropertiesService.class);
 
     private static final long GLOBAL_SHARE_USER_ID = CommonConfig.UserId.USER_ID_SHARE_CONFIG;
 
     @Autowired
-    private UserPropertiesMapper userPropertiesMapper;
+    private Delegate delegate;
 
-    @Autowired
-    private NkvService nkvService;
+    @Service
+    static class Delegate {
+
+        private static final String NS_USER_PROPERTY = "userProperty";
+
+        @Autowired
+        private UserPropertiesMapper userPropertiesMapper;
+
+        @SingleCache(namespace = NS_USER_PROPERTY,
+                     key = "#userId + '#' + #propertyName",
+                     condition = CommonConfig.SPEL.PRODUCT_MODE,
+                     expireSeconds = DateConstants.SECONDS_PER_MINUTE,
+                     cacheNull = true)
+        public String get(long userId, PropertyName propertyName) {
+            String value = userPropertiesMapper.getUserProperty(userId, propertyName);
+            return value;
+        }
+
+        @SingleInvalidCache(namespace = NS_USER_PROPERTY, key = "#userId + '#' + #propertyName")
+        public void increment(long userId, PropertyName propertyName, int defaultValue) {
+            insertIfAbsent(userId, propertyName, String.valueOf(defaultValue));
+            userPropertiesMapper.incrementUserProperty(userId, propertyName);
+        }
+
+        @SingleInvalidCache(namespace = NS_USER_PROPERTY, key = "#userId + '#' + #propertyName")
+        public void decrement(long userId, PropertyName propertyName, int defaultValue) {
+            insertIfAbsent(userId, propertyName, String.valueOf(defaultValue));
+            userPropertiesMapper.decrementUserProperty(userId, propertyName);
+        }
+
+        @SingleInvalidCache(namespace = NS_USER_PROPERTY, key = "#userId + '#' + #propertyName")
+        public void insert(long userId, PropertyName propertyName, String value) {
+            userPropertiesMapper.addUserProperty(userId, propertyName, value);
+        }
+
+        private void insertIfAbsent(long userId, PropertyName propertyName, String value) {
+            if (get(userId, propertyName) == null) {
+                insert(userId, propertyName, value);
+            }
+        }
+    }
 
     /**
      * 获取全局共用配置项
@@ -47,21 +83,7 @@ public class PropertiesService {
      * 获取指定用户配置项
      */
     public String get(long userId, PropertyName propertyName) {
-        String name = propertyName.getStringValue();
-        String localKey = keyMaker.make(name, userId);
-        Object obj = nkvService.get(localKey);
-        if (obj instanceof String) {
-            return (String) obj;
-        } else if (obj != null) {
-            return null;
-        }
-
-        String value = userPropertiesMapper.getUserProperty(userId, propertyName);
-
-        int cacheSeconds = CommonConstants.CURRENT_ENV.isDevMode() ? 1 : DateConstants.SECONDS_PER_MINUTE;
-        nkvService.set(localKey, value == null ? 1 : value, cacheSeconds);
-
-        return value;
+        return delegate.get(userId, propertyName);
     }
 
     /**
@@ -146,9 +168,7 @@ public class PropertiesService {
     }
 
     public void increment(long userId, PropertyName propertyName, int defaultValue) {
-        insertIfAbsent(userId, propertyName, String.valueOf(defaultValue));
-        userPropertiesMapper.incrementUserProperty(userId, propertyName);
-        clearNkvCache(userId, propertyName);
+        delegate.increment(userId, propertyName, defaultValue);
     }
 
     public void decrement(long userId, PropertyName userProperties) {
@@ -156,23 +176,10 @@ public class PropertiesService {
     }
 
     public void decrement(long userId, PropertyName propertyName, int defaultValue) {
-        insertIfAbsent(userId, propertyName, String.valueOf(defaultValue));
-        userPropertiesMapper.decrementUserProperty(userId, propertyName);
-        clearNkvCache(userId, propertyName);
+        delegate.decrement(userId, propertyName, defaultValue);
     }
 
     private void insert(long userId, PropertyName propertyName, String value) {
-        userPropertiesMapper.addUserProperty(userId, propertyName, value);
-        clearNkvCache(userId, propertyName);
-    }
-
-    private void insertIfAbsent(long userId, PropertyName propertyName, String value) {
-        if (get(userId, propertyName) == null) {
-            insert(userId, propertyName, value);
-        }
-    }
-
-    private void clearNkvCache(long userId, PropertyName propertyName) {
-        nkvService.remove(keyMaker.make(propertyName.getStringValue(), userId));
+        delegate.insert(userId, propertyName, value);
     }
 }

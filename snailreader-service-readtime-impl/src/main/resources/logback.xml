@@ -1,6 +1,9 @@
 <configuration debug="true" scan="true" scanPeriod="30 seconds">
     <property resource="constants.properties"/>
 
+    <logger name="com.netease.snailreader.common.component.concurrent.RedisSyncExecuteService" level="DEBUG"/>
+    <logger name="com.netease.snailreader.common.component.cache.CacheInterceptor" level="DEBUG"/>
+
     <root level="INFO">
         <appender class="ch.qos.logback.core.ConsoleAppender">
             <encoder>

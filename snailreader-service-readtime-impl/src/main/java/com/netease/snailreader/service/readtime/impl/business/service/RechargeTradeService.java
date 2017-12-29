@@ -36,6 +36,10 @@ public class RechargeTradeService {
         rechargeTradeMapper.addRechargeTrade(trade);
     }
 
+    public RechargeTrade getTradeByRechargeId(long rechargeId) {
+        return rechargeTradeMapper.getTradeByRechargeId(rechargeId);
+    }
+
     public RechargeTrade getTradeByRechargeNo(String rechargeNo) {
         return rechargeTradeMapper.getTradeByRechargeNo(rechargeNo);
     }
@@ -49,6 +53,18 @@ public class RechargeTradeService {
         int count = rechargeTradeMapper.updateRechargeTradeAsPaid(rechargeId, payTime);
         if (count != 1) {
             throw new IllegalStateException("update trade as paid error, rechargeId:" + rechargeId);
+        }
+    }
+
+    /**
+     * 不建议直接调用，因为有一些额外的工作需要完成<br>
+     * 完整的过程参考 {@link com.netease.snailreader.service.readtime.impl.RechargeServiceImpl#confirmRefund(long, long, long)}
+     */
+    @Deprecated
+    public void updateRechargeTradeAsRefund(long rechargeId) {
+        int count = rechargeTradeMapper.updateRechargeTradeAsRefund(rechargeId);
+        if (count != 1) {
+            throw new IllegalStateException("update trade as refund error, rechargeId:" + rechargeId);
         }
     }
 
