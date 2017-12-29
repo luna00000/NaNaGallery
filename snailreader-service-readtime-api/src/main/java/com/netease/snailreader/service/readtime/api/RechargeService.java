@@ -64,4 +64,11 @@ public interface RechargeService {
     PayInfo getPayUrl(long userId, RechargeGood good, String payMethod, String clientPlatform, String deviceId,
                       String channelId, String ip, String notifyUrl, String returnUrl,
                       Map<String, String> extraMap) throws ReadTimeServiceException;
+
+    /**
+     * @param refundId   待退款的退款记录id
+     * @param rechargeId 退款对应的充值订单id
+     * @param userId     退款订单对应的用户id
+     */
+    void confirmRefund(long refundId, long rechargeId, long userId) throws ReadTimeServiceException;
 }

@@ -12,6 +12,13 @@
         ]]>
     </insert>
 
+    <select id="getTradeByRechargeId" parameterType="map" resultType="RechargeTrade">
+        <![CDATA[
+            select * from RechargeTrade
+            where RechargeId = #{rechargeId}
+        ]]>
+    </select>
+
     <select id="getTradeByRechargeNo" parameterType="map" resultType="RechargeTrade">
         <![CDATA[
             select * from RechargeTrade
@@ -24,6 +31,14 @@
             update RechargeTrade
             set TradeStatus = 10, PayTime = #{payTime}, UpdateTime = unix_timestamp()*1000
             where RechargeId = #{rechargeId} and TradeStatus = 0
+        ]]>
+    </update>
+
+    <update id="updateRechargeTradeAsRefund" parameterType="map">
+        <![CDATA[
+            update RechargeTrade
+            set TradeStatus = 30, UpdateTime = unix_timestamp()*1000
+            where RechargeId = #{rechargeId} and TradeStatus = 10
         ]]>
     </update>
 

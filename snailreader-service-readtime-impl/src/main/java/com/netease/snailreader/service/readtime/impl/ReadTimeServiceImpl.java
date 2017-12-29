@@ -150,7 +150,5 @@ public class ReadTimeServiceImpl implements ReadTimeService {
                                                        balanceGainWay.getDescription(), platform, deviceId);
             }
         });
-        //FIXME 缓兵之计
-        expireReadTimeService.removeCache(userId);
     }
 }

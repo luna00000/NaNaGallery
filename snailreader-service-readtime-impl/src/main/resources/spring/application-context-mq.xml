@@ -18,6 +18,7 @@
         <property name="connectionFactory" ref="rabbitConnectionFactory"/>
         <property name="concurrentConsumers" value="1"/>
         <property name="maxConcurrentConsumers" value="10"/>
+        <property name="autoStartup" value="#{ '${mode}' != 'dev' }"/>
     </bean>
 
 </beans>

@@ -10,10 +10,15 @@ import com.netease.snailreader.service.readtime.api.RechargeService;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.RechargeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
+import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.RechargeGoodService;
+import com.netease.snailreader.service.readtime.impl.business.service.RechargeTradeRefundService;
 import com.netease.snailreader.service.readtime.impl.business.service.RechargeTradeService;
+import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.RechargeTradeRefund;
 
 /**
  * @author baizhichao
@@ -22,10 +27,19 @@ import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
 public class RechargeServiceImpl extends PaySupport implements RechargeService {
 
     @Autowired
+    private TransactionSupport transactionSupport;
+
+    @Autowired
     private RechargeGoodService rechargeGoodService;
 
     @Autowired
     private RechargeTradeService rechargeTradeService;
+
+    @Autowired
+    private RechargeTradeRefundService rechargeTradeRefundService;
+
+    @Autowired
+    private LocalUserBalanceService localUserBalanceService;
 
     @Override
     public List<RechargeGood> getGoods() throws ReadTimeServiceException {
@@ -65,5 +79,37 @@ public class RechargeServiceImpl extends PaySupport implements RechargeService {
             throw new ReadTimeServiceException(e);
         }
         return trade;
+    }
+
+    @Override
+    public void confirmRefund(final long refundId, final long rechargeId,
+                              final long userId) throws ReadTimeServiceException {
+        final RechargeTradeRefund refund = rechargeTradeRefundService.getRefund(refundId);
+        if (refund.getRechargeId() != rechargeId || refund.getUserId() != userId) {
+            throw new IllegalArgumentException("the param mismatch of the refund");
+        }
+
+        final RechargeTrade trade = rechargeTradeService.getTradeByRechargeId(rechargeId);
+        if (trade == null) {
+            throw new IllegalArgumentException("can not find rechargeTrade of " + rechargeId);
+        }
+
+        transactionSupport.doWithTransaction(new Runnable() {
+            @SuppressWarnings("deprecation")
+            @Override
+            public void run() {
+                rechargeTradeRefundService.finishRefund(refundId);
+                rechargeTradeService.updateRechargeTradeAsRefund(rechargeId);
+
+                int gainMoney = -refund.getMoney();
+                UserBalanceGainWay gainWay = UserBalanceGainWay.RECHARGE_REFUND;
+                String relatedId = String.valueOf(refundId);
+                String platform = trade.getPlatform();
+                String deviceId = trade.getDeviceId();
+                localUserBalanceService
+                        .addUserBalance(userId, gainMoney, gainWay.getIntValue(), relatedId, gainWay.getDescription(),
+                                        platform, deviceId);
+            }
+        });
     }
 }

@@ -5,12 +5,10 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.netease.snailreader.common.component.keymaker.KeyMaker;
-import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
-import com.netease.snailreader.service.readtime.impl.constant.CommonConstants;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.CoinGoodMapper;
 
@@ -20,29 +18,27 @@ import com.netease.snailreader.service.readtime.impl.dao.mapper.CoinGoodMapper;
 @Service
 public class CoinGoodService {
 
-    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(CoinGoodService.class);
-
     @Autowired
-    private NkvService nkvService;
+    private Delegate delegate;
 
-    @Autowired
-    private CoinGoodMapper coinGoodMapper;
+    @Service
+    static class Delegate {
 
-    @SuppressWarnings("unchecked")
+        @Autowired
+        private CoinGoodMapper coinGoodMapper;
+
+        @SingleCache(namespace = "goods",
+                     key = "'v1'",
+                     condition = CommonConfig.SPEL.PRODUCT_MODE,
+                     expireSeconds = DateConstants.SECONDS_PER_MINUTE)
+        public List<CoinGood> getGoods() {
+            SqlQuery sqlQuery = new SqlQuery().orderDesc("OrderIndex");
+            return coinGoodMapper.getGoods(sqlQuery);
+        }
+    }
+
     public List<CoinGood> getGoods() {
-        String key = keyMaker.make("goods");
-        Object obj = nkvService.get(key);
-        if (obj instanceof List) {
-            return (List<CoinGood>) obj;
-        }
-
-        SqlQuery sqlQuery = new SqlQuery().orderDesc("OrderIndex");
-        List<CoinGood> goods = coinGoodMapper.getGoods(sqlQuery);
-        if (!goods.isEmpty()) {
-            int cacheSeconds = CommonConstants.CURRENT_ENV.isDevMode() ? 1 : DateConstants.SECONDS_PER_MINUTE;
-            nkvService.set(key, goods, cacheSeconds);
-        }
-        return goods;
+        return delegate.getGoods();
     }
 
     public CoinGood getGood(long goodId) {
