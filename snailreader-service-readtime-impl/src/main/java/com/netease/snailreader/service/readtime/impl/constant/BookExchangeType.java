@@ -8,7 +8,9 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
 public enum BookExchangeType implements IntEnum {
 
     //正常兑换
-    NORMAL(0),;
+    NORMAL(0),
+    //买时长赠送电子书活动
+    ACTIVITY_BUY_READ_TIME_GIVE_AWAY_E_BOOK(1);
 
     private BookExchangeType(int intValue) {
         this.intValue = intValue;
@@ -24,5 +26,14 @@ public enum BookExchangeType implements IntEnum {
     @Override
     public boolean isNull() {
         return false;
+    }
+
+    public static BookExchangeType of(int code) {
+        for (BookExchangeType bookExchangeType : BookExchangeType.values()) {
+            if (code == bookExchangeType.getIntValue()) {
+                return bookExchangeType;
+            }
+        }
+        return null;
     }
 }

@@ -1,16 +1,7 @@
 package com.netease.snailreader.service.readtime.impl;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
+import com.google.common.collect.Lists;
+import com.google.common.collect.Sets;
 import com.netease.snailreader.service.readtime.api.UserCoinService;
 import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
@@ -25,6 +16,11 @@ import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoin;
+import org.apache.commons.collections.CollectionUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
 
 /**
  * @author baizhichao
@@ -142,6 +138,64 @@ public class UserCoinServiceImpl implements UserCoinService {
                 }
             }
         });
+    }
+
+    @Override
+    public void exchangeBookOfGivingAway(final long userId, final List<Long> bookIds, final int exchangeType, final int originalUseCoins, final int useCostCoins, final int finalUseCoins, String platform, String deviceId) throws ReadTimeServiceException {
+        if (CollectionUtils.isEmpty(bookIds)) {
+            return;
+        }
+        //对用户已经兑换过的电子书予以忽略
+        final List<Long> bookIdsNotExchanged = getNotExchangedBookIds(userId, bookIds);
+        if (CollectionUtils.isEmpty(bookIdsNotExchanged)) {
+            return;
+        }
+
+        transactionSupport.doWithTransaction(new Runnable() {
+            @Override
+            public void run() {
+                for (Long bookId : bookIdsNotExchanged) {
+                    BookExchangeRecord record = new BookExchangeRecord();
+                    record.setUserId(userId);
+                    record.setBookId(bookId);
+                    record.setExchangeType(exchangeType);
+                    record.setUseCoins(finalUseCoins);
+                    record.setUseCostCoins(useCostCoins);
+                    record.setOriginalUseCoins(originalUseCoins);
+                    long time = System.currentTimeMillis();
+                    record.setCreateTime(time);
+                    record.setUpdateTime(time);
+                    try {
+                        bookExchangeService.addRecord(record);
+                    } catch (Exception e) {
+                        throw new RuntimeException("exchangeBookOfGivingAway occur error ", e);
+                    }
+                }
+            }
+        });
+
+    }
+
+    /**
+     * 获取指定userId的未兑换的bookId列表
+     *
+     * @param userId  指定userId
+     * @param bookIds 指定的bookIds
+     * @return 指定userId的未兑换的bookId列表
+     */
+    private List<Long> getNotExchangedBookIds(long userId, List<Long> bookIds) {
+        List<BookExchangeRecord> exchangedBooks = bookExchangeService.getRecords(userId, bookIds);
+        if (CollectionUtils.isEmpty(exchangedBooks)) {
+            return bookIds;
+        }
+
+        Set<Long> exchangedBookIds = Sets.newHashSetWithExpectedSize(exchangedBooks.size());
+        for (BookExchangeRecord exchangedBook : exchangedBooks) {
+            exchangedBookIds.add(exchangedBook.getBookId());
+        }
+
+        Sets.SetView<Long> notExchangedBookIds = Sets.difference(new HashSet<>(bookIds), exchangedBookIds);
+        return Lists.newArrayList(notExchangedBookIds);
     }
 
     @Override

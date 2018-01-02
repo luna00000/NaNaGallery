@@ -57,6 +57,21 @@ public interface UserCoinService {
                       String deviceId) throws ReadTimeServiceException;
 
     /**
+     * 买时长赠送电子书的兑换电子书
+     *
+     * @param userId           用户id
+     * @param bookIds          待兑换书籍Id列表
+     * @param exchangeType     兑换类型 see BookExchangeType
+     * @param originalUseCoins 使用蜗牛壳数（原价）
+     * @param useCostCoins     使用成本的蜗牛壳数量
+     * @param finalUseCoins    最终使用蜗牛壳数（剔除折扣后的价格）
+     * @param platform         客户端平台
+     * @param deviceId         客户端设备id
+     */
+    void exchangeBookOfGivingAway(long userId, List<Long> bookIds, int exchangeType, int originalUseCoins, int useCostCoins, int finalUseCoins, String platform,
+                                  String deviceId) throws ReadTimeServiceException;
+
+    /**
      * 获取所有的蜗牛壳商品，客户端需根据场景过滤
      *
      * @return 蜗牛壳商品列表
