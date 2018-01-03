@@ -170,6 +170,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
             Map<String, Object> map = new HashMap<>();
             map.put("userId", userId);
             map.put("goodId", good.getGoodId());
+            map.put("days", days);
             map.put("relatedId", relatedId);
             return map;
         }
