@@ -2,24 +2,28 @@ package com.netease.snailreader.service.readtime.impl;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
+import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.UserCoinService;
 import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
-import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
-import com.netease.snailreader.service.readtime.impl.business.service.CoinGoodService;
-import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
-import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
+import com.netease.snailreader.service.readtime.impl.business.service.*;
+import com.netease.snailreader.service.readtime.impl.business.service.activity.UserActivityRecordService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.BookExchangeType;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
+import com.netease.snailreader.service.readtime.impl.entity.Book;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoin;
+import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivityRecord;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.util.*;
 
 /**
@@ -42,6 +46,12 @@ public class UserCoinServiceImpl implements UserCoinService {
 
     @Autowired
     private LocalUserBalanceService localUserBalanceService;
+
+    @Resource
+    private BookService bookService;
+
+    @Resource
+    private UserActivityRecordService userActivityRecordService;
 
     private Comparator<UserCoin> userCoinComparator = new Comparator<UserCoin>() {
         @Override
@@ -141,7 +151,9 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     @Override
-    public void exchangeBookOfGivingAway(final long userId, final List<Long> bookIds, final int exchangeType, final int originalUseCoins, final int useCostCoins, final int finalUseCoins, String platform, String deviceId) throws ReadTimeServiceException {
+    public void exchangeBookOfGivingAway(final String activityCode, final Integer days, final Integer money, final String tradeNo, final Integer userActivityStatus,
+                                         final Long userId, List<Long> bookIds, final Integer exchangeType, final Integer useCostCoins, final Integer finalUseCoins, String platform,
+                                         String deviceId) throws ReadTimeServiceException {
         if (CollectionUtils.isEmpty(bookIds)) {
             return;
         }
@@ -150,23 +162,32 @@ public class UserCoinServiceImpl implements UserCoinService {
         if (CollectionUtils.isEmpty(bookIdsNotExchanged)) {
             return;
         }
+        final Map<Long, Book> bookIdMapping = bookService.getBookMap(bookIdsNotExchanged);
 
         transactionSupport.doWithTransaction(new Runnable() {
             @Override
             public void run() {
+                UserActivityRecord record = new UserActivityRecord(userId, activityCode,
+                        JacksonUtil.toString(new ExtraInfo(days, money, tradeNo)), tradeNo,
+                        userActivityStatus);
+                userActivityRecordService.add(record);
+
                 for (Long bookId : bookIdsNotExchanged) {
-                    BookExchangeRecord record = new BookExchangeRecord();
-                    record.setUserId(userId);
-                    record.setBookId(bookId);
-                    record.setExchangeType(exchangeType);
-                    record.setUseCoins(finalUseCoins);
-                    record.setUseCostCoins(useCostCoins);
-                    record.setOriginalUseCoins(originalUseCoins);
+                    BookExchangeRecord exchangeRecord = new BookExchangeRecord();
+                    exchangeRecord.setUserId(userId);
+                    exchangeRecord.setBookId(bookId);
+                    exchangeRecord.setExchangeType(exchangeType);
+                    exchangeRecord.setUseCoins(finalUseCoins);
+                    exchangeRecord.setUseCostCoins(useCostCoins);
+                    Book book = bookIdMapping.get(bookId);
+                    if (book != null) {
+                        exchangeRecord.setOriginalUseCoins(book.getCostCoins());
+                    }
                     long time = System.currentTimeMillis();
-                    record.setCreateTime(time);
-                    record.setUpdateTime(time);
+                    exchangeRecord.setCreateTime(time);
+                    exchangeRecord.setUpdateTime(time);
                     try {
-                        bookExchangeService.addRecord(record);
+                        bookExchangeService.addRecord(exchangeRecord);
                     } catch (Exception e) {
                         throw new RuntimeException("exchangeBookOfGivingAway occur error ", e);
                     }
@@ -229,5 +250,21 @@ public class UserCoinServiceImpl implements UserCoinService {
                         .addUserBalance(userId, gainMoney, balanceGainWay, relatedId, description, platform, deviceId);
             }
         });
+    }
+
+    @Data
+    @NoArgsConstructor
+    static class ExtraInfo {
+        private Integer days;
+
+        private Integer money;
+
+        private String tradeNo;
+
+        public ExtraInfo(Integer days, Integer money, String tradeNo) {
+            this.days = days;
+            this.money = money;
+            this.tradeNo = tradeNo;
+        }
     }
 }
