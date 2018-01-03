@@ -1,12 +1,15 @@
 package com.netease.snailreader.service.readtime.impl;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.service.readtime.api.ReadTimeService;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
@@ -18,6 +21,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.LocalUserB
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGrantService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
@@ -50,6 +54,9 @@ public class ReadTimeServiceImpl implements ReadTimeService {
 
     @Autowired
     private LocalUserBalanceService localUserBalanceService;
+
+    @Autowired
+    private Delegate delegate;
 
     @Override
     public void addCountDownReadTime(long userId, int gainTimes, int gainWay, long nowTime, String relatedId,
@@ -125,30 +132,46 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     @Override
     public void buy(final long userId, final ReadTimeGood good, final String platform, final String deviceId,
                     final boolean isUnlock, final boolean autoBuy) throws ReadTimeServiceException {
-        transactionSupport.doWithTransaction(new Runnable() {
-            @Override
-            public void run() {
-                String relatedId = UUID.randomUUID().toString() + "#" + good.getGoodId();
+        ReadTimeGainWay readTimeGainWay = ReadTimeGainWay.BALANCE_BUY;
+        if (isUnlock) {
+            readTimeGainWay = autoBuy ? ReadTimeGainWay.AUTO_UNLOCK_BUY : ReadTimeGainWay.UNLOCK_BUY;
+        }
+        UserBalanceGainWay balanceGainWay = UserBalanceGainWay.BUY_READ_TIME;
+        if (isUnlock) {
+            balanceGainWay = autoBuy ? UserBalanceGainWay.AUTO_UNLOCK_READ_TIME : UserBalanceGainWay.UNLOCK_READ_TIME;
+        }
+        delegate.buyReadTime(userId, good, platform, deviceId, readTimeGainWay, balanceGainWay);
+    }
 
-                int days = good.getDays();
-                ReadTimeGainWay readTimeGainWay = ReadTimeGainWay.BALANCE_BUY;
-                if (isUnlock) {
-                    readTimeGainWay = autoBuy ? ReadTimeGainWay.AUTO_UNLOCK_BUY : ReadTimeGainWay.UNLOCK_BUY;
-                }
-                long time = System.currentTimeMillis();
-                readTimeFacade
-                        .addDeadLineReadTime(userId, days, readTimeGainWay.getIntValue(), time, relatedId, platform,
-                                             deviceId);
+    @Service
+    static class Delegate {
 
-                int gainMoney = -good.getMoney();
-                UserBalanceGainWay balanceGainWay = UserBalanceGainWay.BUY_READ_TIME;
-                if (isUnlock) {
-                    balanceGainWay =
-                            autoBuy ? UserBalanceGainWay.AUTO_UNLOCK_READ_TIME : UserBalanceGainWay.UNLOCK_READ_TIME;
-                }
-                localUserBalanceService.addUserBalance(userId, gainMoney, balanceGainWay.getIntValue(), relatedId,
-                                                       balanceGainWay.getDescription(), platform, deviceId);
-            }
-        });
+        @Autowired
+        private ReadTimeFacade readTimeFacade;
+
+        @Autowired
+        private LocalUserBalanceService localUserBalanceService;
+
+        @Transactional(rollbackFor = Exception.class)
+        @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "readtime.buy", body = "#returnValue")
+        public Map<String, Object> buyReadTime(long userId, ReadTimeGood good, String platform, String deviceId,
+                                               ReadTimeGainWay readTimeGainWay, UserBalanceGainWay balanceGainWay) {
+            String relatedId = UUID.randomUUID().toString() + "#" + good.getGoodId();
+
+            int days = good.getDays();
+            long time = System.currentTimeMillis();
+            readTimeFacade.addDeadLineReadTime(userId, days, readTimeGainWay.getIntValue(), time, relatedId, platform,
+                                               deviceId);
+
+            int gainMoney = -good.getMoney();
+            localUserBalanceService.addUserBalance(userId, gainMoney, balanceGainWay.getIntValue(), relatedId,
+                                                   balanceGainWay.getDescription(), platform, deviceId);
+
+            Map<String, Object> map = new HashMap<>();
+            map.put("userId", userId);
+            map.put("goodId", good.getGoodId());
+            map.put("relatedId", relatedId);
+            return map;
+        }
     }
 }
