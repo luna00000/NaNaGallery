@@ -53,9 +53,6 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     private ReadTimeFacade readTimeFacade;
 
     @Autowired
-    private LocalUserBalanceService localUserBalanceService;
-
-    @Autowired
     private Delegate delegate;
 
     @Override
