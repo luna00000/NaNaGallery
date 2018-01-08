@@ -70,6 +70,10 @@ public class PaymentService {
         }
     }
 
+    public List<String> retainExistUni(PayPlatform payPlatform, Collection<String> unis) {
+        return paymentMapper.retainExistUni(payPlatform, unis);
+    }
+
     public int countBySqlQuery(SqlQuery sqlQuery) {
         return paymentMapper.countBySqlQuery(sqlQuery);
     }

@@ -37,4 +37,16 @@
         ]]>
         <include refid="SqlQueryMapper.whereCondition"/>
     </select>
+
+    <select id="retainExistUni" parameterType="map" resultType="string">
+        <![CDATA[
+            select Uni from Payment
+            where PayPlatform = #{payPlatform} and Uni in
+        ]]>
+        <foreach collection="unis" item="uni" open="(" separator="," close=")">
+            <![CDATA[
+                #{uni}
+            ]]>
+        </foreach>
+    </select>
 </mapper>

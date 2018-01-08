@@ -197,13 +197,15 @@ public class ReadTimeFacade {
                                      String deviceId, String channelId, String ip) {
         List<String> lockKeys = new ArrayList<String>();
         try {
-            List<ItunesService.PurchaseInfo> infos = getPurchaseInfos(receiptInfo);
+            List<ItunesService.PurchaseInfo> infos = getPurchaseInfos(receiptInfo, false);
             for (ItunesService.PurchaseInfo info : infos) {
                 addIapTrade(userId, info, platform, deviceId, channelId, ip, lockKeys);
             }
 
             checkRestore(infos, platform, deviceId, ip);
 
+            infos = getPurchaseInfos(receiptInfo, true);
+            checkMiss(userId, infos);
             List<String> result = new ArrayList<String>(infos.size());
             for (ItunesService.PurchaseInfo info : infos) {
                 result.add(info.getTransactionId());
@@ -221,7 +223,23 @@ public class ReadTimeFacade {
         }
     }
 
-    private List<ItunesService.PurchaseInfo> getPurchaseInfos(ItunesService.ReceiptInfo receiptInfo) {
+    private void checkMiss(long userId, List<ItunesService.PurchaseInfo> infos) {
+        Set<String> unis = new HashSet<>(infos.size());
+        for (ItunesService.PurchaseInfo info : infos) {
+            unis.add(info.getUni());
+        }
+
+        unis.removeAll(paymentService.retainExistUni(PayPlatform.APPLE, unis));
+        if (!unis.isEmpty()) {
+            for (ItunesService.PurchaseInfo info : infos) {
+                if (unis.contains(info.getUni())) {
+                    logger.warn("miss purchase info, userId:{}, purchase info:{}", userId, info.toJsonString());
+                }
+            }
+        }
+    }
+
+    private List<ItunesService.PurchaseInfo> getPurchaseInfos(ItunesService.ReceiptInfo receiptInfo, boolean all) {
         List<ItunesService.PurchaseInfo> infos = new ArrayList<>();
         if (receiptInfo.isSingle()) {
             /**
@@ -229,12 +247,17 @@ public class ReadTimeFacade {
              * 非续订类型没有latestReceiptInfo信息
              * 续订类型会有latestReceiptInfo信息，每次都取最新的(续订未到期切换套餐客户端也会提交凭证[currentReceiptInfo]，实际上交易未发生，这个时候使用currentReceiptInfo的话会有问题)
              */
+            boolean added = false;
             ItunesService.SingleReceiptInfo singleReceiptInfo = (ItunesService.SingleReceiptInfo) receiptInfo;
             if (singleReceiptInfo.hasLatestInfo()) {
                 infos.add(singleReceiptInfo.getLatestReceiptInfo());
-            } else if (singleReceiptInfo.hasLatestExpiredInfo()) {
+                added = true;
+            }
+            if (singleReceiptInfo.hasLatestExpiredInfo() && (all || !added)) {
                 infos.add(singleReceiptInfo.getLatestExpiredReceiptInfo());
-            } else {
+                added = true;
+            }
+            if (all || !added) {
                 infos.add(singleReceiptInfo.getCurrentReceiptInfo());
             }
         } else {

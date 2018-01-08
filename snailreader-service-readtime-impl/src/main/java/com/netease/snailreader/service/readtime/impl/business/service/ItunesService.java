@@ -243,6 +243,9 @@ public class ItunesService {
 
         private boolean sandbox;
 
+        //苹果的transactionId会变，所以使用originalTransactionId+productId+payTime的组合的md5值做为支付记录的唯一标识
+        private String uni;
+
         public PurchaseInfo(String transactionId, String originalTransactionId, String productId, long payTime,
                             long expireTime, String receiptKey, boolean sandbox) {
             this.transactionId = transactionId;
@@ -252,6 +255,10 @@ public class ItunesService {
             this.expireTime = expireTime;
             this.receiptKey = receiptKey;
             this.sandbox = sandbox;
+
+            StringBuilder builder = new StringBuilder();
+            builder.append(getOriginalTransactionId()).append(getProductId()).append(getPayTime());
+            this.uni = DigestUtils.md5Hex(builder.toString());
         }
 
         public String getTransactionId() {
@@ -282,6 +289,10 @@ public class ItunesService {
             return sandbox;
         }
 
+        public String getUni() {
+            return uni;
+        }
+
         @JsonIgnore
         public boolean isRenewableTransaction() {
             return expireTime > 0;
@@ -289,23 +300,16 @@ public class ItunesService {
 
         @JsonIgnore
         public boolean isReadTimeTrade() {
-            return productId != null && productId.startsWith("readtime_");
+            return productId != null && productId.contains("readtime_");
         }
 
         @JsonIgnore
         public boolean isRechargeTrade() {
-            return productId != null && productId.startsWith("money_");
+            return productId != null && productId.contains("money_");
         }
 
         public String toJsonString() {
             return JacksonUtil.toString(this);
-        }
-
-        //苹果的transactionId会变，所以使用originalTransactionId+productId+payTime的组合的md5值做为支付记录的唯一标识
-        public String getUni() {
-            StringBuilder builder = new StringBuilder();
-            builder.append(getOriginalTransactionId()).append(getProductId()).append(getPayTime());
-            return DigestUtils.md5Hex(builder.toString());
         }
 
         public static PurchaseInfo parse(JsonNode node, String receiptKey, boolean sandbox) {
