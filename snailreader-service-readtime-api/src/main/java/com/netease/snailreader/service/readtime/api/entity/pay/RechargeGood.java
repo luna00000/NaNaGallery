@@ -25,6 +25,16 @@ public class RechargeGood implements Serializable {
 
     private boolean defaultOption;
 
+    private String clientPlatform;
+
+    private String clientVersions;
+
+    private String channelId;
+
+    private long startTime;
+
+    private long endTime;
+
     public long getRechargeGoodId() {
         return rechargeGoodId;
     }
@@ -81,8 +91,49 @@ public class RechargeGood implements Serializable {
         this.defaultOption = defaultOption;
     }
 
+    public String getClientPlatform() {
+        return clientPlatform;
+    }
+
+    public void setClientPlatform(String clientPlatform) {
+        this.clientPlatform = clientPlatform;
+    }
+
+    public String getClientVersions() {
+        return clientVersions;
+    }
+
+    public void setClientVersions(String clientVersions) {
+        this.clientVersions = clientVersions;
+    }
+
+    public String getChannelId() {
+        return channelId;
+    }
+
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
+    }
+
+    public long getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(long startTime) {
+        this.startTime = startTime;
+    }
+
+    public long getEndTime() {
+        return endTime;
+    }
+
+    public void setEndTime(long endTime) {
+        this.endTime = endTime;
+    }
+
     @JsonIgnore
     public boolean isAvailable() {
-        return getStatus() == 0;
+        long time = System.currentTimeMillis();
+        return getStatus() == 0 && this.startTime <= time && (this.endTime >= time || this.endTime <= 0);
     }
 }

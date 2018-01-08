@@ -19,7 +19,7 @@ public class ReadTimeGood implements Serializable {
     private String imageUrl;
 
     /**
-     * 标记url，一般用于活动强调突出
+     * 标记图片url，一般用于活动强调突出
      */
     private String markImageUrl;
 
@@ -29,6 +29,16 @@ public class ReadTimeGood implements Serializable {
 
     @JsonIgnore
     private int status;
+
+    private String clientPlatform;
+
+    private String clientVersions;
+
+    private String channelId;
+
+    private long startTime;
+
+    private long endTime;
 
     public long getGoodId() {
         return goodId;
@@ -94,9 +104,50 @@ public class ReadTimeGood implements Serializable {
         this.status = status;
     }
 
+    public String getClientPlatform() {
+        return clientPlatform;
+    }
+
+    public void setClientPlatform(String clientPlatform) {
+        this.clientPlatform = clientPlatform;
+    }
+
+    public String getClientVersions() {
+        return clientVersions;
+    }
+
+    public void setClientVersions(String clientVersions) {
+        this.clientVersions = clientVersions;
+    }
+
+    public String getChannelId() {
+        return channelId;
+    }
+
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
+    }
+
+    public long getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(long startTime) {
+        this.startTime = startTime;
+    }
+
+    public long getEndTime() {
+        return endTime;
+    }
+
+    public void setEndTime(long endTime) {
+        this.endTime = endTime;
+    }
+
     @JsonIgnore
     public boolean isAvailable() {
-        return getStatus() == 0;
+        long time = System.currentTimeMillis();
+        return getStatus() == 0 && this.startTime <= time && (this.endTime >= time || this.endTime <= 0);
     }
 
     public boolean isAutoRenewable() {
