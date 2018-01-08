@@ -300,12 +300,12 @@ public class ItunesService {
 
         @JsonIgnore
         public boolean isReadTimeTrade() {
-            return productId != null && productId.startsWith("readtime_");
+            return productId != null && productId.contains("readtime_");
         }
 
         @JsonIgnore
         public boolean isRechargeTrade() {
-            return productId != null && productId.startsWith("money_");
+            return productId != null && productId.contains("money_");
         }
 
         public String toJsonString() {
