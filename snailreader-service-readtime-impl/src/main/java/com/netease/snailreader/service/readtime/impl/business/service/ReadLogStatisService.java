@@ -28,4 +28,12 @@ public class ReadLogStatisService {
         Integer result = readLogStatisMapper.sumReadTimes(sqlQuery);
         return result == null ? 0 : result;
     }
+
+    public ReadLogStatis getBookStatis(long bookId, int dayTime) {
+        SqlQuery sqlQuery = new SqlQuery().columns("BookId", "DayTime", "sum(ReadTimes) as ReadTimes",
+                                                   "sum(EffectiveReadTimes) as EffectiveReadTimes",
+                                                   "sum(ReadWords) as ReadWords");
+        sqlQuery.whereEquals("BookId", bookId).andEquals("DayTime", dayTime);
+        return readLogStatisMapper.partiallySelectOne(sqlQuery);
+    }
 }

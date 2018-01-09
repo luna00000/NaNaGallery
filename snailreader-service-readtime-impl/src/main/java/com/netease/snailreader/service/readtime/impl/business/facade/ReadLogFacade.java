@@ -53,7 +53,7 @@ public class ReadLogFacade {
                                          body = "#thisObject.buildActionLogs(#userId, #readLogs, #clientInfo)"),
                             @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "readlog.add",
-                                         body = "#thisObject.buildMessage(#userId, #clientInfo)") })
+                                         body = "#thisObject.buildMessage(#userId, #readLogs, #clientInfo)") })
     public void addReadLog(long userId, List<ReadLog> readLogs, ClientInfo clientInfo) {
         if (CollectionUtils.isEmpty(readLogs)) {
             return;
@@ -111,12 +111,20 @@ public class ReadLogFacade {
         }
     }
 
-    public Map<String, Object> buildMessage(long userId, ClientInfo clientInfo) {
+    public Map<String, Object> buildMessage(long userId, List<ReadLog> readLogs, ClientInfo clientInfo) {
         Map<String, Object> map = new HashMap<>();
         map.put("userId", userId);
         if (clientInfo != null) {
             map.put("clientInfo", clientInfo);
         }
+        Set<Long> bookIds = new HashSet<>();
+        for (ReadLog readLog : readLogs) {
+            if (readLog.validate()) {
+                bookIds.add(readLog.getBookId());
+            }
+        }
+        map.put("bookIds", bookIds);
+        map.put("time", System.currentTimeMillis());
         return map;
     }
 
