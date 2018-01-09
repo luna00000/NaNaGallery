@@ -18,6 +18,8 @@ public class RechargeGood implements Serializable {
 
     private int money;
 
+    private int orderIndex;
+
     private int status;
 
     private boolean defaultOption;
@@ -70,6 +72,14 @@ public class RechargeGood implements Serializable {
 
     public void setMoney(int money) {
         this.money = money;
+    }
+
+    public int getOrderIndex() {
+        return orderIndex;
+    }
+
+    public void setOrderIndex(int orderIndex) {
+        this.orderIndex = orderIndex;
     }
 
     public int getStatus() {

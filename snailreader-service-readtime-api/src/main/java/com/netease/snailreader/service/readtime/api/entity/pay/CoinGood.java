@@ -20,6 +20,8 @@ public class CoinGood implements Serializable {
 
     private String platform;
 
+    private int orderIndex;
+
     private int status;
 
     private boolean defaultOption;
@@ -70,6 +72,14 @@ public class CoinGood implements Serializable {
 
     public void setPlatform(String platform) {
         this.platform = platform;
+    }
+
+    public int getOrderIndex() {
+        return orderIndex;
+    }
+
+    public void setOrderIndex(int orderIndex) {
+        this.orderIndex = orderIndex;
     }
 
     public int getStatus() {

@@ -25,6 +25,8 @@ public class ReadTimeGood implements Serializable {
 
     private int money;
 
+    private int orderIndex;
+
     private int status;
 
     private String clientPlatform;
@@ -91,6 +93,14 @@ public class ReadTimeGood implements Serializable {
 
     public void setMoney(int money) {
         this.money = money;
+    }
+
+    public int getOrderIndex() {
+        return orderIndex;
+    }
+
+    public void setOrderIndex(int orderIndex) {
+        this.orderIndex = orderIndex;
     }
 
     public int getStatus() {
