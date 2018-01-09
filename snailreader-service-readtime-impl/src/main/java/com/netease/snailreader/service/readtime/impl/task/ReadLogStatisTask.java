@@ -143,6 +143,77 @@ public class ReadLogStatisTask {
         }
     }
 
+    /**
+     * 统计历史阅读记录
+     */
+    @Scheduled(cron = "0 15 1 * * ?")
+    @ScheduledTask
+    public void executeBook1() throws Exception {
+        logger.info("start book readlog statis history");
+
+        DateTime toTime = new DateTime().withMillisOfDay(0);
+        DateTime fromTime = toTime.plusDays(-1);
+        statisBook(fromTime, toTime);
+
+        logger.info("end book readlog statis history");
+    }
+
+    /**
+     * 统计当天阅读记录
+     */
+    @Scheduled(cron = "0 30 * * * ?")
+    @ScheduledTask
+    public void executeBook2() throws Exception {
+        logger.info("start book readlog statis today");
+
+        DateTime dateTime = new DateTime();
+        DateTime fromTime = dateTime.plusHours(-1);
+        DateTime toTime = dateTime.plusDays(1).withMillisOfDay(0);
+        statisBook(fromTime, toTime);
+
+        logger.info("end book readlog statis today");
+    }
+
+    private void statisBook(DateTime fromTime, DateTime toTime) {
+        for (DateTime dateTime = fromTime;
+             dateTime.isBefore(toTime);
+             dateTime = dateTime.plusDays(1).withMillisOfDay(0)) {
+            statisBook(dateTime);
+        }
+    }
+
+    private void statisBook(final DateTime dateTime) {
+        BlockingExecutor executor = new BlockingExecutor(5);
+        executor.setExecutorService(executorService);
+        executor.setListener(new BlockingExecutor.Listener() {
+            @Override
+            public void finish() {
+                logger.info("[{}] statisBook task finished!", dateTime.toString("yyyy-MM-dd HH:mm:ss"));
+            }
+        });
+
+        long anchor = 0;
+        long fromTime = dateTime.getMillis();
+        long toTime = dateTime.plusDays(1).withMillisOfDay(0).getMillis();
+        while (true) {
+            SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
+            sqlPageQuery.setPageLimit(false);
+            sqlPageQuery.whereGreaterThanEquals("CreateTime", fromTime).andLessThan("CreateTime", toTime)
+                        .andGreaterThan("BookId", anchor).orderAsc("BookId");
+            List<Long> bookIds = localReadLogService.getBookIdByPageQuery(sqlPageQuery);
+            if (bookIds.isEmpty()) {
+                break;
+            }
+
+            executor.execute(new BookStatisTask(bookIds, dateTime));
+
+            if (bookIds.size() < 1000) {
+                break;
+            }
+            anchor = bookIds.get(bookIds.size() - 1);
+        }
+    }
+
     @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.ReadLogStatisTask.statisUserReadLog",
                                                             durable = "true"),
                                              exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
