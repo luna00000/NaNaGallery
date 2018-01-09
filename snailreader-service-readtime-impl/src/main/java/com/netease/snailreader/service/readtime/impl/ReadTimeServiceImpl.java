@@ -161,9 +161,14 @@ public class ReadTimeServiceImpl implements ReadTimeService {
                                                deviceId);
 
             int gainMoney = -good.getMoney();
-            localUserBalanceService.addUserBalance(userId, gainMoney, balanceGainWay.getIntValue(), relatedId,
-                                                   balanceGainWay.getDescription(), platform, deviceId);
 
+            int gainWay = balanceGainWay.getIntValue();
+            String description = balanceGainWay.getDescription();
+            if (balanceGainWay == UserBalanceGainWay.BUY_READ_TIME) {
+                description = "购买" + days + "天时长";
+            }
+            localUserBalanceService
+                    .addUserBalance(userId, gainMoney, gainWay, relatedId, description, platform, deviceId);
             Map<String, Object> map = new HashMap<>();
             map.put("userId", userId);
             map.put("goodId", good.getGoodId());
