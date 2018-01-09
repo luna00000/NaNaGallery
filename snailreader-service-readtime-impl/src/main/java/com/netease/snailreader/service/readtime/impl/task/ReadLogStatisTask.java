@@ -219,7 +219,8 @@ public class ReadLogStatisTask {
 
         for (Iterator<Long> it = bookIds.iterator(); it.hasNext(); ) {
             Long bookId = it.next();
-            if (!nkvService.getLock(keyMaker.make("statisBookReadLog", bookId), DateConstants.SECONDS_FIVE_MINUTES)) {
+            String key = keyMaker.make("statisBookReadLog", bookId + "#" + DateUtil.getIntDate(time));
+            if (!nkvService.getLock(key, DateConstants.SECONDS_FIVE_MINUTES)) {
                 it.remove();
             }
         }
