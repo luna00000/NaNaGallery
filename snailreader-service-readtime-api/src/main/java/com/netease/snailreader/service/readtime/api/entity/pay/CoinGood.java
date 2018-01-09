@@ -2,8 +2,6 @@ package com.netease.snailreader.service.readtime.api.entity.pay;
 
 import java.io.Serializable;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
 /**
  * @author baizhichao
  */
@@ -20,10 +18,8 @@ public class CoinGood implements Serializable {
 
     private int money;
 
-    @JsonIgnore
     private String platform;
 
-    @JsonIgnore
     private int status;
 
     private boolean defaultOption;
@@ -90,10 +86,5 @@ public class CoinGood implements Serializable {
 
     public void setDefaultOption(boolean defaultOption) {
         this.defaultOption = defaultOption;
-    }
-
-    @JsonIgnore
-    public boolean isAvailable() {
-        return getStatus() == 0;
     }
 }

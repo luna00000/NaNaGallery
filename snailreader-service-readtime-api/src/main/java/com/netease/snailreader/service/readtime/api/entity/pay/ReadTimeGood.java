@@ -2,8 +2,6 @@ package com.netease.snailreader.service.readtime.api.entity.pay;
 
 import java.io.Serializable;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
 /**
  * @author baizhichao
  */
@@ -27,7 +25,6 @@ public class ReadTimeGood implements Serializable {
 
     private int money;
 
-    @JsonIgnore
     private int status;
 
     private String clientPlatform;
@@ -142,15 +139,5 @@ public class ReadTimeGood implements Serializable {
 
     public void setEndTime(long endTime) {
         this.endTime = endTime;
-    }
-
-    @JsonIgnore
-    public boolean isAvailable() {
-        long time = System.currentTimeMillis();
-        return getStatus() == 0 && this.startTime <= time && (this.endTime >= time || this.endTime <= 0);
-    }
-
-    public boolean isAutoRenewable() {
-        return getItunesId() != null && getItunesId().contains("_renewable");
     }
 }
