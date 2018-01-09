@@ -181,7 +181,7 @@ public class ReadLogStatisTask {
             return;
         }
 
-        executorService.execute(new StatisTask(CollectionUtil.createList(userId), new DateTime(time)));
+        new StatisTask(CollectionUtil.createList(userId), new DateTime(time)).run();
     }
 
     @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.ReadLogStatisTask.statisBookReadLog",
@@ -225,7 +225,7 @@ public class ReadLogStatisTask {
         }
 
         if (!bookIds.isEmpty()) {
-            executorService.execute(new BookStatisTask(new ArrayList<>(bookIds), new DateTime(time)));
+            new BookStatisTask(new ArrayList<>(bookIds), new DateTime(time)).run();
         }
     }
 
