@@ -34,6 +34,7 @@ public class ReadLogStatisService {
                                                    "sum(EffectiveReadTimes) as EffectiveReadTimes",
                                                    "sum(ReadWords) as ReadWords");
         sqlQuery.whereEquals("BookId", bookId).andEquals("DayTime", dayTime);
+        sqlQuery.groupBy("BookId", "DayTime");
         return readLogStatisMapper.partiallySelectOne(sqlQuery);
     }
 }
