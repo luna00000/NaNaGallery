@@ -151,7 +151,7 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     @Override
-    public void exchangeBookOfGivingAway(final String activityCode, final Integer days, final Integer money, final String tradeNo, final Integer userActivityStatus,
+    public void exchangeBookOfGivingAway(final String activityCode, final Integer days, final Integer money, final String tradeNo, final Integer buyType, final Integer userActivityStatus,
                                          final Long userId, List<Long> bookIds, final Integer exchangeType, final Integer useCostCoins, final Integer finalUseCoins, String platform,
                                          String deviceId) throws ReadTimeServiceException {
         if (CollectionUtils.isEmpty(bookIds)) {
@@ -168,7 +168,7 @@ public class UserCoinServiceImpl implements UserCoinService {
             @Override
             public void run() {
                 UserActivityRecord record = new UserActivityRecord(userId, activityCode,
-                        JacksonUtil.toString(new ExtraInfo(days, money, tradeNo)), tradeNo,
+                        JacksonUtil.toString(new ExtraInfo(days, money, tradeNo, buyType)), tradeNo,
                         userActivityStatus);
                 userActivityRecordService.add(record);
 
@@ -261,10 +261,15 @@ public class UserCoinServiceImpl implements UserCoinService {
 
         private String tradeNo;
 
-        public ExtraInfo(Integer days, Integer money, String tradeNo) {
+        private Integer buyType;
+
+        public ExtraInfo(Integer days, Integer money, String tradeNo, Integer buyType) {
             this.days = days;
             this.money = money;
             this.tradeNo = tradeNo;
+            this.buyType = buyType;
         }
     }
+
+
 }
