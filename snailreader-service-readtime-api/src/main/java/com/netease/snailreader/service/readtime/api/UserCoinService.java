@@ -68,13 +68,11 @@ public interface UserCoinService {
      * @param userId             用户id
      * @param bookIds            待兑换书籍Id列表
      * @param exchangeType       兑换类型 see BookExchangeType
-     * @param useCostCoins       使用成本的蜗牛壳数量
-     * @param finalUseCoins      最终使用蜗牛壳数（剔除折扣后的价格）
      * @param platform           客户端平台
      * @param deviceId           客户端设备id
      */
     void exchangeBookOfGivingAway(String activityCode, Integer days, Integer money, String tradeNo, Integer buyType, Integer userActivityStatus,
-                                  Long userId, List<Long> bookIds, Integer exchangeType, Integer useCostCoins, Integer finalUseCoins, String platform,
+                                  Long userId, List<Long> bookIds, Integer exchangeType, String platform,
                                   String deviceId) throws ReadTimeServiceException;
 
     /**
