@@ -354,8 +354,8 @@ public class ReadTimeFacade {
 
         PayMethod payMethod = purchaseInfo.isSandbox() ? PayMethod.APPLE_IAP_SANDBOX : PayMethod.APPLE_IAP;
         ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, platform, deviceId, channelId, ip);
+        //对于不是试用也不是促销期内的订单，则生成的订单金额使用原价
         if (!purchaseInfo.isTrialPeriod() && !purchaseInfo.isInIntroOfferPeriod()) {
-            //对于不是试用或者不是促销期内的订单，则生成的订单金额试用原价
             trade.setMoney(good.getOriginalMoney());
         }
         readTimeTradeService.addReadTimeTrade(trade);
