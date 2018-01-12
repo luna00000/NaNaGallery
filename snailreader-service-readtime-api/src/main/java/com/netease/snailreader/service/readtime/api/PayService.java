@@ -8,6 +8,7 @@ import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
 /**
@@ -150,6 +151,12 @@ public interface PayService {
      * @param callback 苹果服务器的回调内容：json字符串
      */
     void appleIapNotify(String callback) throws ReadTimeServiceException;
+
+    /**
+     * @param receipt iap凭证
+     * @return 凭证的相关信息
+     */
+    IapReceiptInfo getAppleIapInfo(String receipt) throws ReadTimeServiceException;
 
     /**
      * 获取苹果订阅类型过期时间

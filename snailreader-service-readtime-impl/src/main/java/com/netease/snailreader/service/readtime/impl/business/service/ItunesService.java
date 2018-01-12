@@ -243,11 +243,18 @@ public class ItunesService {
 
         private boolean sandbox;
 
+        //试用订单标记，自动续订有效
+        private boolean trialPeriod;
+
+        //促销优惠订单标记，自动续订有效
+        private boolean inIntroOfferPeriod;
+
         //苹果的transactionId会变，所以使用originalTransactionId+productId+payTime的组合的md5值做为支付记录的唯一标识
         private String uni;
 
         public PurchaseInfo(String transactionId, String originalTransactionId, String productId, long payTime,
-                            long expireTime, String receiptKey, boolean sandbox) {
+                            long expireTime, String receiptKey, boolean sandbox, boolean trialPeriod,
+                            boolean inIntroOfferPeriod) {
             this.transactionId = transactionId;
             this.originalTransactionId = originalTransactionId;
             this.productId = productId;
@@ -255,6 +262,8 @@ public class ItunesService {
             this.expireTime = expireTime;
             this.receiptKey = receiptKey;
             this.sandbox = sandbox;
+            this.trialPeriod = trialPeriod;
+            this.inIntroOfferPeriod = inIntroOfferPeriod;
 
             StringBuilder builder = new StringBuilder();
             builder.append(getOriginalTransactionId()).append(getProductId()).append(getPayTime());
@@ -293,6 +302,14 @@ public class ItunesService {
             return uni;
         }
 
+        public boolean isTrialPeriod() {
+            return trialPeriod;
+        }
+
+        public boolean isInIntroOfferPeriod() {
+            return inIntroOfferPeriod;
+        }
+
         @JsonIgnore
         public boolean isRenewableTransaction() {
             return expireTime > 0;
@@ -316,8 +333,10 @@ public class ItunesService {
             String transactionId = node.get("transaction_id").asText();
             String originalTransactionId = node.get("original_transaction_id").asText();
             String productId = node.get("product_id").asText();
+
             JsonNode purchaseNode = node.get("purchase_date");
             long payTime = DateUtil.parseDateTime(purchaseNode.asText(), "yyyy-MM-dd HH:mm:ss ZZZ").getMillis();
+
             long expireTime = 0;
             JsonNode expireNode = node.get("expires_date");
             if (expireNode != null) {
@@ -328,8 +347,21 @@ public class ItunesService {
                     expireTime = DateUtil.parseDateTime(expireDate, "yyyy-MM-dd HH:mm:ss ZZZ").getMillis();
                 }
             }
+
+            boolean trialPeriod = false;
+            JsonNode trialPeriodNode = node.get("is_trial_period");
+            if (trialPeriodNode != null) {
+                trialPeriod = trialPeriodNode.asBoolean();
+            }
+
+            boolean inIntroOfferPeriod = false;
+            JsonNode inIntroOfferPeriodNode = node.get("is_in_intro_offer_period");
+            if (inIntroOfferPeriodNode != null) {
+                inIntroOfferPeriod = inIntroOfferPeriodNode.asBoolean();
+            }
+
             return new PurchaseInfo(transactionId, originalTransactionId, productId, payTime, expireTime, receiptKey,
-                                    sandbox);
+                                    sandbox, trialPeriod, inIntroOfferPeriod);
         }
     }
 }
