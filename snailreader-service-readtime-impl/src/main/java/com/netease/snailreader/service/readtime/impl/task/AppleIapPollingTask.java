@@ -17,7 +17,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.IapBindSer
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
-import com.netease.snailreader.service.readtime.impl.constant.CommonConstants;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
@@ -55,7 +55,7 @@ public class AppleIapPollingTask {
     @Scheduled(cron = "0 0 0/3 * * ?")
     @ScheduledTask
     public void execute2() {
-        if (CommonConstants.CURRENT_ENV.isDevMode()) {
+        if (CommonConfig.devMode) {
             return;
         }
         doExecute(false);
