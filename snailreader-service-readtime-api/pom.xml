@@ -4,7 +4,7 @@
     <parent>
         <groupId>com.netease.snailreader</groupId>
         <artifactId>snailreader-service-readtime</artifactId>
-        <version>1.0.7-SNAPSHOT</version>
+        <version>1.0.7</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>snailreader-service-readtime-api</artifactId>
