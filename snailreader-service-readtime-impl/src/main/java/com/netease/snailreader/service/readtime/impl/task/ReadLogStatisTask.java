@@ -1,5 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.task;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -31,6 +33,7 @@ import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.task.ScheduledTask;
 import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.service.readtime.impl.business.service.BookReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.business.service.BookService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadLogStatisService;
@@ -58,6 +61,9 @@ public class ReadLogStatisTask {
 
     @Autowired
     private ReadLogStatisService readLogStatisService;
+
+    @Autowired
+    private BookReadLogStatisService bookReadLogStatisService;
 
     @Autowired
     private BookService bookService;
@@ -137,6 +143,77 @@ public class ReadLogStatisTask {
         }
     }
 
+    /**
+     * 统计历史阅读记录
+     */
+    @Scheduled(cron = "0 15 1 * * ?")
+    @ScheduledTask
+    public void executeBook1() throws Exception {
+        logger.info("start book readlog statis history");
+
+        DateTime toTime = new DateTime().withMillisOfDay(0);
+        DateTime fromTime = toTime.plusDays(-1);
+        statisBook(fromTime, toTime);
+
+        logger.info("end book readlog statis history");
+    }
+
+    /**
+     * 统计当天阅读记录
+     */
+    @Scheduled(cron = "0 30 * * * ?")
+    @ScheduledTask
+    public void executeBook2() throws Exception {
+        logger.info("start book readlog statis today");
+
+        DateTime dateTime = new DateTime();
+        DateTime fromTime = dateTime.plusHours(-1);
+        DateTime toTime = dateTime.plusDays(1).withMillisOfDay(0);
+        statisBook(fromTime, toTime);
+
+        logger.info("end book readlog statis today");
+    }
+
+    private void statisBook(DateTime fromTime, DateTime toTime) {
+        for (DateTime dateTime = fromTime;
+             dateTime.isBefore(toTime);
+             dateTime = dateTime.plusDays(1).withMillisOfDay(0)) {
+            statisBook(dateTime);
+        }
+    }
+
+    private void statisBook(final DateTime dateTime) {
+        BlockingExecutor executor = new BlockingExecutor(5);
+        executor.setExecutorService(executorService);
+        executor.setListener(new BlockingExecutor.Listener() {
+            @Override
+            public void finish() {
+                logger.info("[{}] statisBook task finished!", dateTime.toString("yyyy-MM-dd HH:mm:ss"));
+            }
+        });
+
+        long anchor = 0;
+        long fromTime = dateTime.getMillis();
+        long toTime = dateTime.plusDays(1).withMillisOfDay(0).getMillis();
+        while (true) {
+            SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
+            sqlPageQuery.setPageLimit(false);
+            sqlPageQuery.whereGreaterThanEquals("CreateTime", fromTime).andLessThan("CreateTime", toTime)
+                        .andGreaterThan("BookId", anchor).orderAsc("BookId");
+            List<Long> bookIds = localReadLogService.getBookIdByPageQuery(sqlPageQuery);
+            if (bookIds.isEmpty()) {
+                break;
+            }
+
+            executor.execute(new BookStatisTask(bookIds, dateTime));
+
+            if (bookIds.size() < 1000) {
+                break;
+            }
+            anchor = bookIds.get(bookIds.size() - 1);
+        }
+    }
+
     @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.ReadLogStatisTask.statisUserReadLog",
                                                             durable = "true"),
                                              exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
@@ -152,9 +229,15 @@ public class ReadLogStatisTask {
         }
 
         long userId = 0;
+        long time = System.currentTimeMillis();
         try {
             JsonNode rootNode = JacksonUtil.readTree(body);
-            userId = rootNode.get("userId").asLong();
+            if (rootNode.has("userId")) {
+                userId = rootNode.get("userId").asLong();
+            }
+            if (rootNode.has("time")) {
+                time = rootNode.get("time").asLong();
+            }
         } catch (Exception e) {
             logger.error("error handler statis user readlog, messege:{}", body, e);
             return;
@@ -169,7 +252,53 @@ public class ReadLogStatisTask {
             return;
         }
 
-        executorService.execute(new StatisTask(CollectionUtil.createList(userId), new DateTime()));
+        new StatisTask(CollectionUtil.createList(userId), new DateTime(time)).run();
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.ReadLogStatisTask.statisBookReadLog",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "readlog.add"))
+    public void statisBookReadLog(Message message) {
+        String body = new String(message.getBody());
+
+        if (logger.isDebugEnabled()) {
+            logger.debug("handler message statis book readlog, message:{}", body);
+        }
+
+        Set<Long> bookIds = new HashSet<>();
+        long time = System.currentTimeMillis();
+        try {
+            JsonNode rootNode = JacksonUtil.readTree(body);
+            if (rootNode.has("bookIds")) {
+                bookIds.addAll(Arrays.asList(JacksonUtil.treeToValue(rootNode.get("bookIds"), Long[].class)));
+            }
+            if (rootNode.has("time")) {
+                time = rootNode.get("time").asLong();
+            }
+        } catch (Exception e) {
+            logger.error("error handler statis book readlog, messege:{}", body, e);
+            return;
+        }
+
+        if (bookIds.isEmpty()) {
+            return;
+        }
+
+        for (Iterator<Long> it = bookIds.iterator(); it.hasNext(); ) {
+            Long bookId = it.next();
+            String key = keyMaker.make("statisBookReadLog", bookId + "#" + DateUtil.getIntDate(time));
+            if (!nkvService.getLock(key, DateConstants.SECONDS_FIVE_MINUTES)) {
+                it.remove();
+            }
+        }
+
+        if (!bookIds.isEmpty()) {
+            new BookStatisTask(new ArrayList<>(bookIds), new DateTime(time)).run();
+        }
     }
 
     private class StatisTask implements Runnable {
@@ -247,6 +376,59 @@ public class ReadLogStatisTask {
                 statis.setProviderId(book == null ? 0 : book.getProviderId());
             }
             readLogStatisService.addStatis(statises);
+        }
+    }
+
+    private class BookStatisTask implements Runnable {
+
+        private List<Long> bookIds;
+
+        private DateTime dateTime;
+
+        public BookStatisTask(List<Long> bookIds, DateTime dateTime) {
+            this.bookIds = bookIds;
+            this.dateTime = dateTime;
+        }
+
+        @Override
+        public void run() {
+            for (int i = 0; i < 3; i++) {
+                for (Iterator<Long> it = bookIds.iterator(); it.hasNext(); ) {
+                    if (statisReadLog(it.next())) {
+                        it.remove();
+                    }
+                }
+            }
+
+            if (bookIds.isEmpty()) {
+                return;
+            }
+
+            logger.error("statis readlog error, bookIds:{}, dateTime:{}", bookIds,
+                         dateTime.toString("yyyy-MM-dd HH:mm:ss"));
+        }
+
+        private boolean statisReadLog(long bookId) {
+            try {
+                addOrUpdateReadLog(bookId);
+                return true;
+            } catch (Exception e) {
+                logger.error("statis readlog error, bookId:{}, dateTime:{}", bookId,
+                             dateTime.toString("yyyy-MM-dd HH:mm:ss"), e);
+            }
+            return false;
+        }
+
+        private void addOrUpdateReadLog(long bookId) {
+            int dayTime = DateUtil.getIntDate(dateTime.getMillis());
+            ReadLogStatis statis = readLogStatisService.getBookStatis(bookId, dayTime);
+            if (statis == null) {
+                return;
+            }
+
+            Book book = bookService.getBook(statis.getBookId());
+            statis.setProviderId(book == null ? 0 : book.getProviderId());
+            bookReadLogStatisService.addOrUpdate(statis);
         }
     }
 }

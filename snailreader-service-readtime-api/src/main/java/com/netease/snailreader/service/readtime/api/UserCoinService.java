@@ -1,11 +1,11 @@
 package com.netease.snailreader.service.readtime.api;
 
-import java.util.List;
-import java.util.Map;
-
 import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * @author baizhichao
@@ -63,17 +63,16 @@ public interface UserCoinService {
      * @param days               购买时长的天数
      * @param money              购买时长花费的金额
      * @param tradeNo            订单号
+     * @param buyType            购买类型 1 ：人民币直接购买   ,  2:钱包余额购买
      * @param userActivityStatus 用户活动状态
      * @param userId             用户id
      * @param bookIds            待兑换书籍Id列表
      * @param exchangeType       兑换类型 see BookExchangeType
-     * @param useCostCoins       使用成本的蜗牛壳数量
-     * @param finalUseCoins      最终使用蜗牛壳数（剔除折扣后的价格）
      * @param platform           客户端平台
      * @param deviceId           客户端设备id
      */
-    void exchangeBookOfGivingAway(String activityCode, Integer days, Integer money, String tradeNo, Integer userActivityStatus,
-                                  Long userId, List<Long> bookIds, Integer exchangeType, Integer useCostCoins, Integer finalUseCoins, String platform,
+    void exchangeBookOfGivingAway(String activityCode, Integer days, Integer money, String tradeNo, Integer buyType, Integer userActivityStatus,
+                                  Long userId, List<Long> bookIds, Integer exchangeType, String platform,
                                   String deviceId) throws ReadTimeServiceException;
 
     /**

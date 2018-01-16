@@ -9,11 +9,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.service.readtime.api.PayService;
+import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
+import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -34,6 +36,9 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
 
     @Autowired
     private IapBindService iapBindService;
+
+    @Autowired
+    private ItunesService itunesService;
 
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
@@ -140,6 +145,50 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
             //TODO 取消订阅
         }
         */
+    }
+
+    @Override
+    public IapReceiptInfo getAppleIapInfo(String receipt) throws ReadTimeServiceException {
+        ItunesService.ReceiptInfo receiptInfo = null;
+        try {
+            receiptInfo = itunesService.verifyReceipt(receipt, false);
+        } catch (Exception e) {
+            logger.error("verify receipt error, receipt:{}", receipt, e);
+            throw new ReadTimeServiceException("verify receipt error, message:" + e.getMessage());
+        }
+
+        IapReceiptInfo result = new IapReceiptInfo();
+        if (receiptInfo == null) {
+            logger.warn("verify receipt fail, receipt:{}", receipt);
+            return result;
+        }
+
+        if (receiptInfo.isSingle()) {
+            logger.warn("not accept single receipt, receipt:{}", receipt);
+            return result;
+        }
+
+        ItunesService.MultiReceiptInfo multiReceiptInfo = (ItunesService.MultiReceiptInfo) receiptInfo;
+        List<ItunesService.PurchaseInfo> infos =
+                multiReceiptInfo.hasLatestInfo() ? multiReceiptInfo.getLatestReceiptInfos()
+                                                 : multiReceiptInfo.getCurrentReceiptInfos();
+        long time = System.currentTimeMillis();
+        for (ItunesService.PurchaseInfo info : infos) {
+            if (!info.isRenewableTransaction()) {
+                continue;
+            }
+            if (info.getExpireTime() <= time) {
+                continue;
+            }
+
+            if (info.isTrialPeriod() && result.getInTrialProductId() == null) {
+                result.setInTrialProductId(info.getProductId());
+            }
+            if (info.isInIntroOfferPeriod() && result.getInIntroductoryProductId() == null) {
+                result.setInIntroductoryProductId(info.getProductId());
+            }
+        }
+        return result;
     }
 
     @Override
