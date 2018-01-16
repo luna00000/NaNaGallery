@@ -9,12 +9,13 @@ import com.netease.snailreader.common.component.intercept.InterceptableComponent
 import com.netease.snailreader.common.component.intercept.prevalid.annotation.NotEmpty;
 import com.netease.snailreader.common.component.intercept.split.annotation.SplitParam;
 import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.common.component.sql.mapper.PartiallySelectCommonMapper;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
 
 /**
  * @author baizhichao
  */
-public interface ReadLogStatisMapper extends InterceptableComponent {
+public interface ReadLogStatisMapper extends InterceptableComponent, PartiallySelectCommonMapper<ReadLogStatis> {
 
     @Interceptable
     void addStatis(@NotEmpty @SplitParam @Param("statises") List<ReadLogStatis> statises);

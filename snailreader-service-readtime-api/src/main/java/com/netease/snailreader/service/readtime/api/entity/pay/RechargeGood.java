@@ -2,8 +2,6 @@ package com.netease.snailreader.service.readtime.api.entity.pay;
 
 import java.io.Serializable;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
 /**
  * @author baizhichao
  */
@@ -20,10 +18,21 @@ public class RechargeGood implements Serializable {
 
     private int money;
 
-    @JsonIgnore
+    private int orderIndex;
+
     private int status;
 
     private boolean defaultOption;
+
+    private String clientPlatform;
+
+    private String clientVersions;
+
+    private String channelId;
+
+    private long startTime;
+
+    private long endTime;
 
     public long getRechargeGoodId() {
         return rechargeGoodId;
@@ -65,6 +74,14 @@ public class RechargeGood implements Serializable {
         this.money = money;
     }
 
+    public int getOrderIndex() {
+        return orderIndex;
+    }
+
+    public void setOrderIndex(int orderIndex) {
+        this.orderIndex = orderIndex;
+    }
+
     public int getStatus() {
         return status;
     }
@@ -81,8 +98,43 @@ public class RechargeGood implements Serializable {
         this.defaultOption = defaultOption;
     }
 
-    @JsonIgnore
-    public boolean isAvailable() {
-        return getStatus() == 0;
+    public String getClientPlatform() {
+        return clientPlatform;
+    }
+
+    public void setClientPlatform(String clientPlatform) {
+        this.clientPlatform = clientPlatform;
+    }
+
+    public String getClientVersions() {
+        return clientVersions;
+    }
+
+    public void setClientVersions(String clientVersions) {
+        this.clientVersions = clientVersions;
+    }
+
+    public String getChannelId() {
+        return channelId;
+    }
+
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
+    }
+
+    public long getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(long startTime) {
+        this.startTime = startTime;
+    }
+
+    public long getEndTime() {
+        return endTime;
+    }
+
+    public void setEndTime(long endTime) {
+        this.endTime = endTime;
     }
 }

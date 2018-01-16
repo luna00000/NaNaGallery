@@ -2,8 +2,6 @@ package com.netease.snailreader.service.readtime.api.entity.pay;
 
 import java.io.Serializable;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
 /**
  * @author baizhichao
  */
@@ -19,7 +17,7 @@ public class ReadTimeGood implements Serializable {
     private String imageUrl;
 
     /**
-     * 标记url，一般用于活动强调突出
+     * 标记图片url，一般用于活动强调突出
      */
     private String markImageUrl;
 
@@ -27,8 +25,21 @@ public class ReadTimeGood implements Serializable {
 
     private int money;
 
-    @JsonIgnore
+    private int originalMoney;
+
+    private int orderIndex;
+
     private int status;
+
+    private String clientPlatform;
+
+    private String clientVersions;
+
+    private String channelId;
+
+    private long startTime;
+
+    private long endTime;
 
     public long getGoodId() {
         return goodId;
@@ -86,6 +97,22 @@ public class ReadTimeGood implements Serializable {
         this.money = money;
     }
 
+    public int getOriginalMoney() {
+        return originalMoney;
+    }
+
+    public void setOriginalMoney(int originalMoney) {
+        this.originalMoney = originalMoney;
+    }
+
+    public int getOrderIndex() {
+        return orderIndex;
+    }
+
+    public void setOrderIndex(int orderIndex) {
+        this.orderIndex = orderIndex;
+    }
+
     public int getStatus() {
         return status;
     }
@@ -94,9 +121,44 @@ public class ReadTimeGood implements Serializable {
         this.status = status;
     }
 
-    @JsonIgnore
-    public boolean isAvailable() {
-        return getStatus() == 0;
+    public String getClientPlatform() {
+        return clientPlatform;
+    }
+
+    public void setClientPlatform(String clientPlatform) {
+        this.clientPlatform = clientPlatform;
+    }
+
+    public String getClientVersions() {
+        return clientVersions;
+    }
+
+    public void setClientVersions(String clientVersions) {
+        this.clientVersions = clientVersions;
+    }
+
+    public String getChannelId() {
+        return channelId;
+    }
+
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
+    }
+
+    public long getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(long startTime) {
+        this.startTime = startTime;
+    }
+
+    public long getEndTime() {
+        return endTime;
+    }
+
+    public void setEndTime(long endTime) {
+        this.endTime = endTime;
     }
 
     public boolean isAutoRenewable() {

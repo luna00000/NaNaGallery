@@ -2,6 +2,8 @@ package com.netease.snailreader.service.readtime.impl.constant;
 
 public class CommonConfig {
 
+    public static final boolean devMode = CommonConstants.CURRENT_ENV.isDevMode();
+
     public interface Key {
         /**
          * 客户端默认加密向量
@@ -29,17 +31,17 @@ public class CommonConfig {
         /**
          * 最大允许关注数
          */
-        int MAX_FOLLOW_COUNT = CommonConstants.CURRENT_ENV.isDevMode() ? 1000 : 1000;
+        int MAX_FOLLOW_COUNT = devMode ? 1000 : 1000;
 
         /**
          * 允许拥有最大书单数
          */
-        int MAX_SUB_BOOK_LIST = CommonConstants.CURRENT_ENV.isDevMode() ? 1000 : 1000;
+        int MAX_SUB_BOOK_LIST = devMode ? 1000 : 1000;
 
         /**
          * 书单允许添加书籍数
          */
-        int MAX_BOOK_LIST_ITEM = CommonConstants.CURRENT_ENV.isDevMode() ? 1000 : 1000;
+        int MAX_BOOK_LIST_ITEM = devMode ? 1000 : 1000;
 
         /**
          * 书评最多允许书籍数
@@ -71,24 +73,22 @@ public class CommonConfig {
         /**
          * 蜗小牛账号ID，有实体账号对应
          */
-        long USER_ID_WXN = CommonConstants.CURRENT_ENV.isDevMode() ? 6039L : 1167L;
+        long USER_ID_WXN = devMode ? 6039L : 1167L;
 
         /**
          * 蜗小牛账号UUID，有实体账号对应
          */
-        String UUID_WXN = CommonConstants.CURRENT_ENV.isDevMode() ? "ea692b2fe1da4eb0a295f8f4ab5b992e"
-                                                                  : "ea692b2fe1da4eb0a295f8f4ab5b992e";
+        String UUID_WXN = devMode ? "ea692b2fe1da4eb0a295f8f4ab5b992e" : "ea692b2fe1da4eb0a295f8f4ab5b992e";
 
         /**
          * 蜗牛福利号ID，有实体账号对应
          */
-        long USER_ID_WELFARE = CommonConstants.CURRENT_ENV.isDevMode() ? 19262L : 1428644L;
+        long USER_ID_WELFARE = devMode ? 19262L : 1428644L;
 
         /**
          * 蜗牛福利号UUID，有实体账号对应
          */
-        String UUID_WELFARE = CommonConstants.CURRENT_ENV.isDevMode() ? "3c7983603b1f456395fa18da27201ed0"
-                                                                      : "e99d7aa7c5094f2daa1575847ef10353";
+        String UUID_WELFARE = devMode ? "3c7983603b1f456395fa18da27201ed0" : "e99d7aa7c5094f2daa1575847ef10353";
 
         /**
          * 全局通用配置项划分到该用户下，虚拟账号，没有实体账号对应
