@@ -1,7 +1,5 @@
 package com.netease.snailreader.service.readtime.impl;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -118,8 +116,9 @@ public class PayCallbackSupport extends PaySupport {
         return result.setSuccess(true).setReturnMsg(successMsg);
     }
 
-    public List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
-                                         String channelId, String ip) throws ReadTimeServiceException {
+    public ItunesService.ReceiptInfo appleIapCallback(String receipt, long userId, String clientPlatform,
+                                                      String deviceId, String channelId,
+                                                      String ip) throws ReadTimeServiceException {
         ItunesService.ReceiptInfo receiptInfo = null;
         try {
             receiptInfo = itunesService.verifyReceipt(receipt, false);
@@ -132,10 +131,12 @@ public class PayCallbackSupport extends PaySupport {
             return null;
         }
 
-        List<String> result = new ArrayList<>();
-        result.addAll(readTimeFacade.addIapTrades(userId, receiptInfo, clientPlatform, deviceId, channelId, ip));
-        result.addAll(rechargeFacade.addIapTrades(userId, receiptInfo, clientPlatform, deviceId, channelId, ip));
-        return result;
+        //处理时长订单
+        readTimeFacade.addIapTrades(userId, receiptInfo, clientPlatform, deviceId, channelId, ip);
+        //处理充值订单
+        rechargeFacade.addIapTrades(userId, receiptInfo, clientPlatform, deviceId, channelId, ip);
+
+        return receiptInfo;
     }
 
     /**
