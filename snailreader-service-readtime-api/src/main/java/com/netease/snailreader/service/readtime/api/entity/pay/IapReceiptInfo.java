@@ -19,6 +19,12 @@ public class IapReceiptInfo implements Serializable {
     //正在享受的促销商品id
     private String inIntroductoryProductId;
 
+    //是否享受过试用了
+    private boolean trialled;
+
+    //是否享受过促销了
+    private boolean introduced;
+
     public List<String> getTransactionIds() {
         return transactionIds;
     }
@@ -45,5 +51,21 @@ public class IapReceiptInfo implements Serializable {
 
     public void setInIntroductoryProductId(String inIntroductoryProductId) {
         this.inIntroductoryProductId = inIntroductoryProductId;
+    }
+
+    public boolean isTrialled() {
+        return trialled;
+    }
+
+    public void setTrialled(boolean trialled) {
+        this.trialled = trialled;
+    }
+
+    public boolean isIntroduced() {
+        return introduced;
+    }
+
+    public void setIntroduced(boolean introduced) {
+        this.introduced = introduced;
     }
 }

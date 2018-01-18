@@ -214,15 +214,23 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
         }
 
         long time = System.currentTimeMillis();
-        if (info.getExpireTime() <= time) {
-            return;
-        }
+        boolean expired = info.getExpireTime() <= time;
 
-        if (info.isTrialPeriod() && iapReceiptInfo.getInTrialProductId() == null) {
-            iapReceiptInfo.setInTrialProductId(info.getProductId());
+        if (info.isTrialPeriod()) {
+            if (!expired && iapReceiptInfo.getInTrialProductId() == null) {
+                iapReceiptInfo.setInTrialProductId(info.getProductId());
+            }
+            if (!iapReceiptInfo.isTrialled()) {
+                iapReceiptInfo.setTrialled(true);
+            }
         }
-        if (info.isInIntroOfferPeriod() && iapReceiptInfo.getInIntroductoryProductId() == null) {
-            iapReceiptInfo.setInIntroductoryProductId(info.getProductId());
+        if (info.isInIntroOfferPeriod()) {
+            if (!expired && iapReceiptInfo.getInIntroductoryProductId() == null) {
+                iapReceiptInfo.setInIntroductoryProductId(info.getProductId());
+            }
+            if (!iapReceiptInfo.isIntroduced()) {
+                iapReceiptInfo.setIntroduced(true);
+            }
         }
     }
 }
