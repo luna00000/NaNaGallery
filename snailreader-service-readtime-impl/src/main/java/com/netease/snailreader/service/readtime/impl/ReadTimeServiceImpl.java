@@ -171,8 +171,6 @@ public class ReadTimeServiceImpl implements ReadTimeService {
                     .addUserBalance(userId, gainMoney, gainWay, relatedId, description, platform, deviceId);
             Map<String, Object> map = new HashMap<>();
             map.put("userId", userId);
-            map.put("goodId", good.getGoodId());
-            map.put("days", days);
             map.put("relatedId", relatedId);
             return map;
         }

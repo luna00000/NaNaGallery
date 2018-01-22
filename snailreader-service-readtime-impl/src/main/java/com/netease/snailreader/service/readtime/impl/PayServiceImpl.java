@@ -108,7 +108,16 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     @Override
     public List<String> appleIapCallbackV2(String receipt, long userId, String clientPlatform, String deviceId,
                                            String channelId, String ip) throws ReadTimeServiceException {
-        return super.appleIapCallback(receipt, userId, clientPlatform, deviceId, channelId, ip);
+        IapReceiptInfo info = appleIapCallbackV3(receipt, userId, clientPlatform, deviceId, channelId, ip);
+        return info == null ? null : info.getTransactionIds();
+    }
+
+    @Override
+    public IapReceiptInfo appleIapCallbackV3(String receipt, long userId, String clientPlatform, String deviceId,
+                                             String channelId, String ip) throws ReadTimeServiceException {
+        ItunesService.ReceiptInfo receiptInfo = super
+                .appleIapCallback(receipt, userId, clientPlatform, deviceId, channelId, ip);
+        return toIapReceiptInfo(receipt, receiptInfo);
     }
 
     @Override
@@ -156,39 +165,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
             logger.error("verify receipt error, receipt:{}", receipt, e);
             throw new ReadTimeServiceException("verify receipt error, message:" + e.getMessage());
         }
-
-        IapReceiptInfo result = new IapReceiptInfo();
-        if (receiptInfo == null) {
-            logger.warn("verify receipt fail, receipt:{}", receipt);
-            return result;
-        }
-
-        if (receiptInfo.isSingle()) {
-            logger.warn("not accept single receipt, receipt:{}", receipt);
-            return result;
-        }
-
-        ItunesService.MultiReceiptInfo multiReceiptInfo = (ItunesService.MultiReceiptInfo) receiptInfo;
-        List<ItunesService.PurchaseInfo> infos =
-                multiReceiptInfo.hasLatestInfo() ? multiReceiptInfo.getLatestReceiptInfos()
-                                                 : multiReceiptInfo.getCurrentReceiptInfos();
-        long time = System.currentTimeMillis();
-        for (ItunesService.PurchaseInfo info : infos) {
-            if (!info.isRenewableTransaction()) {
-                continue;
-            }
-            if (info.getExpireTime() <= time) {
-                continue;
-            }
-
-            if (info.isTrialPeriod() && result.getInTrialProductId() == null) {
-                result.setInTrialProductId(info.getProductId());
-            }
-            if (info.isInIntroOfferPeriod() && result.getInIntroductoryProductId() == null) {
-                result.setInIntroductoryProductId(info.getProductId());
-            }
-        }
-        return result;
+        return toIapReceiptInfo(receipt, receiptInfo);
     }
 
     @Override
@@ -198,5 +175,62 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
             return 0;
         }
         return iapBinds.get(0).getExpireTime();
+    }
+
+    private IapReceiptInfo toIapReceiptInfo(String receipt, ItunesService.ReceiptInfo receiptInfo) {
+        if (receiptInfo == null) {
+            logger.warn("receiptInfo is null, receipt:{}", receipt);
+            return null;
+        }
+
+        IapReceiptInfo result = new IapReceiptInfo();
+        if (receiptInfo.isSingle()) {
+            ItunesService.SingleReceiptInfo singleReceiptInfo = (ItunesService.SingleReceiptInfo) receiptInfo;
+            if (singleReceiptInfo.hasLatestInfo()) {
+                parseInfo(result, singleReceiptInfo.getLatestReceiptInfo());
+            }
+            if (singleReceiptInfo.hasLatestExpiredInfo()) {
+                parseInfo(result, singleReceiptInfo.getLatestExpiredReceiptInfo());
+            }
+            parseInfo(result, singleReceiptInfo.getCurrentReceiptInfo());
+        } else {
+            ItunesService.MultiReceiptInfo multiReceiptInfo = (ItunesService.MultiReceiptInfo) receiptInfo;
+            List<ItunesService.PurchaseInfo> infos =
+                    multiReceiptInfo.hasLatestInfo() ? multiReceiptInfo.getLatestReceiptInfos()
+                                                     : multiReceiptInfo.getCurrentReceiptInfos();
+            for (ItunesService.PurchaseInfo info : infos) {
+                parseInfo(result, info);
+            }
+        }
+
+        return result;
+    }
+
+    private void parseInfo(IapReceiptInfo iapReceiptInfo, ItunesService.PurchaseInfo info) {
+        iapReceiptInfo.addTransactionId(info.getTransactionId());
+
+        if (!info.isRenewableTransaction()) {
+            return;
+        }
+
+        long time = System.currentTimeMillis();
+        boolean expired = info.getExpireTime() <= time;
+
+        if (info.isTrialPeriod()) {
+            if (!expired && iapReceiptInfo.getInTrialProductId() == null) {
+                iapReceiptInfo.setInTrialProductId(info.getProductId());
+            }
+            if (!iapReceiptInfo.isTrialled()) {
+                iapReceiptInfo.setTrialled(true);
+            }
+        }
+        if (info.isInIntroOfferPeriod()) {
+            if (!expired && iapReceiptInfo.getInIntroductoryProductId() == null) {
+                iapReceiptInfo.setInIntroductoryProductId(info.getProductId());
+            }
+            if (!iapReceiptInfo.isIntroduced()) {
+                iapReceiptInfo.setIntroduced(true);
+            }
+        }
     }
 }

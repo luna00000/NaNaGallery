@@ -113,20 +113,14 @@ public class RechargeFacade {
     @SendMessages(@SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                routingKey = "recharge.paid",
                                body = "#thisObject.buildRechargePaidMessage(#returnValue)"))
-    public List<String> addIapTrades(long userId, ItunesService.ReceiptInfo receiptInfo, String platform,
-                                     String deviceId, String channelId, String ip) {
+    public void addIapTrades(long userId, ItunesService.ReceiptInfo receiptInfo, String platform, String deviceId,
+                             String channelId, String ip) {
         List<String> lockKeys = new ArrayList<String>();
         try {
             List<ItunesService.PurchaseInfo> infos = getPurchaseInfos(receiptInfo);
             for (ItunesService.PurchaseInfo info : infos) {
                 addIapTrade(userId, info, platform, deviceId, channelId, ip, lockKeys);
             }
-
-            List<String> result = new ArrayList<String>(infos.size());
-            for (ItunesService.PurchaseInfo info : infos) {
-                result.add(info.getTransactionId());
-            }
-            return result;
         } catch (Exception e) {
             if (!lockKeys.isEmpty()) {
                 for (int i = 0; i < 3; i++) {
