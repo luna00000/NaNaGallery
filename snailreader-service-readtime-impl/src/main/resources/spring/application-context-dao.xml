@@ -68,12 +68,7 @@
     <bean id="sqlSessionFactory" class="com.netease.snailreader.common.ext.mybatis.CustomSqlSessionFactoryBean">
         <property name="dataSource" ref="dataSource"/>
         <property name="configLocation" value="classpath:mybatis/mybatis-config.xml"/>
-        <property name="mapperLocations">
-            <list>
-                <value>classpath:/mybatis/mapper/**/*.xml</value>
-                <value>classpath*:/mybatis/mapper/share/SqlQueryMapper.xml</value>
-            </list>
-        </property>
+        <property name="mapperLocations" value="classpath:/mybatis/mapper/**/*.xml"/>
         <property name="handledTypesPackages" value="com.netease.snailreader.service.readtime.impl.constant"/>
         <property name="handledTypesBaseClasses">
             <list>

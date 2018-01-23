@@ -1,8 +1,10 @@
 package com.netease.snailreader.service.readtime.impl.business.facade;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.slf4j.Logger;
@@ -14,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.message.SendMessage;
-import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.api.entity.pay.RechargeGood;
@@ -70,9 +71,9 @@ public class RechargeFacade {
 
     @SuppressWarnings("deprecation")
     @Transactional(rollbackFor = Exception.class)
-    @SendMessages(@SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
-                               routingKey = "recharge.paid",
-                               body = "#thisObject.buildRechargePaidMessage(#payment)"))
+    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                 routingKey = "recharge.paid",
+                 body = "#thisObject.buildRechargePaidMessage(#payment)")
     public void updateRechargeTradeAsPaid(RechargeTrade trade, RechargePayment payment, long payTime) {
         if (trade.getTradeStatus() != TradeStatus.UNPAID) {
             logger.error("unexpected trade status, rechargeNo:{}, tradeStatus:{}", trade.getRechargeNo(),
@@ -96,31 +97,36 @@ public class RechargeFacade {
     /**
      * 构造IAP方式购买时长成功时发送的消息，用于发送通知消息
      */
-    public List<Long> buildRechargePaidMessage(List<String> transactionIds) {
-        if (CollectionUtils.isEmpty(transactionIds)) {
-            return new ArrayList<>();
-        }
-
-        List<RechargePayment> payments = rechargePaymentService.getPayments(PayPlatform.APPLE, transactionIds);
+    public Map<String, Object> buildIapRechargePaidMessage(long userId, List<String> transactionIds) {
         List<Long> rechargeIds = new ArrayList<Long>();
-        for (RechargePayment payment : payments) {
-            rechargeIds.add(payment.getRechargeId());
+        if (CollectionUtils.isNotEmpty(transactionIds)) {
+            List<RechargePayment> payments = rechargePaymentService.getPayments(PayPlatform.APPLE, transactionIds);
+            for (RechargePayment payment : payments) {
+                rechargeIds.add(payment.getRechargeId());
+            }
         }
-        return rechargeIds;
+        Map<String, Object> map = new HashMap<>();
+        map.put("userId", userId);
+        map.put("rechargeIds", rechargeIds);
+        return map;
     }
 
     @Transactional(rollbackFor = Exception.class)
-    @SendMessages(@SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
-                               routingKey = "recharge.paid",
-                               body = "#thisObject.buildRechargePaidMessage(#returnValue)"))
-    public void addIapTrades(long userId, ItunesService.ReceiptInfo receiptInfo, String platform, String deviceId,
-                             String channelId, String ip) {
+    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                 routingKey = "apple-iap-recharge.paid",
+                 body = "#thisObject.buildIapRechargePaidMessage(#userId, #returnValue)")
+    public List<String> addIapTrades(long userId, ItunesService.ReceiptInfo receiptInfo, String platform,
+                                     String deviceId, String channelId, String ip) {
         List<String> lockKeys = new ArrayList<String>();
         try {
             List<ItunesService.PurchaseInfo> infos = getPurchaseInfos(receiptInfo);
+            List<String> successTransactionIds = new ArrayList<String>(infos.size());
             for (ItunesService.PurchaseInfo info : infos) {
-                addIapTrade(userId, info, platform, deviceId, channelId, ip, lockKeys);
+                if (addIapTrade(userId, info, platform, deviceId, channelId, ip, lockKeys)) {
+                    successTransactionIds.add(info.getTransactionId());
+                }
             }
+            return successTransactionIds;
         } catch (Exception e) {
             if (!lockKeys.isEmpty()) {
                 for (int i = 0; i < 3; i++) {
