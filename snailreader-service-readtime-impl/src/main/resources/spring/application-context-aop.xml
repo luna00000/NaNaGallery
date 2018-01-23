@@ -6,10 +6,15 @@
 
     <bean class="com.netease.snailreader.common.ext.spring.jdbc.datasource.DataSourceInterceptor"/>
 
-    <bean class="com.netease.snailreader.common.component.task.ScheduledTaskInterceptor">
-        <property name="preemptService">
-            <bean class="com.netease.snailreader.common.component.task.PreemptService">
-                <property name="nkvService" ref="nkvService"/>
+    <bean class="com.netease.snailreader.common.component.task.ScheduledTaskAdvisor">
+        <property name="order" value="1"/>
+        <property name="advice">
+            <bean class="com.netease.snailreader.common.component.task.ScheduledTaskInterceptor">
+                <constructor-arg name="preemptService">
+                    <bean class="com.netease.snailreader.common.component.task.PreemptService">
+                        <property name="nkvService" ref="nkvService"/>
+                    </bean>
+                </constructor-arg>
             </bean>
         </property>
     </bean>
