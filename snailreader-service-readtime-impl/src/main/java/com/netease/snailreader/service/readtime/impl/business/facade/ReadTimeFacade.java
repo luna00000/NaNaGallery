@@ -161,6 +161,23 @@ public class ReadTimeFacade {
         }
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    public void takeBackDeadLineReadTime(long userId, int days, int gainWay, long nowTime, String relatedId,
+                                         String platform, String deviceId) {
+        if (days > 0) {
+            ExpireReadTime expireReadTime = expireReadTimeService.getExpireReadTime(userId, false);
+            if (expireReadTime == null) {
+                throw new IllegalStateException("can not take back: expireReadTime not exist");
+            }
+            long startTime = expireReadTime.getExpireTime();
+            long endTime = startTime - days * DateUtils.MILLIS_PER_DAY;
+            addDeadLineReadTime(userId, platform, deviceId, nowTime, gainWay, relatedId, startTime, endTime,
+                                expireReadTime);
+        } else if (days < 0) {
+            throw new UnsupportedOperationException();
+        }
+    }
+
     @SuppressWarnings("deprecation")
     private void addDeadLineReadTime(long userId, String platform, String deviceId, long nowTime, int gainWay,
                                      String relatedId, long startTime, long endTime, ExpireReadTime expireReadTime) {
