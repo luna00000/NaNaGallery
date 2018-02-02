@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.dao.mapper.activity;
 
 import com.netease.snailreader.common.component.sql.mapper.InsertCommonMapper;
+import com.netease.snailreader.common.component.sql.mapper.PartiallySelectCommonMapper;
 import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivityRecord;
 
 /**
@@ -8,6 +9,6 @@ import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivit
  *
  * @author hzpengjunjian@corp.netease.com
  */
-public interface UserActivityRecordMapper extends InsertCommonMapper<UserActivityRecord> {
+public interface UserActivityRecordMapper extends InsertCommonMapper<UserActivityRecord>, PartiallySelectCommonMapper<UserActivityRecord> {
 
 }
