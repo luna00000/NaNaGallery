@@ -8,6 +8,9 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  */
 public enum ReadTimeGainWay implements IntEnum {
 
+    //购买时长回收，不退款
+    BUY_TAKE_BACK(-6, ReadTimeType.DEAD_LINE),
+
     //兑换码奖励时间收回
     GIFT_CODE_TAKE_BACK(-5, ReadTimeType.DEAD_LINE),
 
