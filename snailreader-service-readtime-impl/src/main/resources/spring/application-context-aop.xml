@@ -4,7 +4,11 @@
 
     <bean class="com.netease.snailreader.common.component.intercept.Interceptor"/>
 
-    <bean class="com.netease.snailreader.common.ext.spring.jdbc.datasource.DataSourceInterceptor"/>
+    <bean class="com.netease.snailreader.common.ext.spring.jdbc.datasource.DynamicDataSourceAdvisor">
+        <property name="advice">
+            <bean class="com.netease.snailreader.common.ext.spring.jdbc.datasource.DynamicDataSourceInterceptor"/>
+        </property>
+    </bean>
 
     <bean class="com.netease.snailreader.common.component.task.ScheduledTaskAdvisor">
         <property name="order" value="1"/>

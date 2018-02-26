@@ -9,6 +9,7 @@ import org.joda.time.DateTimeConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.ActivityReadTimeService;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
@@ -23,7 +24,6 @@ import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivityRecord;
-import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
  * Created On 08/08 2017

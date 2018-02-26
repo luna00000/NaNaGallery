@@ -2,7 +2,19 @@ package com.netease.snailreader.service.readtime.impl.constant;
 
 public class CommonConfig {
 
-    public static final boolean devMode = CommonConstants.CURRENT_ENV.isDevMode();
+    public static boolean DEV_MODE = ENV.DEV_ENV || ENV.TEST_ENV;
+
+    public static boolean PRODUCT_MODE = ENV.PRE_ENV || ENV.ONLINE_ENV;
+
+    public interface ENV {
+        boolean DEV_ENV = "dev".equalsIgnoreCase(CommonConstants.MODE);
+
+        boolean TEST_ENV = "test".equalsIgnoreCase(CommonConstants.MODE);
+
+        boolean PRE_ENV = "pre".equalsIgnoreCase(CommonConstants.MODE);
+
+        boolean ONLINE_ENV = "online".equalsIgnoreCase(CommonConstants.MODE);
+    }
 
     public interface Key {
         /**
@@ -31,17 +43,17 @@ public class CommonConfig {
         /**
          * 最大允许关注数
          */
-        int MAX_FOLLOW_COUNT = devMode ? 1000 : 1000;
+        int MAX_FOLLOW_COUNT = DEV_MODE ? 1000 : 1000;
 
         /**
          * 允许拥有最大书单数
          */
-        int MAX_SUB_BOOK_LIST = devMode ? 1000 : 1000;
+        int MAX_SUB_BOOK_LIST = DEV_MODE ? 1000 : 1000;
 
         /**
          * 书单允许添加书籍数
          */
-        int MAX_BOOK_LIST_ITEM = devMode ? 1000 : 1000;
+        int MAX_BOOK_LIST_ITEM = DEV_MODE ? 1000 : 1000;
 
         /**
          * 书评最多允许书籍数
@@ -73,22 +85,22 @@ public class CommonConfig {
         /**
          * 蜗小牛账号ID，有实体账号对应
          */
-        long USER_ID_WXN = devMode ? 6039L : 1167L;
+        long USER_ID_WXN = DEV_MODE ? 6039L : 1167L;
 
         /**
          * 蜗小牛账号UUID，有实体账号对应
          */
-        String UUID_WXN = devMode ? "ea692b2fe1da4eb0a295f8f4ab5b992e" : "ea692b2fe1da4eb0a295f8f4ab5b992e";
+        String UUID_WXN = DEV_MODE ? "ea692b2fe1da4eb0a295f8f4ab5b992e" : "ea692b2fe1da4eb0a295f8f4ab5b992e";
 
         /**
          * 蜗牛福利号ID，有实体账号对应
          */
-        long USER_ID_WELFARE = devMode ? 19262L : 1428644L;
+        long USER_ID_WELFARE = DEV_MODE ? 19262L : 1428644L;
 
         /**
          * 蜗牛福利号UUID，有实体账号对应
          */
-        String UUID_WELFARE = devMode ? "3c7983603b1f456395fa18da27201ed0" : "e99d7aa7c5094f2daa1575847ef10353";
+        String UUID_WELFARE = DEV_MODE ? "3c7983603b1f456395fa18da27201ed0" : "e99d7aa7c5094f2daa1575847ef10353";
 
         /**
          * 全局通用配置项划分到该用户下，虚拟账号，没有实体账号对应
@@ -124,11 +136,19 @@ public class CommonConfig {
         /**
          * 用于判断当前是否处于开发环境的spel表达式
          */
-        String DEV_MODE = "T(com.netease.snailreader.service.readtime.impl.constant.CommonConstants).CURRENT_ENV.isDevMode()";
+        String DEV_MODE = "T(com.netease.snailreader.service.readtime.impl.constant.CommonConfig).DEV_MODE";
 
         /**
          * 用于判断当前是否处于生产环境的spel表达式
          */
-        String PRODUCT_MODE = "!" + DEV_MODE;
+        String PRODUCT_MODE = "T(com.netease.snailreader.service.readtime.impl.constant.CommonConfig).PRODUCT_MODE";
+
+        String DEV_ENV = "T(com.netease.snailreader.service.readtime.impl.constant.CommonConfig.ENV).DEV_ENV";
+
+        String TEST_ENV = "T(com.netease.snailreader.service.readtime.impl.constant.CommonConfig.ENV).TEST_ENV";
+
+        String PRE_ENV = "T(com.netease.snailreader.service.readtime.impl.constant.CommonConfig.ENV).PRE_ENV";
+
+        String ONLINE_ENV = "T(com.netease.snailreader.service.readtime.impl.constant.CommonConfig.ENV).ONLINE_ENV";
     }
 }

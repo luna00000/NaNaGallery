@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import com.google.common.collect.Sets;
 import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
@@ -20,7 +21,6 @@ import com.netease.snailreader.service.readtime.impl.dao.mapper.UserMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.activity.UserActivityRecordMapper;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivityRecord;
-import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
  * Created On 01/30 2018

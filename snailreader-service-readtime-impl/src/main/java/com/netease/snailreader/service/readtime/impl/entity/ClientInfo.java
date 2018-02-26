@@ -10,9 +10,9 @@ import org.slf4j.LoggerFactory;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.netease.snailreader.common.util.AES;
+import com.netease.snailreader.common.util.VersionUtil;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
-import com.netease.snailreader.service.readtime.impl.util.VersionUtil;
 
 public class ClientInfo implements Serializable {
 

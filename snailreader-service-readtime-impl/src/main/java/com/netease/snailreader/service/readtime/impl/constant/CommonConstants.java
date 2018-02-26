@@ -18,8 +18,6 @@ public class CommonConstants {
      */
     public static String MODE;
 
-    public static final AppEnvironment CURRENT_ENV = AppEnvironment.parse(MODE);
-
     public static String getNosUrl(String nosKey) {
         StringBuilder builder = new StringBuilder(NOS_BASE_URL);
         if (!NOS_BASE_URL.endsWith("/")) {

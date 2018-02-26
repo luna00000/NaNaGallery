@@ -23,8 +23,8 @@ import com.netease.snailreader.common.component.http.httpclient.PrepareRequest;
 import com.netease.snailreader.common.component.nos.NosService;
 import com.netease.snailreader.common.component.nos.PutObject;
 import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
-import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
  * 苹果iap开发文档：https://developer.apple.com/library/content/documentation/NetworkingInternet/Conceptual/StoreKitGuide/Introduction.html
@@ -41,7 +41,7 @@ public class ItunesService {
     private static final String URL_RECEIPT_VERIFY_SANDBOX = "https://sandbox.itunes.apple.com/verifyReceipt";
 
     private static final String PASSWORD =
-            CommonConfig.devMode ? "f1e8ef5ed67840cd93e0a85a8322b003" : "afe5937e8d9c432190d1b562624e5842";
+            CommonConfig.DEV_MODE ? "f1e8ef5ed67840cd93e0a85a8322b003" : "afe5937e8d9c432190d1b562624e5842";
 
     @Autowired
     @Qualifier("httpClientReadService")

@@ -55,7 +55,7 @@ public class AppleIapPollingTask {
     @Scheduled(cron = "0 0 0/3 * * ?")
     @ScheduledTask
     public void execute2() {
-        if (CommonConfig.devMode) {
+        if (CommonConfig.DEV_MODE) {
             return;
         }
         doExecute(false);
