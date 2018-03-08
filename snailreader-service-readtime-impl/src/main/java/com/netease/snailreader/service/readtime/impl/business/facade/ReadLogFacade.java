@@ -2,6 +2,7 @@ package com.netease.snailreader.service.readtime.impl.business.facade;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -23,6 +24,7 @@ import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
 import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadProgressService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.ResourceType;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
@@ -47,6 +49,9 @@ public class ReadLogFacade {
 
     @Autowired
     private ReadDataAdapter readDataAdapter;
+
+    @Autowired
+    private ReadProgressService readProgressService;
 
     @SendMessages(value = { @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "action.add",
@@ -160,5 +165,20 @@ public class ReadLogFacade {
             return null;
         }
         return actionLogs;
+    }
+
+    public Map<Long, Long> getLastReadTime(long bookId, Collection<Long> userIds) {
+        if (CollectionUtils.isEmpty(userIds)) {
+            return Collections.emptyMap();
+        }
+        Set<Long> userIdSet = new HashSet<>(userIds);
+        Map<Long, Long> result = localReadLogService.getLastReadLogTime(bookId, userIdSet);
+        userIdSet.removeAll(result.keySet());
+        result.putAll(readProgressService.getLastReadProgressTime(bookId, userIdSet));
+        userIdSet.removeAll(result.keySet());
+        for (Long userId : userIdSet) {
+            result.put(userId, 0L);
+        }
+        return result;
     }
 }

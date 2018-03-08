@@ -1,7 +1,10 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 
 import org.apache.commons.collections.CollectionUtils;
@@ -96,5 +99,23 @@ public class LocalReadLogService {
 
     public List<ReadLogStatis> getStatises(SqlQuery sqlQuery) {
         return readLogMapper.getStatises(sqlQuery);
+    }
+
+    /**
+     * 查询最近一次阅读日志的时间(ReadLog.StartTime)，没有记录不返回
+     */
+    public Map<Long, Long> getLastReadLogTime(long bookId, Collection<Long> userIds) {
+        if (CollectionUtils.isEmpty(userIds)) {
+            return Collections.emptyMap();
+        }
+        SqlQuery sqlQuery = new SqlQuery().columns("UserId", "max(StartTime) as StartTime");
+        sqlQuery.whereEquals("BookId", bookId).andIn("UserId", userIds, true);
+        sqlQuery.groupBy("UserId");
+        List<ReadLog> readLogs = readLogMapper.partiallySelectListNoLimit(sqlQuery);
+        Map<Long, Long> result = new HashMap<>();
+        for (ReadLog readLog : readLogs) {
+            result.put(readLog.getUserId(), readLog.getStartTime());
+        }
+        return result;
     }
 }

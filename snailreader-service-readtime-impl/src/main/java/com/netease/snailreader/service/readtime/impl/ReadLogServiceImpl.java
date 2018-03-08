@@ -1,5 +1,7 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,5 +46,15 @@ public class ReadLogServiceImpl implements ReadLogService {
 
         List<ReadLog> readLogList = CollectionUtil.createList(JacksonUtil.readValue(readLogs, ReadLog[].class));
         readLogFacade.addReadLog(userId, readLogList, clientInfo);
+    }
+
+    @Override
+    public long getLastReadTime(long bookId, long userId) throws ReadTimeServiceException {
+        return getLastReadTime(bookId, Collections.singleton(userId)).get(userId);
+    }
+
+    @Override
+    public Map<Long, Long> getLastReadTime(long bookId, Collection<Long> userIds) throws ReadTimeServiceException {
+        return readLogFacade.getLastReadTime(bookId, userIds);
     }
 }
