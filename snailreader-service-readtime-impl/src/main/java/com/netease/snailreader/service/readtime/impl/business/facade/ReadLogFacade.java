@@ -17,6 +17,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.component.cache.annotation.CacheKeys;
+import com.netease.snailreader.common.component.cache.annotation.MultiCache;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.util.DateUtil;
@@ -26,6 +28,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.BookExchan
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadProgressService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.ResourceType;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
@@ -167,7 +170,10 @@ public class ReadLogFacade {
         return actionLogs;
     }
 
-    public Map<Long, Long> getLastReadTime(long bookId, Collection<Long> userIds) {
+    @MultiCache(namespace = "'LastReadTime#' + #bookId",
+                namespaceUseSpEL = true,
+                expireSeconds = DateConstants.SECONDS_PER_MINUTE)
+    public Map<Long, Long> getLastReadTime(long bookId, @CacheKeys Collection<Long> userIds) {
         if (CollectionUtils.isEmpty(userIds)) {
             return Collections.emptyMap();
         }
