@@ -84,6 +84,7 @@ public interface UserCoinService {
      * @param platform           客户端平台
      * @param deviceId           客户端设备id
      */
+    @Deprecated
     void exchangeBookOfGivingAway(String activityCode, Integer days, Integer money, String tradeNo, Integer buyType,
                                   Integer userActivityStatus, Long userId, List<Long> bookIds, Integer exchangeType,
                                   String platform, String deviceId) throws ReadTimeServiceException;
