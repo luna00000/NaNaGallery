@@ -1,11 +1,12 @@
 package com.netease.snailreader.service.readtime.api;
 
-import com.netease.comic.commons.dubbo.annotation.DubboService;
-import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
-import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
-
 import java.util.List;
 import java.util.Map;
+
+import com.netease.comic.commons.dubbo.annotation.DubboService;
+import com.netease.snailreader.service.readtime.api.entity.pay.BookExchangeInfo;
+import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
+import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
 /**
  * @author baizhichao
@@ -31,7 +32,7 @@ public interface UserCoinService {
     Map<String, Integer> getPlatformCoinMap(long userId) throws ReadTimeServiceException;
 
     /**
-     * 蜗牛壳兑换书籍
+     * 普通蜗牛壳兑换书籍
      *
      * @param userId   用户id
      * @param bookId   待兑换书籍
@@ -44,7 +45,7 @@ public interface UserCoinService {
                       String deviceId) throws ReadTimeServiceException;
 
     /**
-     * 蜗牛壳兑换书籍
+     * 普通蜗牛壳兑换书籍
      *
      * @param userId           用户id
      * @param bookId           待兑换书籍
@@ -53,7 +54,19 @@ public interface UserCoinService {
      * @param platform         客户端平台
      * @param deviceId         客户端设备id
      */
+    @Deprecated
     void exchangeBook(long userId, long bookId, int originalUseCoins, int finalUseCoins, String platform,
+                      String deviceId) throws ReadTimeServiceException;
+
+    /**
+     * 普通蜗牛壳兑换书籍
+     *
+     * @param userId            用户id
+     * @param bookExchangeInfos 待兑换书籍信息
+     * @param platform          客户端平台
+     * @param deviceId          客户端设备id
+     */
+    void exchangeBook(long userId, List<BookExchangeInfo> bookExchangeInfos, String platform,
                       String deviceId) throws ReadTimeServiceException;
 
     /**
@@ -71,9 +84,28 @@ public interface UserCoinService {
      * @param platform           客户端平台
      * @param deviceId           客户端设备id
      */
-    void exchangeBookOfGivingAway(String activityCode, Integer days, Integer money, String tradeNo, Integer buyType, Integer userActivityStatus,
-                                  Long userId, List<Long> bookIds, Integer exchangeType, String platform,
-                                  String deviceId) throws ReadTimeServiceException;
+    @Deprecated
+    void exchangeBookOfGivingAway(String activityCode, Integer days, Integer money, String tradeNo, Integer buyType,
+                                  Integer userActivityStatus, Long userId, List<Long> bookIds, Integer exchangeType,
+                                  String platform, String deviceId) throws ReadTimeServiceException;
+
+    /**
+     * 活动兑换电子书
+     *
+     * @param userId                用户id
+     * @param bookExchangeInfos     待兑换书籍信息
+     * @param platform              客户端平台
+     * @param deviceId              客户端设备id
+     * @param exchangeType          兑换类型 see BookExchangeType
+     * @param activityCode          活动号
+     * @param activityExtraInfo     用户活动记录的额外信息，会持久化到用户活动记录表
+     * @param userActivityRelatedId 用户活动记录的关联id
+     * @param userActivityStatus    用户活动记录状态
+     */
+    void exchangeBookOfActivity(Long userId, List<BookExchangeInfo> bookExchangeInfos, String platform, String deviceId,
+                                Integer exchangeType, String activityCode, Map<String, Object> activityExtraInfo,
+                                String userActivityRelatedId,
+                                Integer userActivityStatus) throws ReadTimeServiceException;
 
     /**
      * 获取所有的蜗牛壳商品，客户端需根据场景过滤
