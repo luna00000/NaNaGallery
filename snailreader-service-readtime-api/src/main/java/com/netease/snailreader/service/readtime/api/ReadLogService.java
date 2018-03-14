@@ -9,7 +9,7 @@ import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceExc
 /**
  * @author baizhichao
  */
-@DubboService
+@DubboService(mock = "true")
 public interface ReadLogService {
 
     /**
