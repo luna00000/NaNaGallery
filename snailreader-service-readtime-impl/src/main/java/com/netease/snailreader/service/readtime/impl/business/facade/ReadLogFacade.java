@@ -24,6 +24,7 @@ import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
+import com.netease.snailreader.service.readtime.impl.business.adapter.ShareReadAdapter;
 import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadProgressService;
@@ -55,6 +56,9 @@ public class ReadLogFacade {
 
     @Autowired
     private ReadProgressService readProgressService;
+
+    @Autowired
+    private ShareReadAdapter shareReadAdapter;
 
     @SendMessages(value = { @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "action.add",
@@ -107,6 +111,8 @@ public class ReadLogFacade {
                 }
             }
         }
+
+        shareReadAdapter.addReadLogs(userId, readLogs);
 
         if (addDayReadWords > 0) {
             readDataAdapter.removeDayReadWordsCache(userId, time);
