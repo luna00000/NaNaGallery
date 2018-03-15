@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserBalanceMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserBalanceRecordMapper;
@@ -40,7 +41,7 @@ public class LocalUserBalanceService {
 
         @SingleCache(namespace = NAMESPACE_USER_BALANCE,
                      key = "#userId",
-                     condition = "#useCache",
+                     condition = CommonConfig.SPEL.PRODUCT_MODE + " && " + "#useCache",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
                      sync = true)
         public Map<String, UserBalance> getPlatformUserBalanceMap(long userId, boolean useCache) {
