@@ -33,6 +33,7 @@ import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.task.ScheduledTask;
 import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.impl.business.service.BookReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.business.service.BookService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
@@ -42,7 +43,6 @@ import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.entity.Book;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
 import com.netease.snailreader.service.readtime.impl.util.BlockingExecutor;
-import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
  * @author baizhichao

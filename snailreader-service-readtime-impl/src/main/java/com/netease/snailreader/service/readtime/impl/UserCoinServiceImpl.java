@@ -1,12 +1,33 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import javax.annotation.Resource;
+
+import org.apache.commons.collections.CollectionUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.UserCoinService;
+import com.netease.snailreader.service.readtime.api.entity.pay.BookExchangeInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
-import com.netease.snailreader.service.readtime.impl.business.service.*;
+import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
+import com.netease.snailreader.service.readtime.impl.business.service.BookService;
+import com.netease.snailreader.service.readtime.impl.business.service.CoinGoodService;
+import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
+import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
 import com.netease.snailreader.service.readtime.impl.business.service.activity.UserActivityRecordService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.BookExchangeType;
@@ -17,14 +38,6 @@ import com.netease.snailreader.service.readtime.impl.entity.Book;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoin;
 import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivityRecord;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import org.apache.commons.collections.CollectionUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
-import javax.annotation.Resource;
-import java.util.*;
 
 /**
  * @author baizhichao
@@ -73,16 +86,39 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     @Override
-    public void exchangeBook(final long userId, final long bookId, final int useCoins, final String platform,
-                             final String deviceId) throws ReadTimeServiceException {
+    public void exchangeBook(long userId, long bookId, int useCoins, String platform,
+                             String deviceId) throws ReadTimeServiceException {
         exchangeBook(userId, bookId, useCoins, useCoins, platform, deviceId);
     }
 
     @Override
-    public void exchangeBook(final long userId, final long bookId, final int originalUseCoins, final int finalUseCoins,
-                             final String platform, final String deviceId) throws ReadTimeServiceException {
-        if (finalUseCoins < 0) {
-            throw new ReadTimeServiceException("finalUseCoins < 0");
+    public void exchangeBook(long userId, long bookId, int originalUseCoins, int finalUseCoins, String platform,
+                             String deviceId) throws ReadTimeServiceException {
+        BookExchangeInfo bookExchangeInfo = new BookExchangeInfo(bookId, originalUseCoins, finalUseCoins);
+        exchangeBook(userId, Lists.newArrayList(bookExchangeInfo), platform, deviceId);
+    }
+
+    @Override
+    public void exchangeBook(final long userId, final List<BookExchangeInfo> bookExchangeInfos, final String platform,
+                             final String deviceId) throws ReadTimeServiceException {
+        final int exchangeType = BookExchangeType.NORMAL.getIntValue();
+        transactionSupport.doWithTransaction(new Runnable() {
+            @Override
+            public void run() {
+                for (BookExchangeInfo bookExchangeInfo : bookExchangeInfos) {
+                    exchangeBookInternal(userId, bookExchangeInfo, platform, deviceId, exchangeType);
+                }
+            }
+        });
+    }
+
+    private void exchangeBookInternal(final long userId, final BookExchangeInfo bookExchangeInfo, final String platform,
+                                      final String deviceId, final int exchangeType) {
+        final long bookId = bookExchangeInfo.getBookId();
+        final int originalUseCoins = bookExchangeInfo.getOriginalUseCoins();
+        final int finalUseCoins = bookExchangeInfo.getFinalUseCoins();
+        if (bookId < 0 || originalUseCoins < 0 || finalUseCoins < 0) {
+            throw new ReadTimeServiceException("bookId < 0 || originalUseCoins < 0 || finalUseCoins < 0");
         }
 
         transactionSupport.doWithTransaction(new Runnable() {
@@ -129,7 +165,7 @@ public class UserCoinServiceImpl implements UserCoinService {
                 BookExchangeRecord record = new BookExchangeRecord();
                 record.setUserId(userId);
                 record.setBookId(bookId);
-                record.setExchangeType(BookExchangeType.NORMAL.getIntValue());
+                record.setExchangeType(exchangeType);
                 record.setUseCoins(finalUseCoins);
                 record.setUseCostCoins(useCostCoins);
                 record.setOriginalUseCoins(originalUseCoins);
@@ -151,49 +187,34 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     @Override
-    public void exchangeBookOfGivingAway(final String activityCode, final Integer days, final Integer money, final String tradeNo, final Integer buyType, final Integer userActivityStatus,
-                                         final Long userId, List<Long> bookIds, final Integer exchangeType, String platform,String deviceId) throws ReadTimeServiceException {
+    public void exchangeBookOfGivingAway(String activityCode, Integer days, Integer money, String tradeNo,
+                                         Integer buyType, Integer userActivityStatus, Long userId, List<Long> bookIds,
+                                         Integer exchangeType, String platform,
+                                         String deviceId) throws ReadTimeServiceException {
         if (CollectionUtils.isEmpty(bookIds)) {
             return;
         }
         //对用户已经兑换过的电子书予以忽略
-        final List<Long> bookIdsNotExchanged = getNotExchangedBookIds(userId, bookIds);
+        List<Long> bookIdsNotExchanged = getNotExchangedBookIds(userId, bookIds);
         if (CollectionUtils.isEmpty(bookIdsNotExchanged)) {
             return;
         }
-        final Map<Long, Book> bookIdMapping = bookService.getBookMap(bookIdsNotExchanged);
+        Map<Long, Book> bookIdMapping = bookService.getBookMap(bookIdsNotExchanged);
+        List<BookExchangeInfo> bookExchangeInfos = new ArrayList<>();
+        for (Long bookId : bookIdsNotExchanged) {
+            Book book = bookIdMapping.get(bookId);
+            int originalUseCoins = book.getCostCoins();
+            bookExchangeInfos.add(new BookExchangeInfo(bookId, originalUseCoins, 0));
+        }
 
-        transactionSupport.doWithTransaction(new Runnable() {
-            @Override
-            public void run() {
-                UserActivityRecord record = new UserActivityRecord(userId, activityCode,
-                        JacksonUtil.toString(new ExtraInfo(days, money, tradeNo, buyType)), tradeNo,
-                        userActivityStatus);
-                userActivityRecordService.add(record);
+        Map<String, Object> activityExtraInfo = new HashMap<>();
+        activityExtraInfo.put("days", days);
+        activityExtraInfo.put("money", money);
+        activityExtraInfo.put("tradeNo", tradeNo);
+        activityExtraInfo.put("buyType", buyType);
 
-                for (Long bookId : bookIdsNotExchanged) {
-                    BookExchangeRecord exchangeRecord = new BookExchangeRecord();
-                    exchangeRecord.setUserId(userId);
-                    exchangeRecord.setBookId(bookId);
-                    exchangeRecord.setExchangeType(exchangeType);
-                    exchangeRecord.setUseCoins(0);
-                    exchangeRecord.setUseCostCoins(0);
-                    Book book = bookIdMapping.get(bookId);
-                    if (book != null) {
-                        exchangeRecord.setOriginalUseCoins(book.getCostCoins());
-                    }
-                    long time = System.currentTimeMillis();
-                    exchangeRecord.setCreateTime(time);
-                    exchangeRecord.setUpdateTime(time);
-                    try {
-                        bookExchangeService.addRecord(exchangeRecord);
-                    } catch (Exception e) {
-                        throw new RuntimeException("exchangeBookOfGivingAway occur error ", e);
-                    }
-                }
-            }
-        });
-
+        exchangeBookOfActivity(userId, bookExchangeInfos, platform, deviceId, exchangeType, activityCode,
+                               activityExtraInfo, tradeNo, userActivityStatus);
     }
 
     /**
@@ -216,6 +237,27 @@ public class UserCoinServiceImpl implements UserCoinService {
 
         Sets.SetView<Long> notExchangedBookIds = Sets.difference(new HashSet<>(bookIds), exchangedBookIds);
         return Lists.newArrayList(notExchangedBookIds);
+    }
+
+    @Override
+    public void exchangeBookOfActivity(final Long userId, final List<BookExchangeInfo> bookExchangeInfos,
+                                       final String platform, final String deviceId, final Integer exchangeType,
+                                       final String activityCode, final Map<String, Object> activityExtraInfo,
+                                       final String userActivityRelatedId,
+                                       final Integer userActivityStatus) throws ReadTimeServiceException {
+        transactionSupport.doWithTransaction(new Runnable() {
+            @Override
+            public void run() {
+                for (BookExchangeInfo bookExchangeInfo : bookExchangeInfos) {
+                    exchangeBookInternal(userId, bookExchangeInfo, platform, deviceId, exchangeType);
+                }
+
+                String extraInfo = JacksonUtil.toString(activityExtraInfo);
+                UserActivityRecord record = new UserActivityRecord(userId, activityCode, extraInfo,
+                                                                   userActivityRelatedId, userActivityStatus);
+                userActivityRecordService.add(record);
+            }
+        });
     }
 
     @Override
@@ -250,25 +292,4 @@ public class UserCoinServiceImpl implements UserCoinService {
             }
         });
     }
-
-    @Data
-    @NoArgsConstructor
-    static class ExtraInfo {
-        private Integer days;
-
-        private Integer money;
-
-        private String tradeNo;
-
-        private Integer buyType;
-
-        public ExtraInfo(Integer days, Integer money, String tradeNo, Integer buyType) {
-            this.days = days;
-            this.money = money;
-            this.tradeNo = tradeNo;
-            this.buyType = buyType;
-        }
-    }
-
-
 }

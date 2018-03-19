@@ -15,10 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogMapper;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
-import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
  * @author baizhichao

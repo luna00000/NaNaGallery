@@ -18,10 +18,10 @@ import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.impl.business.service.BookService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.entity.Book;
-import com.netease.snailreader.service.readtime.impl.util.JacksonUtil;
 
 /**
  * Created On 09/12 2017

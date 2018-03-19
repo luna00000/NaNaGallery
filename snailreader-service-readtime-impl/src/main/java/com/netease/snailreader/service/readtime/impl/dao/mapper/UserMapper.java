@@ -10,12 +10,15 @@ import com.netease.snailreader.common.component.intercept.InterceptableComponent
 import com.netease.snailreader.common.component.intercept.merge.annotation.MergeMap;
 import com.netease.snailreader.common.component.intercept.prevalid.annotation.NotEmpty;
 import com.netease.snailreader.common.component.intercept.split.annotation.SplitParam;
+import com.netease.snailreader.common.component.sql.mapper.PartiallySelectCommonMapper;
+import com.netease.snailreader.common.ext.mybatis.annotation.Table;
 import com.netease.snailreader.service.readtime.impl.entity.User;
 
 /**
  * @author hzbaizhichao
  */
-public interface UserMapper extends InterceptableComponent {
+@Table("User")
+public interface UserMapper extends InterceptableComponent, PartiallySelectCommonMapper<Long> {
 
     @MapKey("userId")
     @MergeMap

@@ -107,12 +107,12 @@ public class UserBalanceServiceImpl implements UserBalanceService {
             Map<Long, User> userMap = userService.getUserMap(CollectionUtil.createSet(fromUserId, toUserId));
             User fromUser = userMap.get(fromUserId);
             User toUser = userMap.get(toUserId);
-            String money = String.format("%.2f", transferBalance * 1.0 / 100);
+            // String money = String.format("%.2f", transferBalance * 1.0 / 100);
 
-            String fromMsg = String.format("账号余额迁移成功，当前账号下的%s元余额已经迁移到账号：%s 下。", money, toUser.getNickName());
+            String fromMsg = String.format("账号余额迁移成功，当前账号下的余额已经迁移到账号：%s 下。", toUser.getNickName());
             sendNotify(fromUser, fromMsg);
 
-            String toMsg = String.format("账号余额迁移成功，匿名状态下的%s元余额已经迁移至当前账号下。", money);
+            String toMsg = "账号余额迁移成功，匿名状态下的余额已经迁移至当前账号下。";
             sendNotify(toUser, toMsg);
         } catch (Exception e) {
             logger.error("send notify error, fromUserId:{}, toUserId:{}", fromUserId, toUserId, e);
