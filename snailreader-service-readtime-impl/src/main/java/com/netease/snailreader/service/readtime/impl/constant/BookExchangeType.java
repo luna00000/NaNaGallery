@@ -9,8 +9,12 @@ public enum BookExchangeType implements IntEnum {
 
     //正常兑换
     NORMAL(0),
+
     //买时长赠送电子书活动
-    ACTIVITY_BUY_READ_TIME_GIVE_AWAY_E_BOOK(1);
+    ACTIVITY_BUY_READ_TIME_GIVE_AWAY_E_BOOK(1),
+
+    //共读奖励免费书
+    SHARE_READ_AWARD(2);
 
     private BookExchangeType(int intValue) {
         this.intValue = intValue;

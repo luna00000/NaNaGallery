@@ -131,4 +131,27 @@ public interface UserCoinService {
      * @param deviceId 客户端设备id
      */
     void buy(long userId, CoinGood good, String platform, String deviceId) throws ReadTimeServiceException;
+
+    /**
+     * 共读赠送蜗牛壳
+     *
+     * @param userId      用户id
+     * @param shareReadId 共读id
+     * @param gainCoins   赠送蜗牛壳
+     * @param platform    平台
+     * @param deviceId    设备id
+     */
+    void addShareReadUserCoin(long userId, long shareReadId, int gainCoins, String platform,
+                              String deviceId) throws ReadTimeServiceException;
+
+    /**
+     * 首次共读结束免费赠送电子书
+     *
+     * @param userId      用户id
+     * @param shareReadId 共读id
+     * @param bookId      赠送的bookId
+     * @param platform    平台
+     * @param deviceId    设备id
+     */
+    void addShareReadFreeBook(long userId, long shareReadId, long bookId, String platform, String deviceId);
 }
