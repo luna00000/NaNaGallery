@@ -48,6 +48,9 @@ public class UserActivityRecord implements Serializable {
         this.extraInfo = extraInfo;
         this.relatedId = relatedId;
         this.status = status;
+        long time = System.currentTimeMillis();
+        this.createTime = time;
+        this.updateTime = time;
     }
 
     public long getId() {
