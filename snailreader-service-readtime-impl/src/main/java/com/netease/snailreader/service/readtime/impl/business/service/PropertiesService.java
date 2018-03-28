@@ -10,6 +10,7 @@ import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserPropertiesMapper;
+import com.netease.snailreader.service.readtime.impl.util.SimpleConfig;
 
 /**
  * @author hzjinxudong
@@ -153,6 +154,20 @@ public class PropertiesService {
         } catch (Exception ignore) {
         }
         return defaultValue;
+    }
+
+    @SingleCache(condition = CommonConfig.SPEL.PRODUCT_MODE,
+                 key = "#propertyName",
+                 namespace = "SimpleConfigCache",
+                 local = true,
+                 cacheNull = true,
+                 expireSeconds = DateConstants.SECONDS_PER_MINUTE)
+    public SimpleConfig getConfig(PropertyName propertyName) {
+        return getConfig(GLOBAL_SHARE_USER_ID, propertyName);
+    }
+
+    public SimpleConfig getConfig(long userId, PropertyName propertyName) {
+        return SimpleConfig.loadFromPropertiesString(get(userId, propertyName));
     }
 
     public void set(long userId, PropertyName propertyName, Object value) {

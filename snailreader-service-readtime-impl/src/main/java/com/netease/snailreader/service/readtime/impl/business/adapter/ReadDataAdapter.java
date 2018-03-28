@@ -1,30 +1,39 @@
 package com.netease.snailreader.service.readtime.impl.business.adapter;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.google.common.base.Supplier;
+import com.google.common.base.Suppliers;
 import com.netease.snailreader.common.component.adapter.ValueSupplier;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
-import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
 import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
+import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
+import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
+import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
+import com.netease.snailreader.service.readtime.impl.util.SimpleConfig;
 
 /**
  * @author baizhichao
@@ -40,6 +49,8 @@ public class ReadDataAdapter {
     private static final String NAMESPACE_DAY_READ_TIMES = "dayReadTimes_v2";
 
     private static final String NAMESPACE_DAY_EXCHANGED_READ_TIMES = "dayExchangedReadTimes";
+
+    private static final String NAMESPACE_DAY_FREE_READ_TIMES = "dayFreeReadTimes";
 
     @Autowired
     private NkvService nkvService;
@@ -58,6 +69,9 @@ public class ReadDataAdapter {
 
     @Autowired
     private BookExchangeService bookExchangeService;
+
+    @Autowired
+    private PropertiesService propertiesService;
 
     /**
      * 更新用户当天已经阅读的字数
@@ -103,6 +117,56 @@ public class ReadDataAdapter {
         }
     }
 
+    private Supplier<Set<String>> cachedFreeWifiMacAddresses = Suppliers
+            .memoizeWithExpiration(new Supplier<Set<String>>() {
+                @Override
+                public Set<String> get() {
+                    SimpleConfig config = propertiesService.getConfig(PropertyName.FREE_WIFI_CONFIG);
+                    Set<String> macAddresses = new HashSet<>();
+                    for (Map.Entry<String, String> entry : config.entrySet()) {
+                        if (entry.getKey().startsWith("mac.") && StringUtils.isNotBlank(entry.getValue())) {
+                            macAddresses.add(entry.getValue());
+                        }
+                    }
+                    return macAddresses;
+                }
+            }, 1, TimeUnit.MINUTES);
+
+    public boolean isFree(ReadLog readLog) {
+        return cachedFreeWifiMacAddresses.get().contains(readLog.getWifiMacAddress());
+    }
+
+    private SqlQuery assembleReadLogQuery(long userId, Object bookId, Long fromTime, Long toTime, Boolean free) {
+        SqlQuery sqlQuery = new SqlQuery();
+        sqlQuery.whereEquals("UserId", userId);
+        if (bookId != null) {
+            if (bookId instanceof Long) {
+                sqlQuery.andEquals("BookId", bookId);
+            } else if (bookId instanceof Collection && ((Collection<?>) bookId).size() > 0) {
+                sqlQuery.andIn("BookId", (Collection<?>) bookId);
+            }
+        }
+        if (fromTime != null) {
+            sqlQuery.andGreaterThanEquals("StartTime", fromTime);
+        }
+        if (toTime != null) {
+            sqlQuery.andLessThan("StartTime", toTime);
+        }
+        Set<String> freeWifiMacAddresses = null;
+        if (free != null && !(freeWifiMacAddresses = cachedFreeWifiMacAddresses.get()).isEmpty()) {
+            if (free) {
+                sqlQuery.andIn("WifiMacAddress", freeWifiMacAddresses);
+            } else {
+                sqlQuery.andNotIn("WifiMacAddress", freeWifiMacAddresses);
+            }
+        }
+        return sqlQuery;
+    }
+
+    public int sumReadTimes(long userId, Object bookId, Long fromTime, Long toTime, Boolean free) {
+        return localReadLogService.sumReadTimesBySqlQuery(assembleReadLogQuery(userId, bookId, fromTime, toTime, free));
+    }
+
     /**
      * 更新用户当天已经阅读的时长（包含兑换书籍的阅读时长）
      *
@@ -121,10 +185,7 @@ public class ReadDataAdapter {
         return nkvService.incrCounter(key, addDayReadTimes, new ValueSupplier<Void, Integer>() {
             @Override
             public Integer get(Void key) {
-                SqlQuery sqlQuery = new SqlQuery();
-                sqlQuery.whereEquals("UserId", userId).andGreaterThanEquals("StartTime", dayZeroTime)
-                        .andLessThan("StartTime", dayEndTime);
-                return localReadLogService.sumReadTimesBySqlQuery(sqlQuery);
+                return sumReadTimes(userId, null, dayZeroTime, dayEndTime, null);
             }
         });
     }
@@ -148,7 +209,7 @@ public class ReadDataAdapter {
     }
 
     /**
-     * 获取用户当天所有兑换书籍阅读的时长
+     * 获取用户当天所有兑换书籍阅读的时长(不包括免费)
      */
     public int addDayExchangedReadTimes(final long userId, final long time, int addDayExchangedReadTimes) {
         long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
@@ -187,11 +248,9 @@ public class ReadDataAdapter {
         long anchor = 0L;
         int result = 0;
         while (true) {
-            SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
-            sqlPageQuery.setPageLimit(false);
-            sqlPageQuery.whereEquals("UserId", userId).andGreaterThanEquals("StartTime", dayZeroTime)
-                        .andLessThan("StartTime", dayEndTime).andGreaterThan("BookId", anchor).orderAsc("BookId");
-            List<Long> bookIds = localReadLogService.getBookIdByPageQuery(sqlPageQuery);
+            SqlQuery sqlQuery = assembleReadLogQuery(userId, null, dayZeroTime, dayEndTime, false);
+            sqlQuery.andGreaterThan("BookId", anchor).orderAsc("BookId");
+            List<Long> bookIds = localReadLogService.getBookIdByPageQuery(sqlQuery.pageQuery(1, 1000, false));
             if (bookIds.isEmpty()) {
                 break;
             }
@@ -204,19 +263,12 @@ public class ReadDataAdapter {
                 if (record.getCreateTime() <= dayZeroTime) {
                     beforeTodayBookIds.add(record.getBookId());
                 } else {
-                    SqlQuery sqlQuery = new SqlQuery();
-                    sqlQuery.whereEquals("UserId ", userId).andEquals("BookId", record.getBookId())
-                            .andGreaterThanEquals("StartTime", record.getCreateTime())
-                            .andLessThan("StartTime", dayEndTime);
-                    result += localReadLogService.sumReadTimesBySqlQuery(sqlQuery);
+                    result += sumReadTimes(userId, record.getBookId(), record.getCreateTime(), dayEndTime, false);
                 }
             }
 
             if (!beforeTodayBookIds.isEmpty()) {
-                SqlQuery sqlQuery = new SqlQuery();
-                sqlQuery.whereEquals("UserId ", userId).andIn("BookId", beforeTodayBookIds)
-                        .andGreaterThanEquals("StartTime", dayZeroTime).andLessThan("StartTime", dayEndTime);
-                result += localReadLogService.sumReadTimesBySqlQuery(sqlQuery);
+                result += sumReadTimes(userId, beforeTodayBookIds, dayZeroTime, dayEndTime, false);
             }
 
             if (bookIds.size() < 1000) {
@@ -227,12 +279,48 @@ public class ReadDataAdapter {
     }
 
     /**
-     * 获取用户当天已经使用的阅读时长，计算公式：当日阅读时长 - 兑换书籍的阅读时长
+     * 获取用户当天所有免费阅读的时长(Wifi Mac地址)
+     */
+    public int addDayFreeReadTimes(final long userId, final long time, int by) {
+        final long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
+        final long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
+
+        String key = keyMaker.make(NAMESPACE_DAY_FREE_READ_TIMES, userId + "#" + dayZeroTime);
+        if (nkvService.getLock(key + "#fix_remove", DateConstants.SECONDS_FIVE_MINUTES)) {
+            removeDayFreeReadTimesCache(userId, time);
+        }
+
+        return nkvService.incrCounter(key, by, new ValueSupplier<Void, Integer>() {
+            @Override
+            public Integer get(Void key) {
+                return sumReadTimes(userId, null, dayZeroTime, dayEndTime, true);
+            }
+        });
+    }
+
+    public void removeDayFreeReadTimesCache(long userId, long time) {
+        long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
+        String key = keyMaker.make(NAMESPACE_DAY_FREE_READ_TIMES, userId + "#" + dayZeroTime);
+
+        if (logger.isDebugEnabled()) {
+            logger.debug("removeFreeDayReadTimesCache of {}", key);
+        }
+
+        for (int i = 0; i < 3; i++) {
+            if (nkvService.remove(key)) {
+                return;
+            }
+        }
+    }
+
+    /**
+     * 获取用户当天已经使用的阅读时长，计算公式：当日阅读时长 - 兑换书籍的阅读时长 - 免费阅读时长
      */
     public int getUsedDayReadTimes(long userId, long time) {
         int dayReadTimes = addDayReadTimes(userId, time, 0);
         int dayExchangedReadTimes = addDayExchangedReadTimes(userId, time, 0);
-        return dayReadTimes - dayExchangedReadTimes;
+        int dayFreeReadTimes = addDayFreeReadTimes(userId, time, 0);
+        return dayReadTimes - dayExchangedReadTimes - dayFreeReadTimes;
     }
 
     /**

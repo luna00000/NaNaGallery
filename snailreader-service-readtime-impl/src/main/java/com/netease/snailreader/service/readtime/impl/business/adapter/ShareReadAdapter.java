@@ -8,7 +8,6 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.service.readtime.impl.business.service.shareread.ShareReadDataService;
@@ -32,7 +31,6 @@ public class ShareReadAdapter {
     @Autowired
     private ShareReadDataService shareReadDataService;
 
-    @Async("sharedExecutorService")
     public void addReadLogs(long userId, List<ReadLog> readLogs) {
         Set<Long> bookIds = new HashSet<>();
         for (ReadLog readLog : readLogs) {

@@ -2,7 +2,7 @@ package com.netease.snailreader.service.readtime.impl.business.service;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -16,9 +16,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.page.SqlPageQuery;
+import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.common.component.util.Pairs;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogLongLongPairMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogMapper;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
@@ -34,27 +37,37 @@ public class LocalReadLogService {
     private ReadLogMapper readLogMapper;
 
     @Autowired
+    private ReadLogLongLongPairMapper readLogLongLongPairMapper;
+
+    @Autowired
     @Qualifier("sharedExecutorService")
     private ExecutorService executorService;
 
+    private static final SqlInsert SQL_INSERT = new SqlInsert().ignore().mappingAllFields(ReadLog.class, "id")
+                                                               .mappingLiteral("Id", "seq");
+
     @Transactional(rollbackFor = Exception.class)
-    public int addReadLog(long userId, Collection<ReadLog> readLogs) {
+    public void addReadLog(long userId, Collection<ReadLog> readLogs) {
         if (CollectionUtils.isEmpty(readLogs)) {
-            return 0;
+            return;
         }
 
-        for (ReadLog readLog : readLogs) {
+        for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
+            ReadLog readLog = it.next();
             readLog.setUserId(userId);
             readLog.setCreateTime(System.currentTimeMillis());
             if (!readLog.validate()) {
                 logger.warn("invalidate readlog, userId:{}, readlog:{}", userId, JacksonUtil.toString(readLog));
                 throw new IllegalArgumentException("bad value of readlog");
             }
+            if (readLogMapper.insertOne(SQL_INSERT, readLog) <= 0) {
+                it.remove();
+            }
         }
 
-        int count = readLogMapper.addReadLog(userId, readLogs);
-        restoreReadLog(userId); //结算统计不能以readLog表为依据
-        return count;
+        if (!readLogs.isEmpty()) {
+            restoreReadLog(userId); //结算统计不能以readLog表为依据
+        }
     }
 
     private void restoreReadLog(final long userId) {
@@ -108,14 +121,9 @@ public class LocalReadLogService {
         if (CollectionUtils.isEmpty(userIds)) {
             return Collections.emptyMap();
         }
-        SqlQuery sqlQuery = new SqlQuery().columns("UserId", "max(StartTime) as StartTime");
+        SqlQuery sqlQuery = new SqlQuery().columns("UserId as First", "max(StartTime) as Second");
         sqlQuery.whereEquals("BookId", bookId).andIn("UserId", userIds, true);
         sqlQuery.groupBy("UserId");
-        List<ReadLog> readLogs = readLogMapper.partiallySelectListNoLimit(sqlQuery);
-        Map<Long, Long> result = new HashMap<>();
-        for (ReadLog readLog : readLogs) {
-            result.put(readLog.getUserId(), readLog.getStartTime());
-        }
-        return result;
+        return Pairs.toHashMap(readLogLongLongPairMapper.partiallySelectListNoLimit(sqlQuery));
     }
 }

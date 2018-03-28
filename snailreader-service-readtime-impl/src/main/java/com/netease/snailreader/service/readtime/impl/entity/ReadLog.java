@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.entity;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 import org.apache.commons.codec.digest.DigestUtils;
 
@@ -30,6 +31,12 @@ public class ReadLog implements Serializable {
     private long startTime;
 
     private long endTime;
+
+    private String wifiMacAddress;
+
+    private BigDecimal longitude;
+
+    private BigDecimal latitude;
 
     private long createTime;
 
@@ -111,6 +118,30 @@ public class ReadLog implements Serializable {
 
     public void setEndTime(long endTime) {
         this.endTime = endTime;
+    }
+
+    public String getWifiMacAddress() {
+        return wifiMacAddress;
+    }
+
+    public void setWifiMacAddress(String wifiMacAddress) {
+        this.wifiMacAddress = wifiMacAddress;
+    }
+
+    public BigDecimal getLongitude() {
+        return longitude;
+    }
+
+    public void setLongitude(BigDecimal longitude) {
+        this.longitude = longitude;
+    }
+
+    public BigDecimal getLatitude() {
+        return latitude;
+    }
+
+    public void setLatitude(BigDecimal latitude) {
+        this.latitude = latitude;
     }
 
     public long getCreateTime() {
