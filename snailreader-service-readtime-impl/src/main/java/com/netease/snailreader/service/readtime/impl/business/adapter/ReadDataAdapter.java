@@ -48,7 +48,7 @@ public class ReadDataAdapter {
 
     private static final String NAMESPACE_DAY_READ_TIMES = "dayReadTimes_v2";
 
-    private static final String NAMESPACE_DAY_EXCHANGED_READ_TIMES = "dayExchangedReadTimes";
+    private static final String NAMESPACE_DAY_EXCHANGED_READ_TIMES = "dayExchangedReadTimes_v2";
 
     private static final String NAMESPACE_DAY_FREE_READ_TIMES = "dayFreeReadTimes";
 
