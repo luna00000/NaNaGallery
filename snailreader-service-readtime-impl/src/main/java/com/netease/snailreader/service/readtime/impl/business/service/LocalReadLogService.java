@@ -44,7 +44,7 @@ public class LocalReadLogService {
     private ExecutorService executorService;
 
     private static final SqlInsert SQL_INSERT = new SqlInsert().ignore().mappingAllFields(ReadLog.class, "id")
-                                                               .mappingLiteral("Id", "seq");
+                                                               .mappingField("MD5", "md5").mappingLiteral("Id", "seq");
 
     @Transactional(rollbackFor = Exception.class)
     public void addReadLog(long userId, Collection<ReadLog> readLogs) {
