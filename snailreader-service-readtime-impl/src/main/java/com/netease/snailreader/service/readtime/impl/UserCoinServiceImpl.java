@@ -292,4 +292,25 @@ public class UserCoinServiceImpl implements UserCoinService {
             }
         });
     }
+
+    @Override
+    public void addShareReadUserCoin(long userId, long shareReadId, int gainCoins, String platform,
+                                     String deviceId) throws ReadTimeServiceException {
+        int type = UserCoinType.FREELY.getIntValue();
+        int gainWay = UserCoinGainWay.SHARE_READ_AWARD.getIntValue();
+        String relatedId = String.valueOf(shareReadId);
+        localUserCoinService.addUserCoins(userId, platform, type, gainCoins, gainWay, relatedId, deviceId);
+    }
+
+    @Override
+    public void addShareReadFreeBook(long userId, long shareReadId, long bookId, String platform, String deviceId) {
+        List<Long> notExchangedBookIds = getNotExchangedBookIds(userId, Collections.singletonList(bookId));
+        if (notExchangedBookIds.isEmpty()) {
+            return;
+        }
+        Book book = bookService.getBook(bookId);
+        BookExchangeInfo exchangeInfo = new BookExchangeInfo(bookId, book.getCostCoins(), 0);
+        int exchangeType = BookExchangeType.SHARE_READ_AWARD.getIntValue();
+        exchangeBookInternal(userId, exchangeInfo, platform, deviceId, exchangeType);
+    }
 }

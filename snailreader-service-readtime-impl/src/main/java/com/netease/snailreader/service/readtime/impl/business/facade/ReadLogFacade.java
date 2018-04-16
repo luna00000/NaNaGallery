@@ -2,28 +2,36 @@ package com.netease.snailreader.service.readtime.impl.business.facade;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.component.cache.annotation.CacheKeys;
+import com.netease.snailreader.common.component.cache.annotation.MultiCache;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
+import com.netease.snailreader.service.readtime.impl.business.adapter.ShareReadAdapter;
 import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadProgressService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.ResourceType;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
@@ -48,6 +56,16 @@ public class ReadLogFacade {
     @Autowired
     private ReadDataAdapter readDataAdapter;
 
+    @Autowired
+    private ReadProgressService readProgressService;
+
+    @Autowired
+    private ShareReadAdapter shareReadAdapter;
+
+    @Autowired
+    @Qualifier("sharedExecutorService")
+    private ExecutorService executorService;
+
     @SendMessages(value = { @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "action.add",
                                          body = "#thisObject.buildActionLogs(#userId, #readLogs, #clientInfo)"),
@@ -59,7 +77,6 @@ public class ReadLogFacade {
             return;
         }
 
-        Set<Long> bookIds = new HashSet<>(readLogs.size());
         for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
             ReadLog readLog = it.next();
             if (!readLog.validate()) {
@@ -67,47 +84,77 @@ public class ReadLogFacade {
                 it.remove();
                 continue;
             }
-
             //老版本没有提交有效阅读时长，使用阅读时长替代
             if (readLog.getEffectiveReadTimes() == null) {
                 readLog.setEffectiveReadTimes(readLog.getReadTimes());
             }
-            bookIds.add(readLog.getBookId());
         }
 
         //客户端可能重复上报，这个时候可能添加无效，insert ignore
-        int count = localReadLogService.addReadLog(userId, readLogs);
-        if (count <= 0) {
-            return;
+        localReadLogService.addReadLog(userId, readLogs);
+        if (!readLogs.isEmpty()) {
+            executorService.execute(new ReadLogPostProcessor(userId, readLogs));
+        }
+    }
+
+    private class ReadLogPostProcessor implements Runnable {
+
+        private final long userId;
+
+        private final List<ReadLog> readLogs;
+
+        public ReadLogPostProcessor(long userId, List<ReadLog> readLogs) {
+            this.userId = userId;
+            this.readLogs = readLogs;
         }
 
-        long time = System.currentTimeMillis();
-        long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
-        long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
-        int addDayReadWords = 0;//今日阅读字数
-        int addDayReadTimes = 0;//今日阅读时长
-        int addDayExchangedReadTimes = 0;//今日兑换书籍阅读时长
-        Map<Long, BookExchangeRecord> recordMap = bookExchangeService.getRecordMap(userId, bookIds);
-        for (ReadLog readLog : readLogs) {
-            if (dayZeroTime <= readLog.getStartTime() && readLog.getStartTime() < dayEndTime) {
-                addDayReadWords += readLog.getReadWords();
-                addDayReadTimes += readLog.getReadTimes();
+        @Override
+        public void run() {
 
-                BookExchangeRecord record = recordMap.get(readLog.getBookId());
-                if (record != null && readLog.getStartTime() >= record.getCreateTime()) {
-                    addDayExchangedReadTimes += readLog.getReadTimes();
+            Set<Long> bookIds = new HashSet<>(readLogs.size());
+            long time = System.currentTimeMillis();
+            long dayZeroTime = DateUtil.getDayZeroTime(time).getMillis();
+            long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
+            int addDayReadWords = 0;//今日阅读字数
+            int addDayReadTimes = 0;//今日阅读时长
+            int addDayExchangedReadTimes = 0;//今日兑换书籍阅读时长(不包括免费)
+            int addDayFreeReadTimes = 0;//今日免费阅读时长
+            for (ReadLog readLog : readLogs) {
+                if (dayZeroTime <= readLog.getStartTime() && readLog.getStartTime() < dayEndTime) {
+                    addDayReadWords += readLog.getReadWords();
+                    addDayReadTimes += readLog.getReadTimes();
+                    if (readDataAdapter.isFree(readLog)) {
+                        addDayFreeReadTimes += readLog.getReadTimes();
+                    } else {
+                        bookIds.add(readLog.getBookId());
+                    }
                 }
             }
-        }
 
-        if (addDayReadWords > 0) {
-            readDataAdapter.removeDayReadWordsCache(userId, time);
-        }
-        if (addDayReadTimes > 0) {
-            readDataAdapter.removeDayReadTimesCache(userId, time);
-        }
-        if (addDayExchangedReadTimes > 0) {
-            readDataAdapter.removeDayExchangedReadTimesCache(userId, time);
+            if (!bookIds.isEmpty()) {
+                Map<Long, BookExchangeRecord> recordMap = bookExchangeService.getRecordMap(userId, bookIds);
+                for (ReadLog readLog : readLogs) {
+                    BookExchangeRecord record = recordMap.get(readLog.getBookId());
+                    if (record != null && readLog.getStartTime() >= record.getCreateTime()) {
+                        addDayExchangedReadTimes += readLog.getReadTimes();
+                    }
+                }
+            }
+
+            shareReadAdapter.addReadLogs(userId, readLogs);
+
+            if (addDayReadWords > 0) {
+                readDataAdapter.removeDayReadWordsCache(userId, time);
+            }
+            if (addDayReadTimes > 0) {
+                readDataAdapter.removeDayReadTimesCache(userId, time);
+            }
+            if (addDayExchangedReadTimes > 0) {
+                readDataAdapter.removeDayExchangedReadTimesCache(userId, time);
+            }
+            if (addDayFreeReadTimes > 0) {
+                readDataAdapter.removeDayFreeReadTimesCache(userId, time);
+            }
         }
     }
 
@@ -160,5 +207,23 @@ public class ReadLogFacade {
             return null;
         }
         return actionLogs;
+    }
+
+    @MultiCache(namespace = "'LastReadTime#' + #bookId",
+                namespaceUseSpEL = true,
+                expireSeconds = DateConstants.SECONDS_PER_MINUTE)
+    public Map<Long, Long> getLastReadTime(long bookId, @CacheKeys Collection<Long> userIds) {
+        if (CollectionUtils.isEmpty(userIds)) {
+            return Collections.emptyMap();
+        }
+        Set<Long> userIdSet = new HashSet<>(userIds);
+        Map<Long, Long> result = localReadLogService.getLastReadLogTime(bookId, userIdSet);
+        userIdSet.removeAll(result.keySet());
+        result.putAll(readProgressService.getLastReadProgressTime(bookId, userIdSet));
+        userIdSet.removeAll(result.keySet());
+        for (Long userId : userIdSet) {
+            result.put(userId, 0L);
+        }
+        return result;
     }
 }
