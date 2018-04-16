@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.adapter;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -48,9 +49,9 @@ public class ReadDataAdapter {
 
     private static final String NAMESPACE_DAY_READ_TIMES = "dayReadTimes_v2";
 
-    private static final String NAMESPACE_DAY_EXCHANGED_READ_TIMES = "dayExchangedReadTimes_v2";
+    private static final String NAMESPACE_DAY_EXCHANGED_READ_TIMES = "dayExchangedReadTimes_v3";
 
-    private static final String NAMESPACE_DAY_FREE_READ_TIMES = "dayFreeReadTimes";
+    private static final String NAMESPACE_DAY_FREE_READ_TIMES = "dayFreeReadTimes_v2";
 
     @Autowired
     private NkvService nkvService;
@@ -128,7 +129,7 @@ public class ReadDataAdapter {
                             macAddresses.add(entry.getValue());
                         }
                     }
-                    return macAddresses;
+                    return Collections.unmodifiableSet(macAddresses);
                 }
             }, 1, TimeUnit.MINUTES);
 
@@ -137,6 +138,14 @@ public class ReadDataAdapter {
     }
 
     private SqlQuery assembleReadLogQuery(long userId, Object bookId, Long fromTime, Long toTime, Boolean free) {
+        Set<String> freeWifiMacAddresses = null;
+        if (free != null) {
+            freeWifiMacAddresses = cachedFreeWifiMacAddresses.get();
+            if (free && freeWifiMacAddresses.isEmpty()) {
+                return null;
+            }
+        }
+
         SqlQuery sqlQuery = new SqlQuery();
         sqlQuery.whereEquals("UserId", userId);
         if (bookId != null) {
@@ -152,11 +161,11 @@ public class ReadDataAdapter {
         if (toTime != null) {
             sqlQuery.andLessThan("StartTime", toTime);
         }
-        Set<String> freeWifiMacAddresses = null;
-        if (free != null && !(freeWifiMacAddresses = cachedFreeWifiMacAddresses.get()).isEmpty()) {
+
+        if (free != null) {
             if (free) {
                 sqlQuery.andIn("WifiMacAddress", freeWifiMacAddresses);
-            } else {
+            } else if (!freeWifiMacAddresses.isEmpty()) {
                 sqlQuery.andNotIn("WifiMacAddress", freeWifiMacAddresses);
             }
         }
@@ -164,7 +173,11 @@ public class ReadDataAdapter {
     }
 
     public int sumReadTimes(long userId, Object bookId, Long fromTime, Long toTime, Boolean free) {
-        return localReadLogService.sumReadTimesBySqlQuery(assembleReadLogQuery(userId, bookId, fromTime, toTime, free));
+        SqlQuery sqlQuery = assembleReadLogQuery(userId, bookId, fromTime, toTime, free);
+        if (sqlQuery == null) {
+            return 0;
+        }
+        return localReadLogService.sumReadTimesBySqlQuery(sqlQuery);
     }
 
     /**
@@ -249,6 +262,9 @@ public class ReadDataAdapter {
         int result = 0;
         while (true) {
             SqlQuery sqlQuery = assembleReadLogQuery(userId, null, dayZeroTime, dayEndTime, false);
+            if (sqlQuery == null) {
+                break;//impossible to reach
+            }
             sqlQuery.andGreaterThan("BookId", anchor).orderAsc("BookId");
             List<Long> bookIds = localReadLogService.getBookIdByPageQuery(sqlQuery.pageQuery(1, 1000, false));
             if (bookIds.isEmpty()) {
