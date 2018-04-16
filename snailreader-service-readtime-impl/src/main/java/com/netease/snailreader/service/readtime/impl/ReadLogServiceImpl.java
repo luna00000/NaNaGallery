@@ -1,13 +1,16 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.ReadLogService;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
@@ -42,7 +45,17 @@ public class ReadLogServiceImpl implements ReadLogService {
             clientInfo = JacksonUtil.convertValue(obj, ClientInfo.class);
         }
 
-        List<ReadLog> readLogList = CollectionUtil.createList(JacksonUtil.readValue(readLogs, ReadLog[].class));
+        List<ReadLog> readLogList = new LinkedList<>(Arrays.asList(JacksonUtil.readValue(readLogs, ReadLog[].class)));
         readLogFacade.addReadLog(userId, readLogList, clientInfo);
+    }
+
+    @Override
+    public long getLastReadTime(long bookId, long userId) throws ReadTimeServiceException {
+        return getLastReadTime(bookId, Collections.singleton(userId)).get(userId);
+    }
+
+    @Override
+    public Map<Long, Long> getLastReadTime(long bookId, Collection<Long> userIds) throws ReadTimeServiceException {
+        return readLogFacade.getLastReadTime(bookId, userIds);
     }
 }

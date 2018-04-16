@@ -23,6 +23,11 @@ public enum PropertyName implements StringEnum {
     CLIENT_FREE_TIME_EVERY_DAY("CLIENT_FREE_TIME_EVERY_DAY"),
 
     /**
+     * 可免费阅读的WIFI配置
+     */
+    FREE_WIFI_CONFIG("FREE_WIFI_CONFIG"),
+
+    /**
      * ************ 私人配置参数 ************
      */
     //客户端1.3.0及以上阅读时长初始化蜗牛壳
