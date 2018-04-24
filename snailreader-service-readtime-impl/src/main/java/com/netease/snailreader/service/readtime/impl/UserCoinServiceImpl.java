@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -99,13 +100,30 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     @Override
-    public void exchangeBook(final long userId, final List<BookExchangeInfo> bookExchangeInfos, final String platform,
-                             final String deviceId) throws ReadTimeServiceException {
+    public void exchangeBook(long userId, List<BookExchangeInfo> bookExchangeInfos, String platform,
+                             String deviceId) throws ReadTimeServiceException {
         final int exchangeType = BookExchangeType.NORMAL.getIntValue();
+        exchangeBook(userId, bookExchangeInfos, platform, deviceId, exchangeType);
+    }
+
+    @Override
+    public void exchangeBook(final long userId, final List<BookExchangeInfo> bookExchangeInfos, final String platform,
+                             final String deviceId, final int exchangeType) throws ReadTimeServiceException {
+        Set<Long> bookIds = new HashSet<>();
+        for (BookExchangeInfo info : bookExchangeInfos) {
+            bookIds.add(info.getBookId());
+        }
+        Collection<Long> notExchangedBookIds = getNotExchangedBookIds(userId, bookIds);
+        final List<BookExchangeInfo> notExchangedInfos = new ArrayList<>(bookExchangeInfos.size());
+        for (BookExchangeInfo info : bookExchangeInfos) {
+            if (notExchangedBookIds.contains(info.getBookId())) {
+                notExchangedInfos.add(info);
+            }
+        }
         transactionSupport.doWithTransaction(new Runnable() {
             @Override
             public void run() {
-                for (BookExchangeInfo bookExchangeInfo : bookExchangeInfos) {
+                for (BookExchangeInfo bookExchangeInfo : notExchangedInfos) {
                     exchangeBookInternal(userId, bookExchangeInfo, platform, deviceId, exchangeType);
                 }
             }
@@ -195,7 +213,7 @@ public class UserCoinServiceImpl implements UserCoinService {
             return;
         }
         //对用户已经兑换过的电子书予以忽略
-        List<Long> bookIdsNotExchanged = getNotExchangedBookIds(userId, bookIds);
+        Collection<Long> bookIdsNotExchanged = getNotExchangedBookIds(userId, bookIds);
         if (CollectionUtils.isEmpty(bookIdsNotExchanged)) {
             return;
         }
@@ -218,13 +236,13 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     /**
-     * 获取指定userId的未兑换的bookId列表
+     * 获取指定userId的未兑换的bookId集合
      *
      * @param userId  指定userId
      * @param bookIds 指定的bookIds
-     * @return 指定userId的未兑换的bookId列表
+     * @return 指定userId的未兑换的bookId集合
      */
-    private List<Long> getNotExchangedBookIds(long userId, List<Long> bookIds) {
+    private Collection<Long> getNotExchangedBookIds(long userId, Collection<Long> bookIds) {
         List<BookExchangeRecord> exchangedBooks = bookExchangeService.getRecords(userId, bookIds);
         if (CollectionUtils.isEmpty(exchangedBooks)) {
             return bookIds;
@@ -235,8 +253,7 @@ public class UserCoinServiceImpl implements UserCoinService {
             exchangedBookIds.add(exchangedBook.getBookId());
         }
 
-        Sets.SetView<Long> notExchangedBookIds = Sets.difference(new HashSet<>(bookIds), exchangedBookIds);
-        return Lists.newArrayList(notExchangedBookIds);
+        return Sets.difference(new HashSet<>(bookIds), exchangedBookIds);
     }
 
     @Override
@@ -304,7 +321,7 @@ public class UserCoinServiceImpl implements UserCoinService {
 
     @Override
     public void addShareReadFreeBook(long userId, long shareReadId, long bookId, String platform, String deviceId) {
-        List<Long> notExchangedBookIds = getNotExchangedBookIds(userId, Collections.singletonList(bookId));
+        Collection<Long> notExchangedBookIds = getNotExchangedBookIds(userId, Collections.singletonList(bookId));
         if (notExchangedBookIds.isEmpty()) {
             return;
         }
