@@ -99,9 +99,15 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     @Override
-    public void exchangeBook(final long userId, final List<BookExchangeInfo> bookExchangeInfos, final String platform,
-                             final String deviceId) throws ReadTimeServiceException {
+    public void exchangeBook(long userId, List<BookExchangeInfo> bookExchangeInfos, String platform,
+                             String deviceId) throws ReadTimeServiceException {
         final int exchangeType = BookExchangeType.NORMAL.getIntValue();
+        exchangeBook(userId, bookExchangeInfos, platform, deviceId, exchangeType);
+    }
+
+    @Override
+    public void exchangeBook(final long userId, final List<BookExchangeInfo> bookExchangeInfos, final String platform,
+                             final String deviceId, final int exchangeType) throws ReadTimeServiceException {
         transactionSupport.doWithTransaction(new Runnable() {
             @Override
             public void run() {

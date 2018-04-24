@@ -70,6 +70,18 @@ public interface UserCoinService {
                       String deviceId) throws ReadTimeServiceException;
 
     /**
+     * 蜗牛壳兑换或赠送书籍(赠送书籍时，bookExchangeInfo.finalUseCoins为0，此时platform可为null)
+     *
+     * @param userId            用户id
+     * @param bookExchangeInfos 待兑换书籍信息
+     * @param platform          客户端平台
+     * @param deviceId          客户端设备id
+     * @param exchangeType      兑换类型 see BookExchangeType
+     */
+    void exchangeBook(long userId, List<BookExchangeInfo> bookExchangeInfos, String platform, String deviceId,
+                      int exchangeType) throws ReadTimeServiceException;
+
+    /**
      * 买时长赠送电子书的兑换电子书
      *
      * @param activityCode       活动号
