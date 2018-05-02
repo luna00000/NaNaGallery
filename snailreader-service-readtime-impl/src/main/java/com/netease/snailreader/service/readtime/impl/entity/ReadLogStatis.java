@@ -25,6 +25,8 @@ public class ReadLogStatis implements Serializable {
 
     private long providerId;
 
+    private long categoryId;
+
     public long getUserId() {
         return userId;
     }
@@ -87,5 +89,13 @@ public class ReadLogStatis implements Serializable {
 
     public void setProviderId(long providerId) {
         this.providerId = providerId;
+    }
+
+    public long getCategoryId() {
+        return categoryId;
+    }
+
+    public void setCategoryId(long categoryId) {
+        this.categoryId = categoryId;
     }
 }

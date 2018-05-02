@@ -374,6 +374,7 @@ public class ReadLogStatisTask {
                 statis.setCreateTime(time);
                 Book book = bookMap.get(statis.getBookId());
                 statis.setProviderId(book == null ? 0 : book.getProviderId());
+                statis.setCategoryId(book == null ? 0 : book.getCategoryId());
             }
             readLogStatisService.addStatis(statises);
         }

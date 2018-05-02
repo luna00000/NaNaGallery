@@ -6,12 +6,12 @@
     <insert id="addStatis" parameterType="map">
         <![CDATA[
             insert into ReadLogStatis
-            (Id, UserId, BookId, DayTime, ReadTimes, EffectiveReadTimes, ReadWords, CreateTime, ProviderId)
+            (Id, UserId, BookId, DayTime, ReadTimes, EffectiveReadTimes, ReadWords, CreateTime, ProviderId, CategoryId)
             values
         ]]>
         <foreach collection="statises" item="statis" separator=",">
             <![CDATA[
-                (seq, #{statis.userId}, #{statis.bookId}, #{statis.dayTime}, #{statis.readTimes}, #{statis.effectiveReadTimes}, #{statis.readWords}, #{statis.createTime}, #{statis.providerId})
+                (seq, #{statis.userId}, #{statis.bookId}, #{statis.dayTime}, #{statis.readTimes}, #{statis.effectiveReadTimes}, #{statis.readWords}, #{statis.createTime}, #{statis.providerId}, #{statis.categoryId})
             ]]>
         </foreach>
         <![CDATA[
