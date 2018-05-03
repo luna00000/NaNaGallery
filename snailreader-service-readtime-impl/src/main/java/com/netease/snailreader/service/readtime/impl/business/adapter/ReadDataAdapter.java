@@ -49,7 +49,7 @@ public class ReadDataAdapter {
 
     private static final String NAMESPACE_DAY_READ_TIMES = "dayReadTimes_v2";
 
-    private static final String NAMESPACE_DAY_EXCHANGED_READ_TIMES = "dayExchangedReadTimes_v3";
+    private static final String NAMESPACE_DAY_EXCHANGED_READ_TIMES = "dayExchangedReadTimes_v4";
 
     private static final String NAMESPACE_DAY_FREE_READ_TIMES = "dayFreeReadTimes_v2";
 
@@ -166,7 +166,8 @@ public class ReadDataAdapter {
             if (free) {
                 sqlQuery.andIn("WifiMacAddress", freeWifiMacAddresses);
             } else if (!freeWifiMacAddresses.isEmpty()) {
-                sqlQuery.andNotIn("WifiMacAddress", freeWifiMacAddresses);
+                sqlQuery.and().leftBracket().whereNotIn("WifiMacAddress", freeWifiMacAddresses)
+                        .orIsNull("WifiMacAddress").rightBracket();
             }
         }
         return sqlQuery;
