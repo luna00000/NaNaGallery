@@ -89,7 +89,7 @@ public class LocalReadLogService {
             md5s.add(readLog.getMd5());
         }
 
-        SqlQuery sqlQuery = new SqlQuery();
+        SqlQuery sqlQuery = new SqlQuery().columns("MD5");
         sqlQuery.whereEquals("UserId", userId).andIn("MD5", md5s, true);
         Set<String> repeatedMd5s = new HashSet<>(readLogStringMapper.partiallySelectListNoLimit(sqlQuery));
         for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
