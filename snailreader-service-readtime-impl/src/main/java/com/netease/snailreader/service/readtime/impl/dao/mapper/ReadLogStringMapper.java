@@ -1,0 +1,13 @@
+package com.netease.snailreader.service.readtime.impl.dao.mapper;
+
+import com.netease.snailreader.common.component.sql.mapper.PartiallySelectCommonMapper;
+import com.netease.snailreader.common.ext.mybatis.annotation.Table;
+
+/**
+ * Created On 05/04 2018
+ *
+ * @author hzpengjunjian@corp.netease.com
+ */
+@Table("ReadLog")
+public interface ReadLogStringMapper extends PartiallySelectCommonMapper<String> {
+}

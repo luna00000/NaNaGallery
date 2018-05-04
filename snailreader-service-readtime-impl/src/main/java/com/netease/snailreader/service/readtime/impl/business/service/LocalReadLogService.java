@@ -2,9 +2,12 @@ package com.netease.snailreader.service.readtime.impl.business.service;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
 import org.apache.commons.collections.CollectionUtils;
@@ -23,6 +26,7 @@ import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogLongLongPairMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogMapper;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogStringMapper;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
 
@@ -40,33 +44,59 @@ public class LocalReadLogService {
     private ReadLogLongLongPairMapper readLogLongLongPairMapper;
 
     @Autowired
+    private ReadLogStringMapper readLogStringMapper;
+
+    @Autowired
     @Qualifier("sharedExecutorService")
     private ExecutorService executorService;
 
-    private static final SqlInsert SQL_INSERT = new SqlInsert().ignore().mappingAllFields(ReadLog.class, "id")
-                                                               .mappingField("MD5", "md5").mappingLiteral("Id", "seq");
+    private static final SqlInsert SQL_INSERT = new SqlInsert().mappingAllFields(ReadLog.class, "id")
+                                                               .mappingLiteral("Id", "seq");
 
     @Transactional(rollbackFor = Exception.class)
     public void addReadLog(long userId, Collection<ReadLog> readLogs) {
-        if (CollectionUtils.isEmpty(readLogs)) {
-            return;
-        }
 
-        for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
-            ReadLog readLog = it.next();
+        long time = System.currentTimeMillis();
+        for (ReadLog readLog : readLogs) {
             readLog.setUserId(userId);
-            readLog.setCreateTime(System.currentTimeMillis());
+            readLog.setCreateTime(time);
             if (!readLog.validate()) {
                 logger.warn("invalidate readlog, userId:{}, readlog:{}", userId, JacksonUtil.toString(readLog));
                 throw new IllegalArgumentException("bad value of readlog");
             }
-            if (readLogMapper.insertOne(SQL_INSERT, readLog) <= 0) {
-                it.remove();
-            }
         }
 
-        if (!readLogs.isEmpty()) {
-            restoreReadLog(userId); //结算统计不能以readLog表为依据
+        removeRepeated(userId, readLogs);
+
+        if (CollectionUtils.isEmpty(readLogs)) {
+            return;
+        }
+
+        readLogMapper.insertCollection(SQL_INSERT, readLogs);
+        restoreReadLog(userId); //结算统计不能以readLog表为依据
+    }
+
+    /**
+     * 插入前去掉重复的ReadLog
+     */
+    private void removeRepeated(long userId, Collection<ReadLog> readLogs) {
+        if (CollectionUtils.isEmpty(readLogs)) {
+            return;
+        }
+
+        Set<String> md5s = new LinkedHashSet<>(readLogs.size());
+        for (ReadLog readLog : readLogs) {
+            md5s.add(readLog.getMd5());
+        }
+
+        SqlQuery sqlQuery = new SqlQuery().columns("MD5");
+        sqlQuery.whereEquals("UserId", userId).andIn("MD5", md5s, true);
+        Set<String> repeatedMd5s = new HashSet<>(readLogStringMapper.partiallySelectListNoLimit(sqlQuery));
+        for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
+            ReadLog readLog = it.next();
+            if (repeatedMd5s.contains(readLog.getMd5())) {
+                it.remove();
+            }
         }
     }
 
