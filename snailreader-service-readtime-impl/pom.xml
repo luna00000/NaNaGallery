@@ -122,7 +122,7 @@
         <dependency>
             <groupId>com.netease.snailreader</groupId>
             <artifactId>snailreader-common</artifactId>
-            <version>1.4.4</version>
+            <version>1.4.5-SNAPSHOT</version>
             <exclusions>
                 <exclusion>
                     <groupId>*</groupId>
