@@ -90,7 +90,7 @@ public class ReadLogFacade {
             }
         }
 
-        //客户端可能重复上报，这个时候可能添加无效，insert ignore
+        //客户端可能重复上报，这个时候可能添加无效
         localReadLogService.addReadLog(userId, readLogs);
         if (!readLogs.isEmpty()) {
             executorService.execute(new ReadLogPostProcessor(userId, readLogs));
