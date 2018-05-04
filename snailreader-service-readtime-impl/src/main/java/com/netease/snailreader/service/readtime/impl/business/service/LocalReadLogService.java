@@ -94,7 +94,7 @@ public class LocalReadLogService {
         Set<String> repeatedMd5s = new HashSet<>(readLogStringMapper.partiallySelectListNoLimit(sqlQuery));
         for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
             ReadLog readLog = it.next();
-            if (repeatedMd5s.contains(readLog.getMd5())) {
+            if (!repeatedMd5s.add(readLog.getMd5())) {
                 it.remove();
             }
         }
