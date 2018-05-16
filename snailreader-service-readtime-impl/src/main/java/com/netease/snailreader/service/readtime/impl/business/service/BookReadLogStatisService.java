@@ -18,10 +18,9 @@ public class BookReadLogStatisService {
     @Autowired
     private BookReadLogStatisMapper bookReadLogStatisMapper;
 
-    private static final SqlInsert SQL_INSERT = new SqlInsert().mappingAllFields(ReadLogStatis.class, "userId")
-                                                               .mappingLiteral("id", "seq").onDuplicatedKey()
-                                                               .updateValues("ReadTimes", "EffectiveReadTimes",
-                                                                             "ReadWords");
+    private static final SqlInsert SQL_INSERT = new SqlInsert()
+            .mappingAllFields(ReadLogStatis.class, "userId", "categoryId").mappingLiteral("id", "seq").onDuplicatedKey()
+            .updateValues("ReadTimes", "EffectiveReadTimes", "ReadWords");
 
     public void addOrUpdate(ReadLogStatis readLogStatis) {
         readLogStatis.setCreateTime(System.currentTimeMillis());
