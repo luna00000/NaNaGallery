@@ -95,6 +95,15 @@ public interface ReadTimeService {
     int getDayReadWords(long userId, long nowTime) throws ReadTimeServiceException;
 
     /**
+     * 获取用户APP今日已读时长
+     *
+     * @param userId  获取时长的用户id
+     * @param nowTime 当前时间
+     * @return 返回用户今日已读（秒）
+     */
+    int getDayReadTimes(long userId, long nowTime) throws ReadTimeServiceException;
+
+    /**
      * 获取用户APP所有产生的阅读时长（非有效阅读时长）
      *
      * @param userId 用户id
