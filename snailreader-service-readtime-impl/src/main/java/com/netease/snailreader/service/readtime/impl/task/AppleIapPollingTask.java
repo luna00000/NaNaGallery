@@ -109,6 +109,10 @@ public class AppleIapPollingTask {
         try {
             String receipt = paymentService.getReceipt(payment);
             ItunesService.ReceiptInfo receiptInfo = itunesService.verifyReceipt(receipt, false);
+            if (receiptInfo == null) {
+                return false;
+            }
+
             String clientPlatform = ClientPlatform.IPHONE.getStringValue();
             readTimeFacade.addIapTrades(0, receiptInfo, clientPlatform, null, null, null);
             return true;
