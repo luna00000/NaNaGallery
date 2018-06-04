@@ -1,8 +1,12 @@
 package com.netease.snailreader.service.readtime.impl.business.facade.readlog;
 
+import java.io.IOException;
+
 import org.apache.commons.lang.StringUtils;
 import org.joda.time.DateTime;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.joda.time.DateTimeConstants;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -11,6 +15,7 @@ import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.ReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
 import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
@@ -34,6 +39,8 @@ class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
 
     private static final String CODE = "WN_201806_1Y7D";
 
+    private static final Logger logger = LoggerFactory.getLogger(CODE);
+
     private static final KeyMaker keymaker = KeyMakerFactory.getKeyMaker(CODE);
 
     @Autowired
@@ -46,9 +53,6 @@ class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
     private UserService userService;
 
     @Autowired
-    private RabbitTemplate rabbitTemplate;
-
-    @Autowired
     private ReadTimeService readTimeService;
 
     @Autowired
@@ -56,6 +60,9 @@ class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
 
     @Autowired
     private NkvService nkvService;
+
+    @Autowired
+    private YunXinService yunXinService;
 
     @Override
     public boolean isAsync() {
@@ -72,6 +79,10 @@ class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
             if (muteHour.equals(String.valueOf(hour))) {
                 return;
             }
+        }
+
+        if (!nkvService.getLock(keymaker.make("ConcurrentLock", userId), 30)) {
+            return;
         }
 
         if (readTimeService.getDeadLineReadTime(userId) > 0) {
@@ -98,10 +109,6 @@ class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
             return;
         }
 
-        if (!nkvService.getLock(keymaker.make(userId), 60)) {
-            return;
-        }
-
         UserActivityRecord record = new UserActivityRecord();
         record.setUserId(userId);
         record.setDeviceId(clientInfo.getDeviceId());
@@ -110,6 +117,20 @@ class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
         record.setCreateTime(time);
         record.setUserId(time);
         userActivityRecordService.add(record);
-        rabbitTemplate.convertAndSend(CommonConfig.MQ.DEFAULT_EXCHANGE, "activity.1y7d", record.getId());
+
+        long deadLineTime = time + config.getInt("deadlineDaysLimit", 3) * DateTimeConstants.MILLIS_PER_DAY;
+        String msg = String.format("【新用户专享】你今日的阅读表现优秀，已成为蜗牛读书的深度用户，送你「1元购7天」的优惠作为奖励。截止%s有效，[点击此立享优惠](%s)",
+                                   new DateTime(deadLineTime).toString("yyyy-MM-dd HH:mm"),
+                                   config.get("url", "https://du.163.com/"));
+        for (int retry = 0; retry < 3; retry++) {
+            try {
+                boolean success = yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), msg);
+                if (success) {
+                    break;
+                }
+            } catch (IOException e) {
+                logger.error("error send yunxin message toUserId={}, msg={}, retry={}", userId, msg, retry, e);
+            }
+        }
     }
 }
