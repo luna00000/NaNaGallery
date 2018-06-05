@@ -85,7 +85,7 @@ class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
             return;
         }
 
-        if (readTimeService.getDeadLineReadTime(userId) > 0) {
+        if (readTimeService.getDeadLineReadTime(userId) > time) {
             //付费用户除外
             return;
         }
