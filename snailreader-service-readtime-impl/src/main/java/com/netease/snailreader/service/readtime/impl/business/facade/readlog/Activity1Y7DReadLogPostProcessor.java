@@ -102,8 +102,7 @@ class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
         }
 
         SqlQuery sqlQuery = new SqlQuery();
-        sqlQuery.whereEquals("ActivityCode", CODE).and().leftBracket().whereEquals("UserId", userId)
-                .orEquals("DeviceId", clientInfo.getDeviceId()).rightBracket();
+        sqlQuery.whereEquals("ActivityCode", CODE).andEquals("UserId", userId);
 
         if (userActivityRecordService.count(sqlQuery) > 0) {
             return;
