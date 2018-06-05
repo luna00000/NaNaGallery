@@ -115,7 +115,7 @@ class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
         record.setActivityCode(CODE);
         record.setRelatedId("readTimes");
         record.setCreateTime(time);
-        record.setUserId(time);
+        record.setUpdateTime(time);
         userActivityRecordService.add(record);
 
         long deadLineTime = time + config.getInt("deadlineDaysLimit", 3) * DateTimeConstants.MILLIS_PER_DAY;
