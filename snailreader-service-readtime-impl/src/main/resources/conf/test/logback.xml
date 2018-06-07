@@ -2,7 +2,6 @@
     <property resource="constants.properties"/>
 
     <logger name="com.netease.snailreader.common.component.concurrent.RedisSyncExecuteService" level="DEBUG"/>
-    <logger name="com.netease.snailreader.common.component.cache.CacheInterceptor" level="DEBUG"/>
 
     <logger name="PAY" level="DEBUG" additivity="false">
         <appender class="ch.qos.logback.core.rolling.RollingFileAppender">
