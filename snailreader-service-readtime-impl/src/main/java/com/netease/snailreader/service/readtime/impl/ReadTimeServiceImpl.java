@@ -118,12 +118,12 @@ public class ReadTimeServiceImpl implements ReadTimeService {
 
     @Override
     public int getDayReadWords(long userId, long nowTime) throws ReadTimeServiceException {
-        return readDataAdapter.addDayReadWords(userId, nowTime, 0);
+        return readDataAdapter.getDayReadWords(userId, nowTime);
     }
 
     @Override
     public int getDayReadTimes(long userId, long nowTime) throws ReadTimeServiceException {
-        return readDataAdapter.addDayReadTimes(userId, nowTime, 0);
+        return readDataAdapter.getDayReadTimes(userId, nowTime);
     }
 
     @Override
