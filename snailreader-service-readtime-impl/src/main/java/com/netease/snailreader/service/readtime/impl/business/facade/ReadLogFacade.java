@@ -24,10 +24,8 @@ import com.netease.snailreader.common.component.cache.annotation.MultiCache;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.util.JacksonUtil;
-import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
-import com.netease.snailreader.service.readtime.impl.business.adapter.ShareReadAdapter;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.ReadLogPostProcessor;
-import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
+import com.netease.snailreader.service.readtime.impl.business.facade.readlog.free.FreeTypeEvaluator;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadProgressService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
@@ -50,16 +48,10 @@ public class ReadLogFacade {
     private LocalReadLogService localReadLogService;
 
     @Autowired
-    private BookExchangeService bookExchangeService;
-
-    @Autowired
-    private ReadDataAdapter readDataAdapter;
-
-    @Autowired
     private ReadProgressService readProgressService;
 
     @Autowired
-    private ShareReadAdapter shareReadAdapter;
+    private List<FreeTypeEvaluator> freeTypeEvaluators;
 
     @Autowired
     private List<ReadLogPostProcessor> readLogPostProcessors;
@@ -93,20 +85,45 @@ public class ReadLogFacade {
         }
 
         //客户端可能重复上报，这个时候可能添加无效
+        removeRepeated(userId, readLogs);
+        if (CollectionUtils.isEmpty(readLogs)) {
+            return;
+        }
+
+        for (FreeTypeEvaluator freeTypeEvaluator : freeTypeEvaluators) {
+            freeTypeEvaluator.evaluate(userId, readLogs, clientInfo);
+        }
+
         localReadLogService.addReadLog(userId, readLogs);
-        if (!readLogs.isEmpty()) {
-            final ImmutableList<ReadLog> immutableReadLogs = ImmutableList.copyOf(readLogs);//CME
-            for (final ReadLogPostProcessor postProcessor : readLogPostProcessors) {
-                if (postProcessor.isAsync()) {
-                    executorService.execute(new Runnable() {
-                        @Override
-                        public void run() {
-                            postProcessor.process(userId, immutableReadLogs, clientInfo);
-                        }
-                    });
-                } else {
-                    postProcessor.process(userId, immutableReadLogs, clientInfo);
-                }
+
+        final ImmutableList<ReadLog> immutableReadLogs = ImmutableList.copyOf(readLogs);//CME
+        for (final ReadLogPostProcessor postProcessor : readLogPostProcessors) {
+            if (postProcessor.isAsync()) {
+                executorService.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        postProcessor.process(userId, immutableReadLogs, clientInfo);
+                    }
+                });
+            } else {
+                postProcessor.process(userId, immutableReadLogs, clientInfo);
+            }
+        }
+    }
+
+    /**
+     * 去掉重复的ReadLog
+     */
+    private void removeRepeated(long userId, Collection<ReadLog> readLogs) {
+        if (CollectionUtils.isEmpty(readLogs)) {
+            return;
+        }
+
+        Set<String> repeatedMd5s = localReadLogService.getExistsMd5s(userId, readLogs);
+        for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
+            ReadLog readLog = it.next();
+            if (!repeatedMd5s.add(readLog.getMd5())) {
+                it.remove();
             }
         }
     }

@@ -47,7 +47,7 @@ public class ReadLog implements Serializable {
     private BigDecimal latitude;
 
     @JsonIgnore
-    private ReadFreeType free = ReadFreeType.NON_FREE;
+    private ReadFreeType free;
 
     public long getId() {
         return id;

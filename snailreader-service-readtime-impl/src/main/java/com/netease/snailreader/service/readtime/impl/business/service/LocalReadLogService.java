@@ -3,7 +3,6 @@ package com.netease.snailreader.service.readtime.impl.business.service;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +17,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.google.common.collect.Sets;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
@@ -55,6 +55,9 @@ public class LocalReadLogService {
 
     @Transactional(rollbackFor = Exception.class)
     public void addReadLog(long userId, Collection<ReadLog> readLogs) {
+        if (CollectionUtils.isEmpty(readLogs)) {
+            return;
+        }
 
         long time = System.currentTimeMillis();
         for (ReadLog readLog : readLogs) {
@@ -66,38 +69,8 @@ public class LocalReadLogService {
             }
         }
 
-        removeRepeated(userId, readLogs);
-
-        if (CollectionUtils.isEmpty(readLogs)) {
-            return;
-        }
-
         readLogMapper.insertCollection(SQL_INSERT, readLogs);
         restoreReadLog(userId); //结算统计不能以readLog表为依据
-    }
-
-    /**
-     * 插入前去掉重复的ReadLog
-     */
-    private void removeRepeated(long userId, Collection<ReadLog> readLogs) {
-        if (CollectionUtils.isEmpty(readLogs)) {
-            return;
-        }
-
-        Set<String> md5s = new LinkedHashSet<>(readLogs.size());
-        for (ReadLog readLog : readLogs) {
-            md5s.add(readLog.getMd5());
-        }
-
-        SqlQuery sqlQuery = new SqlQuery().columns("MD5");
-        sqlQuery.whereEquals("UserId", userId).andIn("MD5", md5s, true);
-        Set<String> repeatedMd5s = new HashSet<>(readLogStringMapper.partiallySelectListNoLimit(sqlQuery));
-        for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
-            ReadLog readLog = it.next();
-            if (!repeatedMd5s.add(readLog.getMd5())) {
-                it.remove();
-            }
-        }
     }
 
     private void restoreReadLog(final long userId) {
@@ -144,6 +117,21 @@ public class LocalReadLogService {
         return readLogMapper.getStatises(sqlQuery);
     }
 
+    public Set<String> getExistsMd5s(long userId, Collection<ReadLog> readLogs) {
+        if (CollectionUtils.isEmpty(readLogs)) {
+            return Sets.newHashSet();
+        }
+
+        Set<String> md5s = new LinkedHashSet<>(readLogs.size());
+        for (ReadLog readLog : readLogs) {
+            md5s.add(readLog.getMd5());
+        }
+
+        SqlQuery sqlQuery = new SqlQuery().columns("MD5");
+        sqlQuery.whereEquals("UserId", userId).andIn("MD5", md5s, true);
+        return new HashSet<>(readLogStringMapper.partiallySelectListNoLimit(sqlQuery));
+    }
+
     /**
      * 查询最近一次阅读日志的时间(ReadLog.StartTime)，没有记录不返回
      */
@@ -151,6 +139,7 @@ public class LocalReadLogService {
         if (CollectionUtils.isEmpty(userIds)) {
             return Collections.emptyMap();
         }
+
         SqlQuery sqlQuery = new SqlQuery().columns("UserId as First", "max(StartTime) as Second");
         sqlQuery.whereEquals("BookId", bookId).andIn("UserId", userIds, true);
         sqlQuery.groupBy("UserId");
