@@ -3,6 +3,7 @@ package com.netease.snailreader.service.readtime.impl.business.facade.readlog.fr
 import java.util.ArrayList;
 import java.util.List;
 
+import com.netease.snailreader.service.readtime.impl.constant.ReadFreeType;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 
@@ -15,7 +16,7 @@ public abstract class AbstractFreeTypeEvaluator implements FreeTypeEvaluator {
     public void evaluate(long userId, List<ReadLog> readLogs, ClientInfo clientInfo) {
         List<ReadLog> evaluateList = new ArrayList<>(readLogs.size());
         for (ReadLog readLog : readLogs) {
-            if (readLog.getFree() == null) {
+            if (readLog.getFree() == ReadFreeType.NON_FREE) {
                 evaluateList.add(readLog);
             }
         }

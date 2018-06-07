@@ -50,7 +50,7 @@ public class ReadLogFacade {
     @Autowired
     private ReadProgressService readProgressService;
 
-    @Autowired
+    @Autowired(required = false)
     private List<FreeTypeEvaluator> freeTypeEvaluators;
 
     @Autowired
@@ -90,8 +90,10 @@ public class ReadLogFacade {
             return;
         }
 
-        for (FreeTypeEvaluator freeTypeEvaluator : freeTypeEvaluators) {
-            freeTypeEvaluator.evaluate(userId, readLogs, clientInfo);
+        if (freeTypeEvaluators != null) {
+            for (FreeTypeEvaluator freeTypeEvaluator : freeTypeEvaluators) {
+                freeTypeEvaluator.evaluate(userId, readLogs, clientInfo);
+            }
         }
 
         localReadLogService.addReadLog(userId, readLogs);
