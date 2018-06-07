@@ -154,7 +154,7 @@ public class ReadDataAdapter {
             public Integer get(Void key) {
                 SqlQuery sqlQuery = new SqlQuery();
                 sqlQuery.whereEquals("UserId", userId).andGreaterThanEquals("StartTime", dayZeroTime)
-                        .andLessThan("StartTime", dayEndTime).andGreaterThan("Free", ReadFreeType.MIN_FREE_VALUE);
+                        .andLessThan("StartTime", dayEndTime).andGreaterThanEquals("Free", ReadFreeType.MIN_FREE_VALUE);
                 return localReadLogService.sumReadTimesBySqlQuery(sqlQuery);
             }
         });
