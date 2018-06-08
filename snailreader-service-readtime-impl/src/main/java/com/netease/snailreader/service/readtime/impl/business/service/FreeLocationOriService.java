@@ -1,0 +1,33 @@
+package com.netease.snailreader.service.readtime.impl.business.service;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.FreeLocationMapper;
+
+@Service
+public class FreeLocationOriService {
+
+
+
+	@Autowired
+	private FreeLocationMapper freeLocationMapper;
+	
+	public List<FreeLocation> getLocations() {
+        long time = System.currentTimeMillis();
+        SqlQuery sqlQuery = new SqlQuery();
+        sqlQuery.whereEquals("Status", 0)
+                .andLessThan("StartTime", time).and().leftBracket().whereGreaterThanEquals("EndTime", time)
+                .orLessThanEquals("EndTime", 0).rightBracket();
+        return getBySqlQuery(sqlQuery);
+	}
+	
+	public List<FreeLocation> getBySqlQuery(SqlQuery query) {
+		return freeLocationMapper.getBySqlQuery(query);
+	}
+
+}
