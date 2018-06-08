@@ -4,7 +4,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
-import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
 /**
@@ -25,7 +24,7 @@ public class ReadLogServiceMock implements ReadLogService {
     }
     
 	@Override
-	public FreeLocation addReadLogV3(long userId, String readLogs,
+	public Map<String, Object> addReadLogV3(long userId, String readLogs,
 			Map<String, Object> extraMap) throws ReadTimeServiceException {
         throw new ReadTimeServiceException("service down!");
 	}

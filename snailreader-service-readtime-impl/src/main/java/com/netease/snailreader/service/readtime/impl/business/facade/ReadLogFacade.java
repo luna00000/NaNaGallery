@@ -25,7 +25,6 @@ import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.FreeLocationService;
-import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.ReadLogPostProcessor;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.free.FreeTypeEvaluator;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
@@ -71,7 +70,7 @@ public class ReadLogFacade {
                             @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "readlog.add",
                                          body = "#thisObject.buildMessage(#userId, #readLogs, #clientInfo)") })
-    public FreeLocation addReadLog(final long userId, List<ReadLog> readLogs, final ClientInfo clientInfo) {
+    public Map<String, Object> addReadLog(final long userId, List<ReadLog> readLogs, final ClientInfo clientInfo) {
         if (CollectionUtils.isEmpty(readLogs)) {
             return null;
         }
@@ -117,7 +116,9 @@ public class ReadLogFacade {
             }
         }
         //返回一个假的阅读点
-        return freeLocationService.getLocations().get(0);
+        Map<String, Object> result = new HashMap<String, Object>();
+        result.put("freeLocation", freeLocationService.getLocations().get(0));
+        return result;
     }
 
     /**

@@ -55,10 +55,8 @@ public class LocationUtil {
 	/**
 	 * 判断点是否在多边形内，如果点位于多边形的顶点或边上，也算做点在多边形内，直接返回true
 	 * 
-	 * @param point
-	 *            检测点
-	 * @param pts
-	 *            多边形的顶点
+	 * @param point 检测点
+	 * @param pts 多边形的顶点
 	 * @return 点在多边形内返回true,否则返回false
 	 */
 	public static boolean IsPtInPoly(Point point, List<Point> pts) {
@@ -166,11 +164,11 @@ public class LocationUtil {
 	
     public static void main(String[] args) {  
         Point p = new Point();
-        p.setLng(118.228117);
-        p.setLat(31.830429);
-
-        // 商业区域（百度多边形区域经纬度集合）  
-        String partitionLocation = "30.1965208207,120.2002843175;30.1968499839,120.2016642857;30.1949164371,120.2021363545;30.1957001097,120.2003916058";  
+        p.setLng(120.201083);
+        p.setLat(30.195393);
+        
+        // 商业区域（百度多边形区域经纬度集合）
+        String partitionLocation = "120.2002843175,30.1965208207;120.2016642857,30.1968499839;120.2021363545,30.1949164371;120.2003916058,30.1957001097";  
         System.out.println(isPointInPolygon(p, partitionLocation));  
         
         String paString = "118.229117,31.830429;500";

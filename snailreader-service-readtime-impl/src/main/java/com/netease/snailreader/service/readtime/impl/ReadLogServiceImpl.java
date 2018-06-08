@@ -40,7 +40,7 @@ public class ReadLogServiceImpl implements ReadLogService {
     }
     
 	@Override
-	public FreeLocation addReadLogV3(long userId, String readLogs,Map<String, Object> extraMap) throws ReadTimeServiceException {
+	public Map<String, Object> addReadLogV3(long userId, String readLogs,Map<String, Object> extraMap) throws ReadTimeServiceException {
         if (extraMap == null) {
             extraMap = new HashMap<>();
         }
