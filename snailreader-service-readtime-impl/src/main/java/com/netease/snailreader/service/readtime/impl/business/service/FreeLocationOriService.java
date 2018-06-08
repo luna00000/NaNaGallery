@@ -26,6 +26,15 @@ public class FreeLocationOriService {
         return getBySqlQuery(sqlQuery);
 	}
 	
+	public List<FreeLocation> getTypeLocations(String type) {
+        long time = System.currentTimeMillis();
+        SqlQuery sqlQuery = new SqlQuery();
+        sqlQuery.whereEquals("Status", 0).andEquals("Type", type)
+                .andLessThan("StartTime", time).and().leftBracket().whereGreaterThanEquals("EndTime", time)
+                .orLessThanEquals("EndTime", 0).rightBracket();
+        return getBySqlQuery(sqlQuery);
+	}
+	
 	public List<FreeLocation> getBySqlQuery(SqlQuery query) {
 		return freeLocationMapper.getBySqlQuery(query);
 	}

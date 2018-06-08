@@ -75,44 +75,44 @@ public class LocationUtil {
 			}
 
 			p2 = pts.get(i % N);// right vertex
-			if (p.getLat() < Math.min(p1.getLat(), p2.getLat())
-					|| p.getLat() > Math.max(p1.getLat(), p2.getLat())) {// ray is outside of our interests
+			if (p.getLatitude() < Math.min(p1.getLatitude(), p2.getLatitude())
+					|| p.getLatitude() > Math.max(p1.getLatitude(), p2.getLatitude())) {// ray is outside of our interests
 				p1 = p2;
 				continue;// next ray left point
 			}
 
-			if (p.getLat() > Math.min(p1.getLat(), p2.getLat())
-					&& p.getLat() < Math.max(p1.getLat(), p2.getLat())) {// ray is outside of our interests
-				if (p.getLng() <= Math.max(p1.getLng(), p2.getLng())) {// x is before of ray
-					if (p1.getLat() == p2.getLat()
-							&& p.getLng() >= Math.min(p1.getLng(), p2.getLng())) {// overlies on a horizontal ray
+			if (p.getLatitude() > Math.min(p1.getLatitude(), p2.getLatitude())
+					&& p.getLatitude() < Math.max(p1.getLatitude(), p2.getLatitude())) {// ray is outside of our interests
+				if (p.getLongitude() <= Math.max(p1.getLongitude(), p2.getLongitude())) {// x is before of ray
+					if (p1.getLatitude() == p2.getLatitude()
+							&& p.getLongitude() >= Math.min(p1.getLongitude(), p2.getLongitude())) {// overlies on a horizontal ray
 						return boundOrVertex;
 					}
 
-					if (p1.getLng() == p2.getLng()) {// ray is vertical
-						if (p1.getLng() == p.getLng()) {// overlies on a vertical ray
+					if (p1.getLongitude() == p2.getLongitude()) {// ray is vertical
+						if (p1.getLongitude() == p.getLongitude()) {// overlies on a vertical ray
 							return boundOrVertex;
 						} else {// before ray
 							++intersectCount;
 						}
 					} else {// cross point on the left side
-						double xinters = (p.getLat() - p1.getLat())
-								* (p2.getLng() - p1.getLng())
-								/ (p2.getLat() - p1.getLat()) + p1.getLng();// cross point of y
-						if (Math.abs(p.getLng() - xinters) < precision) {// overlies on a ray
+						double xinters = (p.getLatitude() - p1.getLatitude())
+								* (p2.getLongitude() - p1.getLongitude())
+								/ (p2.getLatitude() - p1.getLatitude()) + p1.getLongitude();// cross point of y
+						if (Math.abs(p.getLongitude() - xinters) < precision) {// overlies on a ray
 							return boundOrVertex;
 						}
 
-						if (p.getLng() < xinters) {// before ray
+						if (p.getLongitude() < xinters) {// before ray
 							++intersectCount;
 						}
 					}
 				}
 			} else {// special case when ray is crossing through the vertex
-				if (p.getLat() == p2.getLat() && p.getLng() <= p2.getLng()) {// p crossing over p2
+				if (p.getLatitude() == p2.getLatitude() && p.getLongitude() <= p2.getLongitude()) {// p crossing over p2
 					Point p3 = pts.get((i + 1) % N); // next vertex
-					if (p.getLat() >= Math.min(p1.getLat(), p3.getLat())
-							&& p.getLat() <= Math.max(p1.getLat(), p3.getLat())) {// p.x lies between p1.x & p3.x
+					if (p.getLatitude() >= Math.min(p1.getLatitude(), p3.getLatitude())
+							&& p.getLatitude() <= Math.max(p1.getLatitude(), p3.getLatitude())) {// p.x lies between p1.x & p3.x
 						++intersectCount;
 					} else {
 						intersectCount += 2;
@@ -130,15 +130,15 @@ public class LocationUtil {
 	}
 
 	public static double getDistance(Point point1, Point point2) {
-		point1.setLng(getLoop(point1.getLng(), -180, 180));
-		point2.setLng(getLoop(point2.getLng(), -180, 180));
-		point1.setLat(getRange(point1.getLat(), -74, 74));
-		point2.setLat(getRange(point2.getLat(), -74, 74));
+		point1.setLongitude(getLoop(point1.getLongitude(), -180, 180));
+		point2.setLongitude(getLoop(point2.getLongitude(), -180, 180));
+		point1.setLatitude(getRange(point1.getLatitude(), -74, 74));
+		point2.setLatitude(getRange(point2.getLatitude(), -74, 74));
 		// 度转化为弧度
-		double x1 = Math.PI * point1.getLng() / 180;
-		double y1 = Math.PI * point1.getLat() / 180;
-		double x2 = Math.PI * point2.getLng() / 180;
-		double y2 = Math.PI * point2.getLat() / 180;
+		double x1 = Math.PI * point1.getLongitude() / 180;
+		double y1 = Math.PI * point1.getLatitude() / 180;
+		double x2 = Math.PI * point2.getLongitude() / 180;
+		double y2 = Math.PI * point2.getLatitude() / 180;
 		return EARTHRADIUS
 				* Math.acos((Math.sin(y1) * Math.sin(y2) + Math.cos(y1)
 						* Math.cos(y2) * Math.cos(x2 - x1)));
@@ -163,9 +163,7 @@ public class LocationUtil {
 	}
 	
     public static void main(String[] args) {  
-        Point p = new Point();
-        p.setLng(120.201083);
-        p.setLat(30.195393);
+        Point p = new Point(120.201083,30.195393);
         
         // 商业区域（百度多边形区域经纬度集合）
         String partitionLocation = "120.2002843175,30.1965208207;120.2016642857,30.1968499839;120.2021363545,30.1949164371;120.2003916058,30.1957001097";  

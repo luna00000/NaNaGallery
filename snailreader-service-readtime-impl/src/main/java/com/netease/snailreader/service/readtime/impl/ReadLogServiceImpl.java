@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.ReadLogService;
-import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadLogFacade;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
