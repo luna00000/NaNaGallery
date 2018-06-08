@@ -24,6 +24,8 @@ import com.netease.snailreader.common.component.cache.annotation.MultiCache;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.service.readtime.api.FreeLocationService;
+import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.ReadLogPostProcessor;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.free.FreeTypeEvaluator;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
@@ -55,6 +57,9 @@ public class ReadLogFacade {
 
     @Autowired
     private List<ReadLogPostProcessor> readLogPostProcessors;
+    
+    @Autowired
+    private FreeLocationService freeLocationService;
 
     @Autowired
     @Qualifier("sharedExecutorService")
@@ -66,9 +71,9 @@ public class ReadLogFacade {
                             @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "readlog.add",
                                          body = "#thisObject.buildMessage(#userId, #readLogs, #clientInfo)") })
-    public void addReadLog(final long userId, List<ReadLog> readLogs, final ClientInfo clientInfo) {
+    public FreeLocation addReadLog(final long userId, List<ReadLog> readLogs, final ClientInfo clientInfo) {
         if (CollectionUtils.isEmpty(readLogs)) {
-            return;
+            return null;
         }
 
         for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
@@ -87,7 +92,7 @@ public class ReadLogFacade {
         //客户端可能重复上报，这个时候可能添加无效
         removeRepeated(userId, readLogs);
         if (CollectionUtils.isEmpty(readLogs)) {
-            return;
+            return null;
         }
 
         if (freeTypeEvaluators != null) {
@@ -111,6 +116,8 @@ public class ReadLogFacade {
                 postProcessor.process(userId, immutableReadLogs, clientInfo);
             }
         }
+        //返回一个假的阅读点
+        return freeLocationService.getLocations().get(0);
     }
 
     /**

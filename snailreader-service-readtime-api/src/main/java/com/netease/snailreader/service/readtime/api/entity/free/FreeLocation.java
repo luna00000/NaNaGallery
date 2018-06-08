@@ -15,7 +15,6 @@ public class FreeLocation implements Serializable{
 	private String type;
 	private String coordinate;
 	private String macAddr;
-	private String remark;
 	private String attachInfo;
 	private Long createTime;
 	public Long getId() {
@@ -59,12 +58,6 @@ public class FreeLocation implements Serializable{
 	}
 	public void setMacAddr(String macAddr) {
 		this.macAddr = macAddr;
-	}
-	public String getRemark() {
-		return remark;
-	}
-	public void setRemark(String remark) {
-		this.remark = remark;
 	}
 	public String getAttachInfo() {
 		return attachInfo;
