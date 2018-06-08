@@ -21,6 +21,7 @@ import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAd
 import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.business.service.activity.UserActivityRecordService;
+import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
@@ -102,7 +103,13 @@ class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
         }
 
         SqlQuery sqlQuery = new SqlQuery();
-        sqlQuery.whereEquals("ActivityCode", CODE).andEquals("UserId", userId);
+        sqlQuery.whereEquals("ActivityCode", CODE);
+        sqlQuery.and().leftBracket();
+        sqlQuery.whereEquals("UserId", userId);
+        if (clientInfo.getClientPlatform() == ClientPlatform.IPHONE) {
+            sqlQuery.orEquals("DeviceId", clientInfo.getDeviceId());
+        }
+        sqlQuery.rightBracket();
 
         if (userActivityRecordService.count(sqlQuery) > 0) {
             return;
