@@ -7,6 +7,7 @@ import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.netease.snailreader.common.ext.mybatis.annotation.SqlIgnore;
 import com.netease.snailreader.service.readtime.impl.constant.ReadFreeType;
 
 /**
@@ -42,9 +43,17 @@ public class ReadLog implements Serializable {
 
     private String wifiMacAddress;
 
+    //GPS位置
     private BigDecimal longitude;
 
     private BigDecimal latitude;
+
+    //网络位置(android客户端会上报，用于校验是否伪造GPS位置)
+    @SqlIgnore(selectIgnore = false)
+    private BigDecimal netLongitude;
+
+    @SqlIgnore(selectIgnore = false)
+    private BigDecimal netLatitude;
 
     @JsonIgnore
     private ReadFreeType free = ReadFreeType.NON_FREE;
@@ -157,6 +166,9 @@ public class ReadLog implements Serializable {
     }
 
     public BigDecimal getLongitude() {
+        if (longitude == null && getNetLongitude() != null) {
+            return getNetLongitude();
+        }
         return longitude;
     }
 
@@ -165,11 +177,30 @@ public class ReadLog implements Serializable {
     }
 
     public BigDecimal getLatitude() {
+        if (latitude == null && getNetLatitude() != null) {
+            return getNetLatitude();
+        }
         return latitude;
     }
 
     public void setLatitude(BigDecimal latitude) {
         this.latitude = latitude;
+    }
+
+    public BigDecimal getNetLongitude() {
+        return netLongitude;
+    }
+
+    public void setNetLongitude(BigDecimal netLongitude) {
+        this.netLongitude = netLongitude;
+    }
+
+    public BigDecimal getNetLatitude() {
+        return netLatitude;
+    }
+
+    public void setNetLatitude(BigDecimal netLatitude) {
+        this.netLatitude = netLatitude;
     }
 
     public ReadFreeType getFree() {
