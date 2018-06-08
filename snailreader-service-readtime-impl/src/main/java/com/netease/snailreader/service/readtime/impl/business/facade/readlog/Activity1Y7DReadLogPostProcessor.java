@@ -92,7 +92,7 @@ class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
 
         User user = userService.getUser(userId);
         long _7DaysAgoZeroTime = now.withMillisOfDay(0).minusDays(6).getMillis();
-        if (user == null || user.getType() != 0 || user.getCreateTime() < _7DaysAgoZeroTime) {
+        if (user == null || user.getCreateTime() < _7DaysAgoZeroTime) {
             //非7日内新用户除外
             return;
         }
