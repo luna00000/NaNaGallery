@@ -18,7 +18,7 @@ public class LocationUtil {
 	}
 	
 	public static Integer getDistance(Point point1, Point point2) {
-		point1.setLng(getLoop(point1.getLng()));
+		return 0 ;
 	}
 	
 	public static void changeLng(Point point) {
