@@ -204,6 +204,12 @@ public class ReadDataAdapter {
         });
     }
 
+    public static void main(String[] args) {
+        final long dayZeroTime = DateUtil.getDayZeroTime(System.currentTimeMillis()).getMillis();
+        System.out.println(keyMaker.make(NAMESPACE_DAY_READ_TIMES, 18807L + "#" + dayZeroTime));
+        System.out.println(keyMaker.make(NAMESPACE_DAY_READ_WORDS, 18807L + "#" + dayZeroTime));
+    }
+
     /**
      * 清除用户当天已经阅读的时长缓存
      */
