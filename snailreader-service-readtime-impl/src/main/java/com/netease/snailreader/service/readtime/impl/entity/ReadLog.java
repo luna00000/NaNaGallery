@@ -6,6 +6,9 @@ import java.math.BigDecimal;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.netease.snailreader.service.readtime.impl.constant.ReadFreeType;
+
 /**
  * @author baizhichao
  */
@@ -33,15 +36,18 @@ public class ReadLog implements Serializable {
 
     private long endTime;
 
+    private long createTime;
+
+    private String md5;
+
     private String wifiMacAddress;
 
     private BigDecimal longitude;
 
     private BigDecimal latitude;
 
-    private long createTime;
-
-    private String md5;
+    @JsonIgnore
+    private ReadFreeType free = ReadFreeType.NON_FREE;
 
     public long getId() {
         return id;
@@ -123,6 +129,25 @@ public class ReadLog implements Serializable {
         this.endTime = endTime;
     }
 
+    public long getCreateTime() {
+        return createTime;
+    }
+
+    public void setCreateTime(long createTime) {
+        this.createTime = createTime;
+    }
+
+    public void setMd5(String md5) {
+        this.md5 = md5;
+    }
+
+    public String getMd5() {
+        if (StringUtils.isBlank(md5)) {
+            md5 = calcMd5();
+        }
+        return md5;
+    }
+
     public String getWifiMacAddress() {
         return wifiMacAddress;
     }
@@ -147,23 +172,12 @@ public class ReadLog implements Serializable {
         this.latitude = latitude;
     }
 
-    public long getCreateTime() {
-        return createTime;
+    public ReadFreeType getFree() {
+        return free;
     }
 
-    public void setCreateTime(long createTime) {
-        this.createTime = createTime;
-    }
-
-    public void setMd5(String md5) {
-        this.md5 = md5;
-    }
-
-    public String getMd5() {
-        if (StringUtils.isBlank(md5)) {
-            md5 = calcMd5();
-        }
-        return md5;
+    public void setFree(ReadFreeType free) {
+        this.free = free;
     }
 
     /**
@@ -178,7 +192,7 @@ public class ReadLog implements Serializable {
     }
 
     public boolean validate() {
-        boolean result = getBookId() > 0 && getReadTimes() >= 0 && getReadWords() >= 0;
+        boolean result = getBookId() > 0 && getReadTimes() >= 0 && getReadWords() >= 0 && getFree() != null;
         if (!result) {
             return false;
         }

@@ -28,6 +28,11 @@ public enum PropertyName implements StringEnum {
     FREE_WIFI_CONFIG("FREE_WIFI_CONFIG"),
 
     /**
+     *
+     */
+    ACTIVITY_1Y7D_CONFIG("ACTIVITY_1Y7D_CONFIG"),
+
+    /**
      * ************ 私人配置参数 ************
      */
     //客户端1.3.0及以上阅读时长初始化蜗牛壳
