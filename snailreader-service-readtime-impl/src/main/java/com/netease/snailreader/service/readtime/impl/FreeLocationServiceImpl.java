@@ -1,8 +1,6 @@
 package com.netease.snailreader.service.readtime.impl;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -10,8 +8,9 @@ import org.springframework.stereotype.Service;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.FreeLocationService;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
-import com.netease.snailreader.service.readtime.impl.business.facade.location.FreeLocationVertifier;
-import com.netease.snailreader.service.readtime.impl.business.facade.location.WifiTypeVertifier;
+import com.netease.snailreader.service.readtime.api.entity.free.FreeVerifyResult;
+import com.netease.snailreader.service.readtime.impl.business.facade.location.FreeLocationVerifier;
+import com.netease.snailreader.service.readtime.impl.business.facade.location.WifiTypeVerifier;
 import com.netease.snailreader.service.readtime.impl.business.service.FreeLocationOriService;
 import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
 
@@ -22,10 +21,10 @@ public class FreeLocationServiceImpl implements FreeLocationService{
 	private FreeLocationOriService freeLocationService;
 	
 	@Autowired
-	private List<FreeLocationVertifier> vertifiers;
+	private List<FreeLocationVerifier> verifiers;
 	
 	@Autowired
-	private WifiTypeVertifier wifiTypeVertifier;
+	private WifiTypeVerifier wifiTypeVerifier;
 	
 	@Override
 	public List<FreeLocation> getLocations() {
@@ -33,22 +32,22 @@ public class FreeLocationServiceImpl implements FreeLocationService{
 	}
 
 	@Override
-	public Map<String, Object> vertify(String location) {
-		Map<String, Object> result = new HashMap<String, Object>();
+	public FreeVerifyResult verify(String location) {
+
 		LocationPoint point = JacksonUtil.readValue(location, LocationPoint.class);
 		/**
 		 * 首先校验wifi类型免费看商家
 		 */
-		wifiTypeVertifier.vertifyWifi(point, result);
-		if(result.size() > 0) {
+		FreeVerifyResult result = wifiTypeVerifier.verifyWifi(point);
+		if(result != null) {
 			return result;
 		}
 		/**
 		 * 若wifi类型没有符合，再根据gps信息校验
 		 */
-		for(FreeLocationVertifier v : vertifiers) {
-			v.vertify(point, result);
-			if(result.size() > 0) {
+		for(FreeLocationVerifier v : verifiers) {
+			result = v.verify(point);
+			if(result != null) {
 				return result;
 			}
 		}

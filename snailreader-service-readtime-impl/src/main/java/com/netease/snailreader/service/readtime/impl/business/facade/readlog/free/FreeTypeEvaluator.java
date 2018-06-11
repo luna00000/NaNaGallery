@@ -1,8 +1,8 @@
 package com.netease.snailreader.service.readtime.impl.business.facade.readlog.free;
 
 import java.util.List;
-import java.util.Map;
 
+import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 
@@ -11,5 +11,5 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
  */
 public interface FreeTypeEvaluator {
 
-    void evaluate(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, Map<String, Object> result);
+    void evaluate(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, ReadLogResult result);
 }

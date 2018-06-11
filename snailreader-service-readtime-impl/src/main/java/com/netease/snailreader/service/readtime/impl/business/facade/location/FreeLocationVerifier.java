@@ -1,7 +1,6 @@
 package com.netease.snailreader.service.readtime.impl.business.facade.location;
 
-import java.util.Map;
-
+import com.netease.snailreader.service.readtime.api.entity.free.FreeVerifyResult;
 import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
 
 /**
@@ -9,7 +8,7 @@ import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
  * @author hzwangxinmeng
  *
  */
-public interface FreeLocationVertifier {
+public interface FreeLocationVerifier {
 
-	void vertify(LocationPoint point, Map<String, Object> result);
+	FreeVerifyResult verify(LocationPoint point);
 }

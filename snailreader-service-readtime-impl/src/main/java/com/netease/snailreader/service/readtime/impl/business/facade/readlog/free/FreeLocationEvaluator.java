@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
+import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.constant.ReadFreeType;
@@ -51,7 +52,7 @@ public class FreeLocationEvaluator extends AbstractFreeTypeEvaluator {
     }
 
     @Override
-    protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, Map<String, Object> result) {
+    protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, ReadLogResult result) {
         for (ReadLog readLog : readLogs) {
             if (isFree(readLog)) {
                 readLog.setFree(ReadFreeType.LOCATION_FREE);

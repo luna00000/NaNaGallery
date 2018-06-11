@@ -1,14 +1,15 @@
 package com.netease.snailreader.service.readtime.impl.business.facade.readlog.free;
 
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 
-import com.netease.snailreader.service.readtime.impl.business.facade.location.GpsTypeVertifier;
-import com.netease.snailreader.service.readtime.impl.business.facade.location.WifiTypeVertifier;
+import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
+import com.netease.snailreader.service.readtime.api.entity.free.FreeVerifyResult;
+import com.netease.snailreader.service.readtime.impl.business.facade.location.GpsTypeVerifier;
+import com.netease.snailreader.service.readtime.impl.business.facade.location.WifiTypeVerifier;
 import com.netease.snailreader.service.readtime.impl.business.service.FreeLocationOriService;
 import com.netease.snailreader.service.readtime.impl.constant.ReadFreeType;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
@@ -23,13 +24,13 @@ public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
 	private FreeLocationOriService freeLocationService;
 	
 	@Autowired
-	private GpsTypeVertifier gpsTypeVertifier;
+	private GpsTypeVerifier gpsTypeVerifier;
 	
 	@Autowired
-	private WifiTypeVertifier wifiTypeVertifier;
+	private WifiTypeVerifier wifiTypeVerifier;
 
 	@Override
-	protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, Map<String, Object> result) {
+	protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, ReadLogResult result) {
 		
 		for(ReadLog log : readLogs) {
 			if(isFree(log, result)) {
@@ -39,22 +40,24 @@ public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
 
 	}
 	
-	private boolean isFree(ReadLog log, Map<String, Object> result) {
+	private boolean isFree(ReadLog log, ReadLogResult result) {
 		//首先校验wifi类型
 		LocationPoint point = new LocationPoint();
 		point.setLatitude(log.getLatitude() == null? 0 : log.getLatitude().doubleValue());
 		point.setLongitude(log.getLongitude() == null ? 0 : log.getLongitude().doubleValue());
 		point.setWifiMacAddress(log.getWifiMacAddress());
-		wifiTypeVertifier.vertifyWifi(point, result);
-		if(result.size() > 0) {
+		FreeVerifyResult verifyResult = wifiTypeVerifier.verifyWifi(point);
+		if(verifyResult != null) {
+			result.setFreeVerifyResult(verifyResult);
 			return true;
 		}
 		//校验gps类型
 		if(log.getLatitude() == null || log.getLongitude() == null) {
 			return false;
 		}
-		gpsTypeVertifier.vertify(point, result);
-		if(result.size() > 0) {
+		verifyResult = gpsTypeVerifier.verify(point);
+		if(verifyResult != null) {
+			result.setFreeVerifyResult(verifyResult);
 			return true;
 		}
 		return false;

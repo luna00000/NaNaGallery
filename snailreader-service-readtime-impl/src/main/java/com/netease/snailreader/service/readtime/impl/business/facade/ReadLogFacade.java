@@ -25,6 +25,7 @@ import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.FreeLocationService;
+import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.ReadLogPostProcessor;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.free.FreeTypeEvaluator;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
@@ -70,7 +71,7 @@ public class ReadLogFacade {
                             @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "readlog.add",
                                          body = "#thisObject.buildMessage(#userId, #readLogs, #clientInfo)") })
-    public Map<String, Object> addReadLog(final long userId, List<ReadLog> readLogs, final ClientInfo clientInfo) {
+    public ReadLogResult addReadLog(final long userId, List<ReadLog> readLogs, final ClientInfo clientInfo) {
         if (CollectionUtils.isEmpty(readLogs)) {
             return null;
         }
@@ -94,7 +95,7 @@ public class ReadLogFacade {
             return null;
         }
         
-        Map<String, Object> result = new HashMap<String, Object>();
+        ReadLogResult result = new ReadLogResult();
         if (freeTypeEvaluators != null) {
             for (FreeTypeEvaluator freeTypeEvaluator : freeTypeEvaluators) {
                 freeTypeEvaluator.evaluate(userId, readLogs, clientInfo, result);
@@ -116,7 +117,6 @@ public class ReadLogFacade {
                 postProcessor.process(userId, immutableReadLogs, clientInfo);
             }
         }
-        
         return result;
     }
 

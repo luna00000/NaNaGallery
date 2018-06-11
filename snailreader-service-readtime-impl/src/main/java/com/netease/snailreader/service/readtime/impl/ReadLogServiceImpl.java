@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.ReadLogService;
+import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadLogFacade;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
@@ -39,7 +40,7 @@ public class ReadLogServiceImpl implements ReadLogService {
     }
     
 	@Override
-	public Map<String, Object> addReadLogV3(long userId, String readLogs,Map<String, Object> extraMap) throws ReadTimeServiceException {
+	public ReadLogResult addReadLogV3(long userId, String readLogs,Map<String, Object> extraMap) throws ReadTimeServiceException {
         if (extraMap == null) {
             extraMap = new HashMap<>();
         }

@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
 import com.netease.snailreader.service.readtime.impl.constant.ReadFreeType;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
@@ -26,7 +27,7 @@ public class ExchangeBookEvaluator extends AbstractFreeTypeEvaluator {
     private BookExchangeService bookExchangeService;
 
     @Override
-    protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, Map<String, Object> result) {
+    protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, ReadLogResult result) {
         Set<Long> bookIds = new HashSet<>(readLogs.size());
         for (ReadLog readLog : readLogs) {
             bookIds.add(readLog.getBookId());

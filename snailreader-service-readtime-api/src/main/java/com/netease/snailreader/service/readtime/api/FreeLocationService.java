@@ -1,10 +1,10 @@
 package com.netease.snailreader.service.readtime.api;
 
 import java.util.List;
-import java.util.Map;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
+import com.netease.snailreader.service.readtime.api.entity.free.FreeVerifyResult;
 
 @DubboService
 public interface FreeLocationService {
@@ -21,5 +21,5 @@ public interface FreeLocationService {
 	 * @param 客户端坐标信息
 	 * @return 
 	 */
-	Map<String, Object> vertify(String location);
+	FreeVerifyResult verify(String location);
 }
