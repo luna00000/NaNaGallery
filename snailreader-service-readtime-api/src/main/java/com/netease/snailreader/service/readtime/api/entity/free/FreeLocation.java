@@ -2,6 +2,8 @@ package com.netease.snailreader.service.readtime.api.entity.free;
 
 import java.io.Serializable;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 public class FreeLocation implements Serializable{
 
 	/**
@@ -10,12 +12,25 @@ public class FreeLocation implements Serializable{
 	private static final long serialVersionUID = 3233783603888221383L;
 	private Long id;
 	private String title;
+	private String description;
+	private String location;
 	private String address;
 	private String imageUrl;
 	private String type;
+	@JsonIgnore
 	private String coordinate;
+	@JsonIgnore
 	private String macAddr;
+	@JsonIgnore
+	private Long startTime;
+	@JsonIgnore
+	private Long endTime;
+	@JsonIgnore
+	private String remark;
+	@JsonIgnore
 	private String attachInfo;
+	@JsonIgnore
+	private Integer status;
 	private Long createTime;
 	public Long getId() {
 		return id;
@@ -70,5 +85,41 @@ public class FreeLocation implements Serializable{
 	}
 	public void setCreateTime(Long createTime) {
 		this.createTime = createTime;
+	}
+	public String getDescription() {
+		return description;
+	}
+	public void setDescription(String description) {
+		this.description = description;
+	}
+	public String getLocation() {
+		return location;
+	}
+	public void setLocation(String location) {
+		this.location = location;
+	}
+	public Long getStartTime() {
+		return startTime;
+	}
+	public void setStartTime(Long startTime) {
+		this.startTime = startTime;
+	}
+	public Long getEndTime() {
+		return endTime;
+	}
+	public void setEndTime(Long endTime) {
+		this.endTime = endTime;
+	}
+	public String getRemark() {
+		return remark;
+	}
+	public void setRemark(String remark) {
+		this.remark = remark;
+	}
+	public Integer getStatus() {
+		return status;
+	}
+	public void setStatus(Integer status) {
+		this.status = status;
 	}
 }

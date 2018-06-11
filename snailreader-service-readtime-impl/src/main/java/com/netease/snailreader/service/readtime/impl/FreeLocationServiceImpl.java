@@ -15,6 +15,7 @@ import com.netease.snailreader.service.readtime.impl.business.facade.location.Fr
 import com.netease.snailreader.service.readtime.impl.business.service.FreeLocationOriService;
 import com.netease.snailreader.service.readtime.impl.constant.FreeLocationType;
 import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
+import com.netease.snailreader.service.readtime.impl.util.LocationUtil;
 
 @Service
 public class FreeLocationServiceImpl implements FreeLocationService{
@@ -37,10 +38,15 @@ public class FreeLocationServiceImpl implements FreeLocationService{
 		if(StringUtils.isNotBlank(point.getWifiMacAddress())) {//有上报mac地址，先验证wifi类型
 			for(FreeLocation free : freeLocationService.getTypeLocations(FreeLocationType.WIFI.getStringValue())) {
 				if(free.getMacAddr().contains(point.getWifiMacAddress())) {//wifi类型有匹配
-					//注意：暂时缺少强制校验gps逻辑
 					result.put("freeLocation", free);
 					result.put("coordinateFlag", true);
 					result.put("macFlag", true);
+					//wifi类型强制校验gps
+					if(StringUtils.isNotBlank(free.getAttachInfo()) && JacksonUtil.readTree(free.getAttachInfo()).get("gpsVertify").asBoolean()) {
+						if(!LocationUtil.isPointInCircle(point, free.getCoordinate())) {//不在gps范围内则不返回
+							continue;
+						}
+					}
 					return result;
 				}
 			}
