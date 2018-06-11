@@ -7,12 +7,11 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
+
 import com.netease.snailreader.service.readtime.impl.dao.mapper.FreeLocationMapper;
 
 @Service
 public class FreeLocationOriService {
-
-
 
 	@Autowired
 	private FreeLocationMapper freeLocationMapper;

@@ -1,6 +1,5 @@
 package com.netease.snailreader.service.readtime.impl.business.facade.location;
 
-import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,19 +20,16 @@ public class GpsTypeVertifier implements FreeLocationVertifier {
 	private FreeLocationOriService freeLocationService;
 
 	@Override
-	public Map<String, Object> vertify(LocationPoint point) {
-		
-		Map<String, Object> result = new HashMap<String, Object>();
+	public void vertify(LocationPoint point, Map<String, Object> result) {
 		
 		for(FreeLocation location : freeLocationService.getTypeLocations(FreeLocationType.GPS.getStringValue())) {
 			if(LocationUtil.isPointInPolygon(point, location.getCoordinate())) {
 				result.put("freeLocation", location);
 				result.put("coordinateFlag", true);
 				result.put("macFlag", true);
-				return result;
+				return;
 			}
 		}
-		return result;
 	}
 
 }

@@ -93,10 +93,11 @@ public class ReadLogFacade {
         if (CollectionUtils.isEmpty(readLogs)) {
             return null;
         }
-
+        
+        Map<String, Object> result = new HashMap<String, Object>();
         if (freeTypeEvaluators != null) {
             for (FreeTypeEvaluator freeTypeEvaluator : freeTypeEvaluators) {
-                freeTypeEvaluator.evaluate(userId, readLogs, clientInfo);
+                freeTypeEvaluator.evaluate(userId, readLogs, clientInfo, result);
             }
         }
 
@@ -115,9 +116,7 @@ public class ReadLogFacade {
                 postProcessor.process(userId, immutableReadLogs, clientInfo);
             }
         }
-        //返回一个假的阅读点
-        Map<String, Object> result = new HashMap<String, Object>();
-        result.put("freeLocation", freeLocationService.getLocations().get(0));
+        
         return result;
     }
 

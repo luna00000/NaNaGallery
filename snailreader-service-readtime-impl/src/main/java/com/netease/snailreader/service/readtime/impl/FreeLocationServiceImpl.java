@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.commons.lang.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -12,10 +11,9 @@ import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.FreeLocationService;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
 import com.netease.snailreader.service.readtime.impl.business.facade.location.FreeLocationVertifier;
+import com.netease.snailreader.service.readtime.impl.business.facade.location.WifiTypeVertifier;
 import com.netease.snailreader.service.readtime.impl.business.service.FreeLocationOriService;
-import com.netease.snailreader.service.readtime.impl.constant.FreeLocationType;
 import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
-import com.netease.snailreader.service.readtime.impl.util.LocationUtil;
 
 @Service
 public class FreeLocationServiceImpl implements FreeLocationService{
@@ -26,6 +24,9 @@ public class FreeLocationServiceImpl implements FreeLocationService{
 	@Autowired
 	private List<FreeLocationVertifier> vertifiers;
 	
+	@Autowired
+	private WifiTypeVertifier wifiTypeVertifier;
+	
 	@Override
 	public List<FreeLocation> getLocations() {
 		return freeLocationService.getLocations();
@@ -35,24 +36,18 @@ public class FreeLocationServiceImpl implements FreeLocationService{
 	public Map<String, Object> vertify(String location) {
 		Map<String, Object> result = new HashMap<String, Object>();
 		LocationPoint point = JacksonUtil.readValue(location, LocationPoint.class);
-		if(StringUtils.isNotBlank(point.getWifiMacAddress())) {//有上报mac地址，先验证wifi类型
-			for(FreeLocation free : freeLocationService.getTypeLocations(FreeLocationType.WIFI.getStringValue())) {
-				if(free.getMacAddr().contains(point.getWifiMacAddress())) {//wifi类型有匹配
-					result.put("freeLocation", free);
-					result.put("coordinateFlag", true);
-					result.put("macFlag", true);
-					//wifi类型强制校验gps
-					if(StringUtils.isNotBlank(free.getAttachInfo()) && JacksonUtil.readTree(free.getAttachInfo()).get("gpsVertify").asBoolean()) {
-						if(!LocationUtil.isPointInCircle(point, free.getCoordinate())) {//不在gps范围内则不返回
-							continue;
-						}
-					}
-					return result;
-				}
-			}
+		/**
+		 * 首先校验wifi类型免费看商家
+		 */
+		wifiTypeVertifier.vertifyWifi(point, result);
+		if(result.size() > 0) {
+			return result;
 		}
+		/**
+		 * 若wifi类型没有符合，再根据gps信息校验
+		 */
 		for(FreeLocationVertifier v : vertifiers) {
-			result = v.vertify(point);
+			v.vertify(point, result);
 			if(result.size() > 0) {
 				return result;
 			}

@@ -11,5 +11,5 @@ import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
  */
 public interface FreeLocationVertifier {
 
-	Map<String, Object> vertify(LocationPoint point);
+	void vertify(LocationPoint point, Map<String, Object> result);
 }
