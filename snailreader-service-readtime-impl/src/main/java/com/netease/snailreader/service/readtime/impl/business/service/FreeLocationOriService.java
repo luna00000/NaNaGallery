@@ -33,6 +33,6 @@ public class FreeLocationOriService {
     }
 
     public List<FreeLocation> getBySqlQuery(SqlQuery query) {
-        return freeLocationMapper.getBySqlQuery(query);
+        return freeLocationMapper.selectListNoLimit(query);
     }
 }
