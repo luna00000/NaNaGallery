@@ -24,7 +24,6 @@ import com.netease.snailreader.common.component.cache.annotation.MultiCache;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.util.JacksonUtil;
-import com.netease.snailreader.service.readtime.api.FreeLocationService;
 import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.ReadLogPostProcessor;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.free.FreeTypeEvaluator;
@@ -57,9 +56,6 @@ public class ReadLogFacade {
 
     @Autowired
     private List<ReadLogPostProcessor> readLogPostProcessors;
-    
-    @Autowired
-    private FreeLocationService freeLocationService;
 
     @Autowired
     @Qualifier("sharedExecutorService")
@@ -72,8 +68,9 @@ public class ReadLogFacade {
                                          routingKey = "readlog.add",
                                          body = "#thisObject.buildMessage(#userId, #readLogs, #clientInfo)") })
     public ReadLogResult addReadLog(final long userId, List<ReadLog> readLogs, final ClientInfo clientInfo) {
+        ReadLogResult result = new ReadLogResult(readLogs.size() == 1);
         if (CollectionUtils.isEmpty(readLogs)) {
-            return null;
+            return result;
         }
 
         for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
@@ -92,17 +89,16 @@ public class ReadLogFacade {
         //客户端可能重复上报，这个时候可能添加无效
         removeRepeated(userId, readLogs);
         if (CollectionUtils.isEmpty(readLogs)) {
-            return null;
+            return result;
         }
-        
-        ReadLogResult result = new ReadLogResult();
+
         if (freeTypeEvaluators != null) {
             for (FreeTypeEvaluator freeTypeEvaluator : freeTypeEvaluators) {
                 freeTypeEvaluator.evaluate(userId, readLogs, clientInfo, result);
             }
         }
-        
-        logger.info("readLogResult after evaluate : {} , userId : {}" , JacksonUtil.toString(result), userId);
+
+        logger.info("readLogResult after evaluate : {} , userId : {}", JacksonUtil.toString(result), userId);
 
         localReadLogService.addReadLog(userId, readLogs);
 
