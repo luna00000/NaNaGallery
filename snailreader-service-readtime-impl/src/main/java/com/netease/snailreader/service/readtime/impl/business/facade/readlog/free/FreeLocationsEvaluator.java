@@ -20,7 +20,7 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
 
 @Service
-@Order(20)
+@Order(1)
 public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
 	
 	@Autowired
@@ -53,8 +53,12 @@ public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
 		point.setWifiMacAddress(log.getWifiMacAddress());
 		FreeVerifyResult verifyResult = wifiTypeVerifier.verifyWifi(point);
 		if(verifyResult != null) {
-			result.setFreeVerifyResult(verifyResult);
-			logger.info("WifiVerifyResult in FreeLocationsEvaluator is : {}, userId : {}", JacksonUtil.toString(verifyResult), log.getUserId());
+			if(result.isSingleMode()) {
+				result.setFreeVerifyResult(verifyResult);
+			}
+			if(logger.isDebugEnabled()) {
+				logger.debug("WifiVerifyResult in FreeLocationsEvaluator is : {}, userId : {}", JacksonUtil.toString(verifyResult), log.getUserId());
+			}
 			return true;
 		}
 		//校验gps类型
@@ -63,8 +67,12 @@ public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
 		}
 		verifyResult = gpsTypeVerifier.verify(point);
 		if(verifyResult != null) {
-			result.setFreeVerifyResult(verifyResult);
-			logger.info("gpsVerifyResult in FreeLocationsEvaluator is : {}, userId : {}", JacksonUtil.toString(verifyResult), log.getUserId());
+			if(result.isSingleMode()) {
+				result.setFreeVerifyResult(verifyResult);
+			}
+			if(logger.isDebugEnabled()) {
+				logger.debug("gpsVerifyResult in FreeLocationsEvaluator is : {}, userId : {}", JacksonUtil.toString(verifyResult), log.getUserId());
+			}
 			return true;
 		}
 		return false;

@@ -98,8 +98,6 @@ public class ReadLogFacade {
             }
         }
 
-        logger.info("readLogResult after evaluate : {} , userId : {}", JacksonUtil.toString(result), userId);
-
         localReadLogService.addReadLog(userId, readLogs);
 
         final ImmutableList<ReadLog> immutableReadLogs = ImmutableList.copyOf(readLogs);//CME

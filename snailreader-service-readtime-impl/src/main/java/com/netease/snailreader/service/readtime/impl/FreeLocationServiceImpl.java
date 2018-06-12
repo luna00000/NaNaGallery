@@ -38,7 +38,9 @@ public class FreeLocationServiceImpl implements FreeLocationService{
 	@Override
 	public FreeVerifyResult verify(String location) {
 		
-		logger.info("request verify location is : {}", location);
+		if(logger.isDebugEnabled()) {
+			logger.debug("request verify location is : {}", location);
+		}
 		LocationPoint point = JacksonUtil.readValue(location, LocationPoint.class);
 		/**
 		 * 首先校验wifi类型免费看商家

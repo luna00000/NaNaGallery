@@ -20,7 +20,7 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
  * @author baizhichao
  */
 @Service
-@Order(1)
+@Order(20)
 public class ExchangeBookEvaluator extends AbstractFreeTypeEvaluator {
 
     @Autowired
