@@ -2,10 +2,13 @@ package com.netease.snailreader.service.readtime.impl.business.facade.readlog.fr
 
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeVerifyResult;
 import com.netease.snailreader.service.readtime.impl.business.facade.location.GpsTypeVerifier;
@@ -28,6 +31,8 @@ public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
 	
 	@Autowired
 	private WifiTypeVerifier wifiTypeVerifier;
+	
+	private static final Logger logger = LoggerFactory.getLogger(FreeLocationsEvaluator.class);
 
 	@Override
 	protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, ReadLogResult result) {
@@ -49,6 +54,7 @@ public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
 		FreeVerifyResult verifyResult = wifiTypeVerifier.verifyWifi(point);
 		if(verifyResult != null) {
 			result.setFreeVerifyResult(verifyResult);
+			logger.info("WifiVerifyResult in FreeLocationsEvaluator is : {}, userId : {}", JacksonUtil.toString(verifyResult), log.getUserId());
 			return true;
 		}
 		//校验gps类型
@@ -58,6 +64,7 @@ public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
 		verifyResult = gpsTypeVerifier.verify(point);
 		if(verifyResult != null) {
 			result.setFreeVerifyResult(verifyResult);
+			logger.info("gpsVerifyResult in FreeLocationsEvaluator is : {}, userId : {}", JacksonUtil.toString(verifyResult), log.getUserId());
 			return true;
 		}
 		return false;
