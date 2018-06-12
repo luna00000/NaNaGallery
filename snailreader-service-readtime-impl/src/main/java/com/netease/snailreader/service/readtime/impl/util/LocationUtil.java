@@ -163,13 +163,13 @@ public class LocationUtil {
 	}
 	
     public static void main(String[] args) {  
-        Point p = new Point(120.201083,30.195393);
+        Point p = new Point(120.1939060000,30.1902500000);
         
         // 商业区域（百度多边形区域经纬度集合）
-        String partitionLocation = "120.2002843175,30.1965208207;120.2016642857,30.1968499839;120.2021363545,30.1949164371;120.2003916058,30.1957001097";  
+        String partitionLocation = "120.1922160461,30.1907506035;120.1953155976,30.1910904960;120.1957072001,30.1889900253;120.1925057247,30.1888912423";  
         System.out.println(isPointInPolygon(p, partitionLocation));  
         
-        String paString = "118.229117,31.830429;500";
+        String paString = "120.220909,30.296275;300";
         System.out.println(isPointInCircle(p, paString));
     }
 }

@@ -101,6 +101,8 @@ public class ReadLogFacade {
                 freeTypeEvaluator.evaluate(userId, readLogs, clientInfo, result);
             }
         }
+        
+        logger.info("readLogResult after evaluate : {} , userId : {}" , JacksonUtil.toString(result), userId);
 
         localReadLogService.addReadLog(userId, readLogs);
 
