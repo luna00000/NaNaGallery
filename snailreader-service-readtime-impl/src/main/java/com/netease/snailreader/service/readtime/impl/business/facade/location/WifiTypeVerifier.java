@@ -23,7 +23,7 @@ public class WifiTypeVerifier implements FreeLocationVerifier {
 	@Override
 	public FreeVerifyResult verify(LocationPoint point) {
 		
-		for(FreeLocation location : freeLocationService.getTypeLocations(FreeLocationType.WIFI.getStringValue())) {
+		for(FreeLocation location : freeLocationService.getTypeLocations(FreeLocationType.WIFI)) {
 			if(LocationUtil.isPointInCircle(point, location.getCoordinate())) {
 				FreeVerifyResult result = new FreeVerifyResult(location, true, false);
 				if(StringUtils.isNotBlank(point.getWifiMacAddress()) && location.getMacAddr().contains(point.getWifiMacAddress())) {
@@ -38,7 +38,7 @@ public class WifiTypeVerifier implements FreeLocationVerifier {
 	public FreeVerifyResult verifyWifi(LocationPoint point) {
 
 		if(StringUtils.isNotBlank(point.getWifiMacAddress())) {//有上报mac地址，先验证wifi类型
-			for(FreeLocation free : freeLocationService.getTypeLocations(FreeLocationType.WIFI.getStringValue())) {
+			for(FreeLocation free : freeLocationService.getTypeLocations(FreeLocationType.WIFI)) {
 				if(free.getMacAddr().contains(point.getWifiMacAddress())) {//wifi类型有匹配
 					
 					//wifi类型强制校验gps

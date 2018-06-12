@@ -21,7 +21,7 @@ public class GpsTypeVerifier implements FreeLocationVerifier {
 	@Override
 	public FreeVerifyResult verify(LocationPoint point) {
 		
-		for(FreeLocation location : freeLocationService.getTypeLocations(FreeLocationType.GPS.getStringValue())) {
+		for(FreeLocation location : freeLocationService.getTypeLocations(FreeLocationType.GPS)) {
 			if(LocationUtil.isPointInPolygon(point, location.getCoordinate())) {
 				return new FreeVerifyResult(location, true, true);
 			}
