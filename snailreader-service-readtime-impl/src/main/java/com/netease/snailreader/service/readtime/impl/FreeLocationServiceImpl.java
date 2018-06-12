@@ -2,6 +2,8 @@ package com.netease.snailreader.service.readtime.impl;
 
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +28,8 @@ public class FreeLocationServiceImpl implements FreeLocationService{
 	@Autowired
 	private WifiTypeVerifier wifiTypeVerifier;
 	
+	private static final Logger logger = LoggerFactory.getLogger(FreeLocationServiceImpl.class);
+	
 	@Override
 	public List<FreeLocation> getLocations() {
 		return freeLocationService.getLocations();
@@ -33,7 +37,8 @@ public class FreeLocationServiceImpl implements FreeLocationService{
 
 	@Override
 	public FreeVerifyResult verify(String location) {
-
+		
+		logger.info("request verify location is : {}", location);
 		LocationPoint point = JacksonUtil.readValue(location, LocationPoint.class);
 		/**
 		 * 首先校验wifi类型免费看商家

@@ -163,7 +163,7 @@ public class LocationUtil {
 	}
 	
     public static void main(String[] args) {  
-        Point p = new Point(120.1939060000,30.1902500000);
+        Point p = new Point(120.220908333333,30.296274999999);
         
         // 商业区域（百度多边形区域经纬度集合）
         String partitionLocation = "120.1922160461,30.1907506035;120.1953155976,30.1910904960;120.1957072001,30.1889900253;120.1925057247,30.1888912423";  
