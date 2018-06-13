@@ -22,7 +22,7 @@ public abstract class AbstractFreeTypeEvaluator implements FreeTypeEvaluator {
         }
 
         if (!evaluateList.isEmpty()) {
-            evaluateInternal(userId, readLogs, clientInfo);
+            evaluateInternal(userId, evaluateList, clientInfo);
         }
     }
 
