@@ -5,8 +5,11 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.FreeLocationType;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.FreeLocationMapper;
 
@@ -16,6 +19,10 @@ public class FreeLocationOriService {
     @Autowired
     private FreeLocationMapper freeLocationMapper;
 
+    @SingleCache(namespace = "freeLocation",
+                 condition = CommonConfig.SPEL.PRODUCT_MODE,
+                 expireSeconds = DateConstants.SECONDS_PER_MINUTE,
+                 key = "'v1'")
     public List<FreeLocation> getLocations() {
         long time = System.currentTimeMillis();
         SqlQuery sqlQuery = new SqlQuery();
