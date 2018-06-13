@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.impl.business.facade.location;
 
+import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeVerifyResult;
 import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
 
@@ -9,6 +10,8 @@ import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
  *
  */
 public interface FreeLocationVerifier {
+	
+	boolean support(FreeLocation location);
 
-	FreeVerifyResult verify(LocationPoint point);
+	FreeVerifyResult verify(LocationPoint point, FreeLocation location);
 }

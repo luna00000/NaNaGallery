@@ -1,6 +1,9 @@
 package com.netease.snailreader.service.readtime.api.entity.free;
 
 import java.io.Serializable;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
@@ -121,5 +124,8 @@ public class FreeLocation implements Serializable{
 	}
 	public void setStatus(Integer status) {
 		this.status = status;
+	}
+	public Set<String> getMacSet() {
+		return new HashSet<String>(Arrays.asList(macAddr.split(",")));
 	}
 }

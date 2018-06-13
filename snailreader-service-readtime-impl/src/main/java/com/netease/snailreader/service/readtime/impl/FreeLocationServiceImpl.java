@@ -11,8 +11,7 @@ import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.FreeLocationService;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeVerifyResult;
-import com.netease.snailreader.service.readtime.impl.business.facade.location.FreeLocationVerifier;
-import com.netease.snailreader.service.readtime.impl.business.facade.location.WifiTypeVerifier;
+import com.netease.snailreader.service.readtime.impl.business.facade.FreeLocationFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.FreeLocationOriService;
 import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
 
@@ -23,10 +22,7 @@ public class FreeLocationServiceImpl implements FreeLocationService{
 	private FreeLocationOriService freeLocationService;
 	
 	@Autowired
-	private List<FreeLocationVerifier> verifiers;
-	
-	@Autowired
-	private WifiTypeVerifier wifiTypeVerifier;
+	private FreeLocationFacade freeLocationFacade;
 	
 	private static final Logger logger = LoggerFactory.getLogger(FreeLocationServiceImpl.class);
 	
@@ -42,23 +38,13 @@ public class FreeLocationServiceImpl implements FreeLocationService{
 			logger.debug("request verify location is : {}", location);
 		}
 		LocationPoint point = JacksonUtil.readValue(location, LocationPoint.class);
-		/**
-		 * 首先校验wifi类型免费看商家
-		 */
-		FreeVerifyResult result = wifiTypeVerifier.verifyWifi(point);
-		if(result != null) {
-			return result;
+
+		//扫码免费看
+		if(point.getFreeLocationId() != null) {
+			return freeLocationFacade.verifyOne(point);
 		}
-		/**
-		 * 若wifi类型没有符合，再根据gps信息校验
-		 */
-		for(FreeLocationVerifier v : verifiers) {
-			result = v.verify(point);
-			if(result != null) {
-				return result;
-			}
-		}
-		return result;
+		//全校验
+		return freeLocationFacade.verifyAll(point);
 	}
 
 }
