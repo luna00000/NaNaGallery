@@ -125,7 +125,11 @@ public class FreeLocation implements Serializable{
 	public void setStatus(Integer status) {
 		this.status = status;
 	}
+	@JsonIgnore
 	public Set<String> getMacSet() {
+		if(macAddr == null) {
+			return new HashSet<String>();
+		}
 		return new HashSet<String>(Arrays.asList(macAddr.split(",")));
 	}
 }
