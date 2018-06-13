@@ -36,8 +36,7 @@ public class WifiTypeVerifier implements FreeLocationVerifier {
 		}
 		else {//mac地址不匹配，则退一步校验是否在圈定gps范围内，返回前端提示连接wifi
 			if(LocationUtil.isPointInCircle(point, location.getCoordinate())) {
-				FreeVerifyResult result = new FreeVerifyResult(location, true, false);
-				return result;
+				return new FreeVerifyResult(location, true, false);
 			}
 		}
 		return null;
