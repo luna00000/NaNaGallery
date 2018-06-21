@@ -27,7 +27,7 @@ public class FreeLocationOriService {
         long time = System.currentTimeMillis();
         SqlQuery sqlQuery = new SqlQuery();
         sqlQuery.whereEquals("Status", 0).andLessThan("StartTime", time).and().leftBracket()
-                .whereGreaterThanEquals("EndTime", time).orLessThanEquals("EndTime", 0).rightBracket();
+                .whereGreaterThanEquals("EndTime", time).orLessThanEquals("EndTime", 0).rightBracket().orderAsc("Type");
         return getBySqlQuery(sqlQuery);
     }
 
