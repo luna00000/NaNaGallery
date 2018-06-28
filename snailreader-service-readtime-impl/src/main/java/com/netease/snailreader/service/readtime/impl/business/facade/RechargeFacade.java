@@ -91,7 +91,9 @@ public class RechargeFacade {
         String description = UserBalanceGainWay.RECHARGE.getDescription();
         String platform = trade.getPlatform();
         String deviceId = trade.getDeviceId();
-        localUserBalanceService.addUserBalance(userId, gainMoney, gainWay, relatedId, description, platform, deviceId);
+        long goodId = trade.getRechargeGoodId();
+        localUserBalanceService
+                .addUserBalance(userId, gainMoney, gainWay, relatedId, description, platform, deviceId, goodId);
     }
 
     /**
