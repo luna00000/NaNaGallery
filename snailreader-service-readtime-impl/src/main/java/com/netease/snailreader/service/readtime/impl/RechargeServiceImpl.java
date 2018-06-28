@@ -108,7 +108,7 @@ public class RechargeServiceImpl extends PaySupport implements RechargeService {
                 String deviceId = trade.getDeviceId();
                 localUserBalanceService
                         .addUserBalance(userId, gainMoney, gainWay.getIntValue(), relatedId, gainWay.getDescription(),
-                                        platform, deviceId);
+                                        platform, deviceId, trade.getRechargeGoodId());
             }
         });
     }

@@ -30,6 +30,8 @@ public class UserBalanceRecord implements Serializable {
 
     private String description;
 
+    private long goodId;
+
     public long getId() {
         return id;
     }
@@ -116,5 +118,13 @@ public class UserBalanceRecord implements Serializable {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public long getGoodId() {
+        return goodId;
+    }
+
+    public void setGoodId(long goodId) {
+        this.goodId = goodId;
     }
 }

@@ -131,10 +131,11 @@ public class ReadTimeFacade {
             balancePlatform = ClientPlatform.IPHONE.getStringValue();
         }
         UserBalanceGainWay balanceGainWay = UserBalanceGainWay.PAY_READ_TIME;
+        long goodId = trade.getGoodId();
         localUserBalanceService.addUserBalance(userId, trade.getMoney(), balanceGainWay.getIntValue(), relatedId,
-                                               balanceGainWay.getDescription(), balancePlatform, deviceId);
+                                               balanceGainWay.getDescription(), balancePlatform, deviceId, goodId);
         localUserBalanceService.addUserBalance(userId, -trade.getMoney(), balanceGainWay.getIntValue(), relatedId,
-                                               balanceGainWay.getDescription(), balancePlatform, deviceId);
+                                               balanceGainWay.getDescription(), balancePlatform, deviceId, goodId);
     }
 
     @Transactional(rollbackFor = Exception.class)

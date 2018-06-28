@@ -56,6 +56,12 @@ public class LocalUserBalanceService {
     @Transactional(rollbackFor = Exception.class)
     public void addUserBalance(long userId, int gainMoney, int gainWay, String relatedId, String description,
                                String platform, String deviceId) {
+        addUserBalance(userId, gainMoney, gainWay, relatedId, description, platform, deviceId, 0);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void addUserBalance(long userId, int gainMoney, int gainWay, String relatedId, String description,
+                               String platform, String deviceId, long goodId) {
         Map<String, UserBalance> userBalanceMap = getPlatformUserBalanceMap(userId, false);
         UserBalance userBalance = userBalanceMap.get(platform);
         int oldBalance = userBalance == null ? 0 : userBalance.getBalance();
@@ -84,6 +90,7 @@ public class LocalUserBalanceService {
         record.setNewBalance(newBalance);
         record.setCreateTime(System.currentTimeMillis());
         record.setDescription(description);
+        record.setGoodId(goodId);
         userBalanceRecordMapper.addRecord(record);
 
         delegate.removeUserBalanceCache(userId);
