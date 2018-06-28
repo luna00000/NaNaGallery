@@ -305,7 +305,8 @@ public class UserCoinServiceImpl implements UserCoinService {
                 int balanceGainWay = UserBalanceGainWay.BUY_COIN.getIntValue();
                 String description = UserBalanceGainWay.BUY_COIN.getDescription();
                 localUserBalanceService
-                        .addUserBalance(userId, gainMoney, balanceGainWay, relatedId, description, platform, deviceId);
+                        .addUserBalance(userId, gainMoney, balanceGainWay, relatedId, description, platform, deviceId,
+                                        good.getCoinGoodId());
             }
         });
     }
