@@ -98,7 +98,7 @@ class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
             return;
         }
 
-        if (readDataAdapter.addDayReadTimes(userId, time, 0) < config.getInt("minReadSeconds", 1800)) {
+        if (readDataAdapter.getDayReadTimes(userId, time) < config.getInt("minReadSeconds", 1800)) {
             return;
         }
 

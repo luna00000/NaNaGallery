@@ -24,6 +24,7 @@ import com.netease.snailreader.common.component.cache.annotation.MultiCache;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.ReadLogPostProcessor;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.free.FreeTypeEvaluator;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
@@ -66,9 +67,10 @@ public class ReadLogFacade {
                             @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "readlog.add",
                                          body = "#thisObject.buildMessage(#userId, #readLogs, #clientInfo)") })
-    public void addReadLog(final long userId, List<ReadLog> readLogs, final ClientInfo clientInfo) {
+    public ReadLogResult addReadLog(final long userId, List<ReadLog> readLogs, final ClientInfo clientInfo) {
+        ReadLogResult result = new ReadLogResult(readLogs.size() == 1);
         if (CollectionUtils.isEmpty(readLogs)) {
-            return;
+            return result;
         }
 
         for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
@@ -87,12 +89,12 @@ public class ReadLogFacade {
         //客户端可能重复上报，这个时候可能添加无效
         removeRepeated(userId, readLogs);
         if (CollectionUtils.isEmpty(readLogs)) {
-            return;
+            return result;
         }
 
         if (freeTypeEvaluators != null) {
             for (FreeTypeEvaluator freeTypeEvaluator : freeTypeEvaluators) {
-                freeTypeEvaluator.evaluate(userId, readLogs, clientInfo);
+                freeTypeEvaluator.evaluate(userId, readLogs, clientInfo, result);
             }
         }
 
@@ -111,6 +113,7 @@ public class ReadLogFacade {
                 postProcessor.process(userId, immutableReadLogs, clientInfo);
             }
         }
+        return result;
     }
 
     /**
