@@ -12,20 +12,17 @@ import com.netease.snailreader.service.readtime.impl.util.LocationUtil;
 @Service
 @Order(1)
 public class GpsTypeVerifier implements FreeLocationVerifier {
-	
-	@Override
-	public boolean support(FreeLocation location) {
-		
-		return location.getType().equalsIgnoreCase(FreeLocationType.GPS.getStringValue());
-	}
 
-	@Override
-	public FreeVerifyResult verify(LocationPoint point, FreeLocation location) {
-		
-		if(LocationUtil.isPointInPolygon(point, location.getCoordinate())) {
-			return new FreeVerifyResult(location, true, true);
-		}
-		return null;
-	}
+    @Override
+    public FreeLocationType supportFreeType() {
+        return FreeLocationType.GPS;
+    }
 
+    @Override
+    public FreeVerifyResult verify(LocationPoint point, FreeLocation location) {
+        if (LocationUtil.isPointInPolygon(point, location.getCoordinate())) {
+            return new FreeVerifyResult(location, true, true);
+        }
+        return null;
+    }
 }
