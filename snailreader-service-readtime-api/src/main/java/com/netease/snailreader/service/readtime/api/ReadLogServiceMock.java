@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
 /**
@@ -22,6 +23,12 @@ public class ReadLogServiceMock implements ReadLogService {
                              Map<String, Object> extraMap) throws ReadTimeServiceException {
         throw new ReadTimeServiceException("service down!");
     }
+    
+	@Override
+	public ReadLogResult addReadLogV3(long userId, String readLogs,
+			Map<String, Object> extraMap) throws ReadTimeServiceException {
+        throw new ReadTimeServiceException("service down!");
+	}
 
     @Override
     public long getLastReadTime(long bookId, long userId) throws ReadTimeServiceException {
@@ -36,4 +43,5 @@ public class ReadLogServiceMock implements ReadLogService {
         }
         return result;
     }
+
 }
