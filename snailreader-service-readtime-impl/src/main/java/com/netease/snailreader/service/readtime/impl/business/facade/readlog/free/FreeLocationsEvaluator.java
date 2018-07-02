@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 
+import com.google.common.collect.Lists;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeVerifyResult;
@@ -20,43 +21,41 @@ import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
 @Service
 @Order(1)
 public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
-	
-	@Autowired
-	private FreeLocationFacade freeLocationFacade;
-		
-	private static final Logger logger = LoggerFactory.getLogger(FreeLocationsEvaluator.class);
 
-	@Override
-	protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, ReadLogResult result) {
-		
-		for(ReadLog log : readLogs) {
-			if(isFree(log, result)) {
-				log.setFree(ReadFreeType.LOCATION_FREE);
-			}
-		}
+    @Autowired
+    private FreeLocationFacade freeLocationFacade;
 
-	}
-	
-	private boolean isFree(ReadLog log, ReadLogResult result) {
+    private static final Logger logger = LoggerFactory.getLogger(FreeLocationsEvaluator.class);
 
-		LocationPoint point = new LocationPoint();
-		point.setLatitude(log.getLatitude() == null? 0 : log.getLatitude().doubleValue());
-		point.setLongitude(log.getLongitude() == null ? 0 : log.getLongitude().doubleValue());
-		point.setWifiMacAddress(log.getWifiMacAddress());
-		
-		FreeVerifyResult verifyResult = freeLocationFacade.verifyAll(point);
-		
-		if(verifyResult != null && verifyResult.isCoordinateFlag() && verifyResult.isMacFlag()) {
-			if(result.isSingleMode()) {//单日志上报才返回免费点
-				result.setFreeVerifyResult(verifyResult);
-			}
-			if(logger.isDebugEnabled()) {
-				logger.debug("VerifyResult in FreeLocationsEvaluator is : {}, userId : {}", JacksonUtil.toString(verifyResult), log.getUserId());
-			}
-			return true;
-		}
+    @Override
+    protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, ReadLogResult result) {
+        List<FreeVerifyResult> results = verifyFree(readLogs);
+        for (int i = 0; i < readLogs.size(); i++) {
+            FreeVerifyResult verifyResult = results.get(i);
+            if (verifyResult != null && verifyResult.isCoordinateFlag() && verifyResult.isMacFlag()) {
+                if (logger.isDebugEnabled()) {
+                    logger.debug("VerifyResult in FreeLocationsEvaluator is : {}, userId : {}",
+                                 JacksonUtil.toString(verifyResult), userId);
+                }
+                readLogs.get(i).setFree(ReadFreeType.LOCATION_FREE);
+            }
+        }
 
-		return false;
-	}
-	
+        if (result.isSingleMode()) {//单日志上报才返回免费点
+            result.setFreeVerifyResult(results.get(0));
+        }
+    }
+
+    private List<FreeVerifyResult> verifyFree(List<ReadLog> readLogs) {
+        List<LocationPoint> points = Lists.newLinkedList();
+        for (ReadLog readLog : readLogs) {
+            LocationPoint point = new LocationPoint();
+            point.setLatitude(readLog.getLatitude() == null ? 0 : readLog.getLatitude().doubleValue());
+            point.setLongitude(readLog.getLongitude() == null ? 0 : readLog.getLongitude().doubleValue());
+            point.setWifiMacAddress(readLog.getWifiMacAddress());
+
+            points.add(point);
+        }
+        return freeLocationFacade.verifyAll(points);
+    }
 }
