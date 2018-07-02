@@ -31,6 +31,7 @@ public class FreeLocationFacade {
 					if(result != null) {
 						return result;
 					}
+					break;
 				}
 			}
 		}
@@ -48,6 +49,7 @@ public class FreeLocationFacade {
 		for(FreeLocationVerifier v : verifiers) {
 			if(v.support(free)) {
 				result = v.verify(point, free);
+				break;
 			}
 		}
 		if(result == null) {//不符合免费看也返回地点信息
