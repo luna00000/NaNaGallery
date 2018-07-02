@@ -6,6 +6,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.google.common.base.Preconditions;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
@@ -44,6 +45,8 @@ public class FreeLocationFacade {
     }
 
     public FreeVerifyResult verifyOne(LocationPoint point) {
+        Preconditions.checkArgument(point.getFreeLocationId() != null, "freeLocationId required");
+
         FreeLocation free = freeLocationService.selectValidOne(point.getFreeLocationId());
         if (free == null) {
             return null;
