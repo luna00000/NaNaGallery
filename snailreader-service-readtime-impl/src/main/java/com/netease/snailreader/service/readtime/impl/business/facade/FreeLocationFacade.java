@@ -21,31 +21,23 @@ public class FreeLocationFacade {
 	private List<FreeLocationVerifier> verifiers;
 	
 	public FreeVerifyResult verifyAll(LocationPoint point) {
-		
-		FreeVerifyResult result = null;
-		
 		for(FreeLocation free : freeLocationService.getLocations()) {
 			for(FreeLocationVerifier v : verifiers) {
 				if(v.support(free)) {
-					result = v.verify(point, free);
-					if(result != null) {
-						return result;
-					}
-					break;
+					return v.verify(point, free);
 				}
 			}
 		}
-		
-		return result;
+		return null;
 	}
 	
 	public FreeVerifyResult verifyOne(LocationPoint point) {
-		
-		FreeVerifyResult result = null;
 		FreeLocation free = freeLocationService.selectValidOne(point.getFreeLocationId());
 		if(free == null) {
-			return result;
+			return null;
 		}
+
+		FreeVerifyResult result = null;
 		for(FreeLocationVerifier v : verifiers) {
 			if(v.support(free)) {
 				result = v.verify(point, free);
