@@ -47,9 +47,12 @@ public class FreeLocationFacade {
     public FreeVerifyResult verifyOne(LocationPoint point) {
         Preconditions.checkArgument(point.getFreeLocationId() != null, "freeLocationId required");
 
-        FreeLocation free = freeLocationService.selectValidOne(point.getFreeLocationId());
+        FreeLocation free = freeLocationService.selectById(point.getFreeLocationId());
         if (free == null) {
             return null;
+        }
+        if(free.getStatus() != 0) {
+            return new FreeVerifyResult(free, false, false);
         }
 
         FreeVerifyResult result = verify(point, Lists.newArrayList(free));

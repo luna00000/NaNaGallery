@@ -46,6 +46,12 @@ public class FreeLocationOriService {
                 .whereGreaterThanEquals("EndTime", time).orLessThanEquals("EndTime", 0).rightBracket();
         return freeLocationMapper.selectOne(sqlQuery);
     }
+    
+    public FreeLocation selectById(Long id) {
+        SqlQuery sqlQuery = new SqlQuery();
+        sqlQuery.whereEquals("Id", id);
+        return freeLocationMapper.selectOne(sqlQuery);
+    }
 
     public List<FreeLocation> getBySqlQuery(SqlQuery query) {
         return freeLocationMapper.selectListNoLimit(query);

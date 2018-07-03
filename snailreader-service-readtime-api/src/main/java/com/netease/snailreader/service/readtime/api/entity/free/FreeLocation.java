@@ -32,7 +32,6 @@ public class FreeLocation implements Serializable{
 	private String remark;
 	@JsonIgnore
 	private String attachInfo;
-	@JsonIgnore
 	private Integer status;
 	private Long createTime;
 	public Long getId() {
@@ -120,7 +119,17 @@ public class FreeLocation implements Serializable{
 		this.remark = remark;
 	}
 	public Integer getStatus() {
-		return status;
+	    if(status != FreeLocationStatus.NOMAL.getStatus()) {
+	        return status;
+	    }
+	    long time = System.currentTimeMillis();
+	    if(this.startTime > time) {
+	        return FreeLocationStatus.PRE.getStatus();
+	    }
+	    if(this.endTime < time && this.endTime > 0) {
+	        return FreeLocationStatus.DEL.getStatus();
+	    }
+	    return status;
 	}
 	public void setStatus(Integer status) {
 		this.status = status;
@@ -132,4 +141,30 @@ public class FreeLocation implements Serializable{
 		}
 		return new HashSet<String>(Arrays.asList(macAddr.split(",")));
 	}
+}
+
+enum FreeLocationStatus {
+    
+    //正常
+    NOMAL(0),
+
+    //未开始
+    PRE(1),
+
+    //已过期
+    DEL(-1);
+
+    private FreeLocationStatus(int status) {
+        this.status = status;
+    }
+    
+    private int status;
+
+    public int getStatus() {
+        return status;
+    }
+
+    public void setStatus(int status) {
+        this.status = status;
+    }   
 }
