@@ -190,7 +190,7 @@ public class RechargeFacade {
             return false;
         }
 
-        RechargeGood good = rechargeGoodService.getGood(purchaseInfo.getProductId());
+        RechargeGood good = rechargeGoodService.getGood(purchaseInfo);
         if (good == null) {
             logger.warn("can not find good, purchaseInfo:{}, userId:{}", purchaseInfo.toJsonString(), userId);
             return false;

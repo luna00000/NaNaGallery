@@ -42,7 +42,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
 
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
-        return readTimeGoodService.getGoods();
+        return readTimeGoodService.getAvailableGoods();
     }
 
     @Override

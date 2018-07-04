@@ -120,7 +120,7 @@ public interface UserCoinService {
                                 Integer userActivityStatus) throws ReadTimeServiceException;
 
     /**
-     * 获取所有的蜗牛壳商品，客户端需根据场景过滤
+     * 获取所有的蜗牛壳商品（当前时间段有效），客户端需根据场景过滤
      *
      * @return 蜗牛壳商品列表
      */

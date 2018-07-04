@@ -32,22 +32,28 @@ public class CoinGoodService {
                      condition = CommonConfig.SPEL.PRODUCT_MODE,
                      expireSeconds = DateConstants.SECONDS_PER_MINUTE)
         public List<CoinGood> getGoods() {
-            SqlQuery sqlQuery = new SqlQuery().orderDesc("OrderIndex");
-            return coinGoodMapper.getGoods(sqlQuery);
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("Status", 0).orderDesc("OrderIndex");
+            return coinGoodMapper.selectListNoLimit(sqlQuery);
+        }
+
+        @SingleCache(namespace = "good",
+                     key = "#goodId",
+                     condition = CommonConfig.SPEL.PRODUCT_MODE,
+                     expireSeconds = DateConstants.SECONDS_PER_MINUTE)
+        public CoinGood getGood(long goodId) {
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("CoinGoodId", goodId);
+            return coinGoodMapper.selectOne(sqlQuery);
         }
     }
 
-    public List<CoinGood> getGoods() {
+    public List<CoinGood> getAvailableGoods() {
         return delegate.getGoods();
     }
 
     public CoinGood getGood(long goodId) {
-        List<CoinGood> goods = getGoods();
-        for (CoinGood good : goods) {
-            if (good.getCoinGoodId() == goodId) {
-                return good;
-            }
+        if (goodId <= 0) {
+            return null;
         }
-        return null;
+        return delegate.getGood(goodId);
     }
 }
