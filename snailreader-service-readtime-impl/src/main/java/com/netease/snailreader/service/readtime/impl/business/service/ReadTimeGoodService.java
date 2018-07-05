@@ -56,7 +56,8 @@ public class ReadTimeGoodService {
                      condition = CommonConfig.SPEL.PRODUCT_MODE,
                      expireSeconds = DateConstants.SECONDS_PER_MINUTE)
         public List<ReadTimeGood> getGoods(String itunesId) {
-            SqlQuery sqlQuery = new SqlQuery().whereEquals("ItunesId", itunesId).orderDesc("OrderIndex");
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("ItunesId", itunesId).orderDesc("OrderIndex")
+                                              .orderDesc("CreateTime");
             return readTimeGoodMapper.selectListNoLimit(sqlQuery);
         }
     }
@@ -91,7 +92,16 @@ public class ReadTimeGoodService {
             return goods.get(0);
         }
 
-        //FIXME
+        long payTime = purchaseInfo.getPayTime();
+        for (ReadTimeGood good : goods) {
+            if (isEffective(good, payTime)) {
+                return good;
+            }
+        }
         return goods.get(0);
+    }
+
+    private boolean isEffective(ReadTimeGood good, long time) {
+        return good.getStartTime() < time && (good.getEndTime() <= 0 || good.getEndTime() > time);
     }
 }
