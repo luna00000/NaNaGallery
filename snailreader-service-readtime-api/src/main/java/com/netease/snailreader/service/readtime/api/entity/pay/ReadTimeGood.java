@@ -40,6 +40,8 @@ public class ReadTimeGood implements Serializable {
     private long startTime;
 
     private long endTime;
+    
+    private String userGroupIds;
 
     public long getGoodId() {
         return goodId;
@@ -159,6 +161,14 @@ public class ReadTimeGood implements Serializable {
 
     public void setEndTime(long endTime) {
         this.endTime = endTime;
+    }
+
+    public String getUserGroupIds() {
+        return userGroupIds;
+    }
+
+    public void setUserGroupIds(String userGroupIds) {
+        this.userGroupIds = userGroupIds;
     }
 
     public boolean isAutoRenewable() {
