@@ -1,6 +1,11 @@
 package com.netease.snailreader.service.readtime.api.entity.pay;
 
 import java.io.Serializable;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
  * @author baizhichao
@@ -173,5 +178,20 @@ public class ReadTimeGood implements Serializable {
 
     public boolean isAutoRenewable() {
         return getItunesId() != null && getItunesId().contains("_renewable");
+    }
+    
+    @JsonIgnore
+    public Set<Long> getUserGroupIdsSet() {
+        if (getUserGroupIds() == null) {
+            return Collections.emptySet();
+        }
+
+        Set<Long> set = new HashSet<>();
+        for (String part : getUserGroupIds().split(",")) {
+            if (part.matches("\\d+")) {
+                set.add(Long.valueOf(part));
+            }
+        }
+        return set;
     }
 }
