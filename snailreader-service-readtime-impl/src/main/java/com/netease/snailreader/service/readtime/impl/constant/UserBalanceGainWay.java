@@ -24,7 +24,9 @@ public enum UserBalanceGainWay implements IntEnum {
 
     AUTO_UNLOCK_READ_TIME(5, "自动解锁当天时长"),
 
-    RECHARGE_REFUND(10, "退款");
+    RECHARGE_REFUND(10, "退款"),
+
+    ACTIVITY_PAY(20, "活动支付");
 
     private UserBalanceGainWay(int intValue, String description) {
         this.intValue = intValue;
