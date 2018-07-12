@@ -279,7 +279,7 @@ public class UserCoinServiceImpl implements UserCoinService {
 
     @Override
     public List<CoinGood> getGoods() throws ReadTimeServiceException {
-        return coinGoodService.getGoods();
+        return coinGoodService.getAvailableGoods();
     }
 
     @Override

@@ -43,7 +43,7 @@ public class RechargeServiceImpl extends PaySupport implements RechargeService {
 
     @Override
     public List<RechargeGood> getGoods() throws ReadTimeServiceException {
-        return rechargeGoodService.getGoods();
+        return rechargeGoodService.getAvailableGoods();
     }
 
     @Override

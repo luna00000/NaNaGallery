@@ -18,7 +18,7 @@ import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceExc
 public interface PayService {
 
     /**
-     * 获取所有的时长商品，客户端需根据场景过滤
+     * 获取所有的时长商品（当前时间段有效），客户端需根据场景过滤
      *
      * @return 时长商品列表
      */

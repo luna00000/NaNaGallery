@@ -15,7 +15,7 @@ import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceExc
 public interface RechargeService {
 
     /**
-     * 获取所有的充值商品，客户端需根据场景过滤
+     * 获取所有的充值商品（当前时间段有效），客户端需根据场景过滤
      *
      * @return 充值商品列表
      */

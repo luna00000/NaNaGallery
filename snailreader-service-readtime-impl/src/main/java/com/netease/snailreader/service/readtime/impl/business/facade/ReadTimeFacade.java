@@ -317,7 +317,7 @@ public class ReadTimeFacade {
             return false;
         }
 
-        ReadTimeGood good = readTimeGoodService.getGood(purchaseInfo.getProductId());
+        ReadTimeGood good = readTimeGoodService.getGood(purchaseInfo);
         if (good == null) {
             logger.warn("can not find good, purchaseInfo:{}, userId:{}", purchaseInfo.toJsonString(), userId);
             return false;
