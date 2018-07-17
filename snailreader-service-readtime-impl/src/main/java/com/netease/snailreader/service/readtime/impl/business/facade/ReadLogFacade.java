@@ -23,7 +23,6 @@ import com.netease.snailreader.common.component.cache.annotation.CacheKeys;
 import com.netease.snailreader.common.component.cache.annotation.MultiCache;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.message.SendMessages;
-import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.ReadLogPostProcessor;
@@ -35,7 +34,6 @@ import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.ResourceType;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
-import com.netease.snailreader.service.readtime.impl.entity.free.FreeLocationStatis;
 import com.netease.snailreader.service.statistics.api.constant.Action;
 import com.netease.snailreader.service.statistics.api.entity.ActionLog;
 
@@ -68,10 +66,7 @@ public class ReadLogFacade {
                                          body = "#thisObject.buildActionLogs(#userId, #readLogs, #clientInfo)"),
                             @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "readlog.add",
-                                         body = "#thisObject.buildMessage(#userId, #readLogs, #clientInfo)"),
-                            @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
-                                         routingKey = "freelog.add",
-                                         body = "#thisObject.buildFreeLogs(#userId, #readLogs)") })
+                                         body = "#thisObject.buildMessage(#userId, #readLogs, #clientInfo)") })
     public ReadLogResult addReadLog(final long userId, List<ReadLog> readLogs, final ClientInfo clientInfo) {
         ReadLogResult result = new ReadLogResult(readLogs.size() == 1);
         if (CollectionUtils.isEmpty(readLogs)) {
@@ -189,29 +184,6 @@ public class ReadLogFacade {
         return actionLogs;
     }
     
-    public List<FreeLocationStatis> buildFreeLogs(long userId, Collection<ReadLog> readLogs) {
-        
-        if(CollectionUtils.isEmpty(readLogs)) {
-            return Collections.emptyList();
-        }
-        List<FreeLocationStatis> freeLogs = new ArrayList<FreeLocationStatis>();
-        for(ReadLog readLog : readLogs) {
-            if(readLog.getFreeLocationId() <= 0) {
-                continue;
-            }
-            FreeLocationStatis freeLog = new FreeLocationStatis();
-            freeLog.setEffectiveReadTimes(readLog.getEffectiveReadTimes());
-            freeLog.setFreeLocationId(readLog.getFreeLocationId());
-            freeLog.setReadTimes(readLog.getReadTimes());
-            freeLog.setReadWords(readLog.getReadWords());
-            freeLog.setUserId(userId);
-            freeLog.setCreateTime(readLog.getCreateTime());
-            freeLog.setDayTime(DateUtil.getIntDate(readLog.getCreateTime()));
-            freeLogs.add(freeLog);
-        }
-        return freeLogs;
-    }
-
     @MultiCache(namespace = "'LastReadTime#' + #bookId",
                 namespaceUseSpEL = true,
                 expireSeconds = DateConstants.SECONDS_PER_MINUTE)
