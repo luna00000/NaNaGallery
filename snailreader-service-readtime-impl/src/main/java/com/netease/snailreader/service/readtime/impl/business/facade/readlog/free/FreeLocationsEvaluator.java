@@ -38,11 +38,15 @@ public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
                                  JacksonUtil.toString(verifyResult), userId);
                 }
                 readLogs.get(i).setFree(ReadFreeType.LOCATION_FREE);
+                readLogs.get(i).setFreeLocationId(verifyResult.getFreeLocation().getId());
             }
         }
 
         if (result.isSingleMode()) {//单日志上报才返回免费点
-            result.setFreeVerifyResult(results.get(0));
+            FreeVerifyResult verifyResult = results.get(0);
+            if(verifyResult != null && verifyResult.isCoordinateFlag() && verifyResult.isMacFlag()) {
+                result.setFreeVerifyResult(verifyResult);
+            }
         }
     }
 
