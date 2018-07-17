@@ -23,6 +23,7 @@ import com.netease.snailreader.common.component.cache.annotation.CacheKeys;
 import com.netease.snailreader.common.component.cache.annotation.MultiCache;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.message.SendMessages;
+import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.ReadLogPostProcessor;
@@ -204,6 +205,8 @@ public class ReadLogFacade {
             freeLog.setReadTimes(readLog.getReadTimes());
             freeLog.setReadWords(readLog.getReadWords());
             freeLog.setUserId(userId);
+            freeLog.setCreateTime(readLog.getStartTime());
+            freeLog.setDayTime(DateUtil.getIntDate(readLog.getStartTime()));
             freeLogs.add(freeLog);
         }
         return freeLogs;
