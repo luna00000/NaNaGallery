@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.freelocation.FreeLocationStatisMapper">
+
+    <insert id="addFreeLogs" parameterType="map">
+        <![CDATA[
+            insert into Def_FreeLocationStatis
+            (id, userId, freeLocationId, dayTime, readTimes, effectiveReadTimes, readWords, createTime)
+            values
+        ]]>
+        <foreach collection="freeLogs" item="statis" separator=",">
+            <![CDATA[
+                (seq, #{statis.userId}, #{statis.freeLocationId}, #{statis.dayTime}, #{statis.readTimes}, #{statis.effectiveReadTimes}, #{statis.readWords}, #{statis.createTime})
+            ]]>
+        </foreach>
+        <![CDATA[
+            on duplicate key
+            update readTimes = readTimes + values(readTimes), effectiveReadTimes = effectiveReadTimes + values(effectiveReadTimes), readWords = readWords + values(readWords)
+        ]]>
+    </insert>
+
+</mapper>

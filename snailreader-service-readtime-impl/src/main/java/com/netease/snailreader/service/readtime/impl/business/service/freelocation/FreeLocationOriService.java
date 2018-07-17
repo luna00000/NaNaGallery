@@ -1,4 +1,4 @@
-package com.netease.snailreader.service.readtime.impl.business.service;
+package com.netease.snailreader.service.readtime.impl.business.service.freelocation;
 
 import java.util.List;
 
@@ -11,7 +11,7 @@ import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.FreeLocationType;
-import com.netease.snailreader.service.readtime.impl.dao.mapper.FreeLocationMapper;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.freelocation.FreeLocationMapper;
 
 @Service
 public class FreeLocationOriService {
