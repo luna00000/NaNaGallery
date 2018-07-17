@@ -205,8 +205,8 @@ public class ReadLogFacade {
             freeLog.setReadTimes(readLog.getReadTimes());
             freeLog.setReadWords(readLog.getReadWords());
             freeLog.setUserId(userId);
-            freeLog.setCreateTime(readLog.getStartTime());
-            freeLog.setDayTime(DateUtil.getIntDate(readLog.getStartTime()));
+            freeLog.setCreateTime(readLog.getCreateTime());
+            freeLog.setDayTime(DateUtil.getIntDate(readLog.getCreateTime()));
             freeLogs.add(freeLog);
         }
         return freeLogs;
