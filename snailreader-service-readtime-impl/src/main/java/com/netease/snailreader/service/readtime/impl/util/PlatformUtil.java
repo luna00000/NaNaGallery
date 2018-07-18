@@ -18,4 +18,12 @@ public class PlatformUtil {
         }
         return clientPlatform.getTradePlatform().getStringValue();
     }
+
+    public static boolean supportCoinFeature(ClientPlatform clientPlatform) {
+        try {
+            return clientPlatform.getTradePlatform() != null;
+        } catch (Exception ignore) {
+        }
+        return false;
+    }
 }
