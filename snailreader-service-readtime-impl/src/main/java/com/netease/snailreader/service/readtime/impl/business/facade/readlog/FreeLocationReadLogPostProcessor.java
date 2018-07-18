@@ -17,8 +17,8 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.entity.free.FreeLocationStatis;
 
 @Service
-public class FreeLocationReadLogPostProcessor implements ReadLogPostProcessor{
-    
+public class FreeLocationReadLogPostProcessor implements ReadLogPostProcessor {
+
     @Autowired
     private FreeLocationStatisService freeLocationStatisService;
 
@@ -29,18 +29,19 @@ public class FreeLocationReadLogPostProcessor implements ReadLogPostProcessor{
 
     @Override
     public void process(long userId, ImmutableList<ReadLog> readLogs, ClientInfo clientInfo) {
-        
+
         freeLocationStatisService.addOrUpdate(buildFreeLogs(userId, readLogs));
     }
-    
+
     private List<FreeLocationStatis> buildFreeLogs(long userId, Collection<ReadLog> readLogs) {
-        
-        if(CollectionUtils.isEmpty(readLogs)) {
+
+        if (CollectionUtils.isEmpty(readLogs)) {
             return Collections.emptyList();
         }
+        long time = System.currentTimeMillis();
         List<FreeLocationStatis> freeLogs = new ArrayList<FreeLocationStatis>();
-        for(ReadLog readLog : readLogs) {
-            if(readLog.getFreeLocationId() <= 0) {
+        for (ReadLog readLog : readLogs) {
+            if (readLog.getFreeLocationId() <= 0) {
                 continue;
             }
             FreeLocationStatis freeLog = new FreeLocationStatis();
@@ -49,11 +50,10 @@ public class FreeLocationReadLogPostProcessor implements ReadLogPostProcessor{
             freeLog.setReadTimes(readLog.getReadTimes());
             freeLog.setReadWords(readLog.getReadWords());
             freeLog.setUserId(userId);
-            freeLog.setCreateTime(readLog.getCreateTime());
+            freeLog.setCreateTime(time);
             freeLog.setDayTime(DateUtil.getIntDate(readLog.getCreateTime()));
             freeLogs.add(freeLog);
         }
         return freeLogs;
     }
-
 }
