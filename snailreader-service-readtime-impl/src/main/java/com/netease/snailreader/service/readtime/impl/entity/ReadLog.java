@@ -57,6 +57,10 @@ public class ReadLog implements Serializable {
 
     @JsonIgnore
     private ReadFreeType free = ReadFreeType.NON_FREE;
+    
+    @SqlIgnore
+    @JsonIgnore
+    private long freeLocationId;
 
     public long getId() {
         return id;
@@ -209,6 +213,14 @@ public class ReadLog implements Serializable {
 
     public void setFree(ReadFreeType free) {
         this.free = free;
+    }
+    
+    public long getFreeLocationId() {
+        return freeLocationId;
+    }
+
+    public void setFreeLocationId(long freeLocationId) {
+        this.freeLocationId = freeLocationId;
     }
 
     /**
