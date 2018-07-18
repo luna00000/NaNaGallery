@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +43,9 @@ public class ItunesService {
 
     private static final String PASSWORD =
             CommonConfig.DEV_MODE ? "f1e8ef5ed67840cd93e0a85a8322b003" : "afe5937e8d9c432190d1b562624e5842";
+
+    private static final String BUNDLE_ID =
+            CommonConfig.DEV_MODE ? "com.netease.demo.SnailReader" : "com.netease.SnailReader";
 
     @Autowired
     @Qualifier("httpClientReadService")
@@ -86,6 +90,18 @@ public class ItunesService {
 
     private ReceiptInfo parse(JsonNode rootNode, String receiptKey, boolean sandbox) {
         JsonNode receiptInfoNode = rootNode.get("receipt");
+
+        //校验bundleId
+        String bundleId = null;
+        if (receiptInfoNode.has("bundle_id")) {
+            bundleId = receiptInfoNode.get("bundle_id").asText();
+        } else if (receiptInfoNode.has("bid")) {
+            bundleId = receiptInfoNode.get("bid").asText();
+        }
+        if (bundleId == null || !StringUtils.equals(bundleId, BUNDLE_ID)) {
+            return null;
+        }
+
         JsonNode latestReceiptInfoNode = rootNode.get("latest_receipt_info");//有续订的情况下返回
         boolean multi = receiptInfoNode.has("in_app");
         if (multi) {
