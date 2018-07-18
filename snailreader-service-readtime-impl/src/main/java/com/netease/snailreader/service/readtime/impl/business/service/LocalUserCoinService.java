@@ -16,6 +16,7 @@ import com.netease.snailreader.service.readtime.impl.dao.mapper.UserCoinMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserCoinRecordMapper;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoin;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoinRecord;
+import com.netease.snailreader.service.readtime.impl.util.PlatformUtil;
 
 /**
  * @author baizhichao
@@ -85,6 +86,8 @@ public class LocalUserCoinService {
     @Transactional(rollbackFor = Exception.class)
     public void addUserCoins(long userId, String platform, int coinType, int gainCoins, int gainWay, String relatedId,
                              String deviceId) {
+        platform = PlatformUtil.toTradePlatform(platform);
+
         Map<Integer, UserCoin> userCoinMap = getPlatformUserCoinMap(userId, platform, false);
         UserCoin userCoin = userCoinMap.get(coinType);
         int oldCoins = userCoin == null ? 0 : userCoin.getCoins();
@@ -151,6 +154,8 @@ public class LocalUserCoinService {
     }
 
     public Map<Integer, UserCoin> getPlatformUserCoinMap(long userId, String platform, boolean useCache) {
+        platform = PlatformUtil.toTradePlatform(platform);
+
         Map<Integer, UserCoin> userCoinMap = delegate.getUserCoinMapByPlatformType(userId, useCache).get(platform);
         if (userCoinMap == null) {
             userCoinMap = new HashMap<>();
