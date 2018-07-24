@@ -9,6 +9,7 @@ import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.google.common.base.Function;
 import com.google.common.base.Predicate;
 import com.google.common.collect.FluentIterable;
 import com.google.common.collect.Lists;
@@ -63,7 +64,13 @@ public class ReadTimeGoodService {
                     condition = CommonConfig.SPEL.PRODUCT_MODE,
                     expireSeconds = DateConstants.SECONDS_PER_MINUTE)
         public Map<Long, ReadTimeGood> getGoodMap(@CacheKeys Collection<Long> goodIds) {
-            return readTimeGoodMapper.queryByIds(goodIds);
+            SqlQuery sqlQuery = new SqlQuery().whereIn("GoodId", goodIds, true);
+            return FluentIterable.from(readTimeGoodMapper.selectListNoLimit(sqlQuery)).uniqueIndex(new Function<ReadTimeGood, Long>() {
+                @Override
+                public Long apply(ReadTimeGood input) {
+                    return input.getGoodId();
+                }
+            });
         }
     }
 
