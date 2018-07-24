@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,6 +49,11 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     @Override
     public ReadTimeGood getGood(long goodId) throws ReadTimeServiceException {
         return readTimeGoodService.getGood(goodId);
+    }
+    
+    @Override
+    public Map<Long, ReadTimeGood> getGoodMap(Collection<Long> goodIds) {
+        return readTimeGoodService.getGoodMap(goodIds);
     }
 
     @Override
