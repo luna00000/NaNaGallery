@@ -286,6 +286,11 @@ public class UserCoinServiceImpl implements UserCoinService {
     public CoinGood getGood(long goodId) throws ReadTimeServiceException {
         return coinGoodService.getGood(goodId);
     }
+    
+    @Override
+    public Map<Long, CoinGood> getGoodMap(Collection<Long> goodIds) {
+        return coinGoodService.getGoodMap(goodIds);
+    }
 
     @Override
     public void buy(final long userId, final CoinGood good, final String platform,
