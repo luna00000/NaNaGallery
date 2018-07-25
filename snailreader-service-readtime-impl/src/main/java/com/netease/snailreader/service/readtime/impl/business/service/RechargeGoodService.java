@@ -13,6 +13,7 @@ import com.google.common.base.Function;
 import com.google.common.base.Predicate;
 import com.google.common.collect.FluentIterable;
 import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.netease.snailreader.common.component.cache.annotation.CacheKeys;
 import com.netease.snailreader.common.component.cache.annotation.MultiCache;
@@ -121,6 +122,6 @@ public class RechargeGoodService {
         if(CollectionUtils.isEmpty(goodIds)) {
             return new HashMap<Long, RechargeGood>();
         }
-        return delegate.getGoodMap(goodIds);
+        return Maps.newHashMap(delegate.getGoodMap(goodIds));
     }
 }
