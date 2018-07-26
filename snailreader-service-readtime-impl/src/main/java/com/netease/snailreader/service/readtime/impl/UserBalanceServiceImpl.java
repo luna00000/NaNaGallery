@@ -142,9 +142,15 @@ public class UserBalanceServiceImpl implements UserBalanceService {
 
     @Override
     @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "activity.paid", body = "#returnValue")
-    public long activityPay(final long userId, String activityCode, final String deviceId, String extraInfo,
-                            String relatedId, final String payPlatform, final int payMoney,
-                            final String payDescription) {
+    public long activityPay(long userId, String activityCode, String deviceId, String extraInfo,
+                            String relatedId, String payPlatform, int payMoney, String payDescription) {
+        return activityPayV2(userId, activityCode, deviceId, extraInfo, relatedId, 0, payPlatform, payMoney, payDescription);
+    }
+
+    @Override
+    public long activityPayV2(final long userId, String activityCode, final String deviceId, String extraInfo,
+                              String relatedId, int status, final String payPlatform, final int payMoney,
+                              final String payDescription) {
         Preconditions.checkArgument(payMoney >= 0);
 
         final UserActivityRecord record = new UserActivityRecord();
@@ -153,7 +159,7 @@ public class UserBalanceServiceImpl implements UserBalanceService {
         record.setDeviceId(deviceId);
         record.setExtraInfo(extraInfo);
         record.setRelatedId(relatedId);
-        record.setStatus(0);
+        record.setStatus(status);
         long time = System.currentTimeMillis();
         record.setCreateTime(time);
         record.setUpdateTime(time);
