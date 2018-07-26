@@ -148,6 +148,7 @@ public class UserBalanceServiceImpl implements UserBalanceService {
     }
 
     @Override
+    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "activity.paid", body = "#returnValue")
     public long activityPayV2(final long userId, String activityCode, final String deviceId, String extraInfo,
                               String relatedId, int status, final String payPlatform, final int payMoney,
                               final String payDescription) {
