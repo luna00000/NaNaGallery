@@ -10,6 +10,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.google.common.base.Preconditions;
+import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.UserBalanceService;
@@ -17,11 +19,13 @@ import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceExc
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserService;
+import com.netease.snailreader.service.readtime.impl.business.service.activity.UserActivityRecordService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.entity.User;
+import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivityRecord;
 
 /**
  * @author baizhichao
@@ -45,6 +49,9 @@ public class UserBalanceServiceImpl implements UserBalanceService {
 
     @Autowired
     private YunXinService yunXinService;
+
+    @Autowired
+    private UserActivityRecordService userActivityRecordService;
 
     @Override
     public int getPlatformBalance(long userId, String platform) throws ReadTimeServiceException {
@@ -131,5 +138,47 @@ public class UserBalanceServiceImpl implements UserBalanceService {
             } catch (IOException ignore) {
             }
         }
+    }
+
+    @Override
+    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "activity.paid", body = "#returnValue")
+    public long activityPay(long userId, String activityCode, String deviceId, String extraInfo,
+                            String relatedId, String payPlatform, int payMoney, String payDescription) {
+        return activityPayV2(userId, activityCode, deviceId, extraInfo, relatedId, 0, payPlatform, payMoney, payDescription);
+    }
+
+    @Override
+    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "activity.paid", body = "#returnValue")
+    public long activityPayV2(final long userId, String activityCode, final String deviceId, String extraInfo,
+                              String relatedId, int status, final String payPlatform, final int payMoney,
+                              final String payDescription) {
+        Preconditions.checkArgument(payMoney >= 0);
+
+        final UserActivityRecord record = new UserActivityRecord();
+        record.setUserId(userId);
+        record.setActivityCode(activityCode);
+        record.setDeviceId(deviceId);
+        record.setExtraInfo(extraInfo);
+        record.setRelatedId(relatedId);
+        record.setStatus(status);
+        long time = System.currentTimeMillis();
+        record.setCreateTime(time);
+        record.setUpdateTime(time);
+
+        transactionSupport.doWithTransaction(new Runnable() {
+            @Override
+            public void run() {
+                userActivityRecordService.add(record);
+
+                int gainMoney = -payMoney;
+                UserBalanceGainWay gainWay = UserBalanceGainWay.ACTIVITY_PAY;
+                String description = StringUtils.defaultIfBlank(payDescription, gainWay.getDescription());
+                localUserBalanceService
+                        .addUserBalance(userId, gainMoney, gainWay.getIntValue(), String.valueOf(record.getId()),
+                                        description, payPlatform, deviceId);
+            }
+        });
+
+        return record.getId();
     }
 }

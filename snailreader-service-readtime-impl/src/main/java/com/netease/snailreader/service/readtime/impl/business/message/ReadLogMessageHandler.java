@@ -160,6 +160,7 @@ public class ReadLogMessageHandler {
                 return;
             }
 
+            //使用nvk作为并发控制锁，当decr结果小于0时，nkv会抛出异常
             int consumeTimes = hundredCoins * secondsPerHundredCoin;
             nkvService.decrCounter(leftReadTimesKey, consumeTimes, supplier);
 

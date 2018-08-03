@@ -12,7 +12,7 @@ import com.google.common.collect.Maps;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeLocation;
 import com.netease.snailreader.service.readtime.api.entity.free.FreeVerifyResult;
 import com.netease.snailreader.service.readtime.impl.business.facade.location.FreeLocationVerifier;
-import com.netease.snailreader.service.readtime.impl.business.service.FreeLocationOriService;
+import com.netease.snailreader.service.readtime.impl.business.service.freelocation.FreeLocationOriService;
 import com.netease.snailreader.service.readtime.impl.constant.FreeLocationType;
 import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
 

@@ -183,7 +183,7 @@ public class ReadLogFacade {
         }
         return actionLogs;
     }
-
+    
     @MultiCache(namespace = "'LastReadTime#' + #bookId",
                 namespaceUseSpEL = true,
                 expireSeconds = DateConstants.SECONDS_PER_MINUTE)
