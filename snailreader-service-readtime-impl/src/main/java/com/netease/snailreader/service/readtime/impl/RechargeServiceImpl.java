@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -49,6 +50,11 @@ public class RechargeServiceImpl extends PaySupport implements RechargeService {
     @Override
     public RechargeGood getGood(long goodId) throws ReadTimeServiceException {
         return rechargeGoodService.getGood(goodId);
+    }
+    
+    @Override
+    public Map<Long, RechargeGood> getGoodMap(Collection<Long> goodIds) {
+        return rechargeGoodService.getGoodMap(goodIds);
     }
 
     @Override

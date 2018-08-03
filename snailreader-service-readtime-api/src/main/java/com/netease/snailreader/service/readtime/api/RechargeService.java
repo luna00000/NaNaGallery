@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.api;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -28,6 +29,13 @@ public interface RechargeService {
      * @return 商品信息
      */
     RechargeGood getGood(long goodId) throws ReadTimeServiceException;
+    
+    /**
+     * 获取商品列表信息
+     * @param goodIds 商品id列表
+     * @return 商品信息列表
+     */
+    Map<Long, RechargeGood> getGoodMap(Collection<Long> goodIds);
 
     /**
      * 创建订单并获取支付参数

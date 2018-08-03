@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.api;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -133,6 +134,13 @@ public interface UserCoinService {
      * @return 商品信息
      */
     CoinGood getGood(long goodId) throws ReadTimeServiceException;
+    
+    /**
+     * 获取商品列表
+     * @param goodIds 商品id列表
+     * @return 商品信息列表
+     */
+    Map<Long, CoinGood> getGoodMap(Collection<Long> goodIds);
 
     /**
      * 余额购买蜗牛壳

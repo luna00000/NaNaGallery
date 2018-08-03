@@ -1,13 +1,22 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.google.common.base.Function;
 import com.google.common.base.Predicate;
 import com.google.common.collect.FluentIterable;
 import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+import com.netease.snailreader.common.component.cache.annotation.CacheKeys;
+import com.netease.snailreader.common.component.cache.annotation.MultiCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.api.entity.pay.RechargeGood;
@@ -42,15 +51,6 @@ public class RechargeGoodService {
             return rechargeGoodMapper.selectListNoLimit(sqlQuery);
         }
 
-        @SingleCache(namespace = "good",
-                     key = "#goodId",
-                     condition = CommonConfig.SPEL.PRODUCT_MODE,
-                     expireSeconds = DateConstants.SECONDS_PER_MINUTE)
-        public RechargeGood getGood(long goodId) {
-            SqlQuery sqlQuery = new SqlQuery().whereEquals("RechargeGoodId", goodId);
-            return rechargeGoodMapper.selectOne(sqlQuery);
-        }
-
         @SingleCache(namespace = "goods",
                      key = "#itunesId",
                      condition = CommonConfig.SPEL.PRODUCT_MODE,
@@ -59,6 +59,19 @@ public class RechargeGoodService {
             SqlQuery sqlQuery = new SqlQuery().whereEquals("ItunesId", itunesId).orderDesc("OrderIndex")
                                               .orderDesc("CreateTime");
             return rechargeGoodMapper.selectListNoLimit(sqlQuery);
+        }
+        
+        @MultiCache(namespace = "goods_v2",
+                    condition = CommonConfig.SPEL.PRODUCT_MODE,
+                    expireSeconds = DateConstants.SECONDS_PER_MINUTE)
+        public Map<Long, RechargeGood> getGoodMap(@CacheKeys Collection<Long> goodIds) {
+            SqlQuery sqlQuery = new SqlQuery().whereIn("RechargeGoodId", goodIds, true);
+            return FluentIterable.from(rechargeGoodMapper.selectListNoLimit(sqlQuery)).uniqueIndex(new Function<RechargeGood, Long>() {
+                @Override
+                public Long apply(RechargeGood input) {
+                    return input.getRechargeGoodId();
+                }
+            });
         }
     }
 
@@ -76,7 +89,7 @@ public class RechargeGoodService {
         if (goodId <= 0) {
             return null;
         }
-        return delegate.getGood(goodId);
+        return getGoodMap(Sets.newHashSet(goodId)).get(goodId);
     }
 
     public RechargeGood getGood(ItunesService.PurchaseInfo purchaseInfo) {
@@ -103,5 +116,12 @@ public class RechargeGoodService {
 
     private boolean isEffective(RechargeGood good, long time) {
         return good.getStartTime() < time && (good.getEndTime() <= 0 || good.getEndTime() > time);
+    }
+
+    public Map<Long, RechargeGood> getGoodMap(Collection<Long> goodIds) {
+        if(CollectionUtils.isEmpty(goodIds)) {
+            return new HashMap<Long, RechargeGood>();
+        }
+        return Maps.newHashMap(delegate.getGoodMap(goodIds));
     }
 }
