@@ -154,6 +154,9 @@ public class LocalUserCoinService {
     }
 
     public Map<Integer, UserCoin> getPlatformUserCoinMap(long userId, String platform, boolean useCache) {
+        if (platform == null) {
+            return new HashMap<>();
+        }
         platform = PlatformUtil.toTradePlatform(platform);
 
         Map<Integer, UserCoin> userCoinMap = delegate.getUserCoinMapByPlatformType(userId, useCache).get(platform);
