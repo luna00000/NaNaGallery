@@ -52,6 +52,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
     private LocalUserCoinService localUserCoinService;
 
     @Override
+    @Deprecated
     public long addInviteCodeReadTime(final String activityCode, final long inviteeId, final String deviceId,
                                       final long inviterId, final String inviteCode, final int giftDays,
                                       final long nowTime) throws ReadTimeServiceException {
@@ -79,6 +80,42 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 readTimeFacade
                         .addDeadLineReadTime(inviterId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
                                              ClientPlatform.CLIENT.getStringValue(), null);
+                return record.getId();
+            }
+        });
+    }
+
+    @Override
+    public long addInviteCodeReadTimeWithBonus(final String activityCode, final long inviteeId, final String deviceId,
+                                               final long inviterId, final String inviteCode,
+                                               final int inviteeDays, final int inviterDays,
+                                               final long nowTime) throws ReadTimeServiceException {
+        return transactionSupport.doWithTransaction(new Callable<Long>() {
+            @Override
+            public Long call() {
+                UserActivityRecord record = new UserActivityRecord();
+                record.setActivityCode(activityCode);
+                record.setUserId(inviteeId);
+                record.setRelatedId(String.valueOf(inviterId));
+                record.setDeviceId(deviceId);
+                Map<String, Object> extraInfo = new HashMap<>();
+                extraInfo.put("inviteCode", inviteCode);
+                extraInfo.put("giftDays", inviteeDays);      // 为了兼容性保留此字段
+                extraInfo.put("inviteeDays", inviteeDays);
+                extraInfo.put("inviterDays", inviterDays);
+                record.setExtraInfo(JacksonUtil.toString(extraInfo));
+                record.setStatus(2);                         // FINISHED
+                record.setCreateTime(nowTime);
+                record.setUpdateTime(nowTime);
+                userActivityRecordService.add(record);
+
+                int gainWay = ReadTimeGainWay.ACTIVITY_GIFT_INVITE_CODE.getIntValue();
+                readTimeFacade
+                        .addDeadLineReadTime(inviteeId, inviteeDays, gainWay, nowTime, String.valueOf(record.getId()),
+                                ClientPlatform.CLIENT.getStringValue(), deviceId);
+                readTimeFacade
+                        .addDeadLineReadTime(inviterId, inviterDays, gainWay, nowTime, String.valueOf(record.getId()),
+                                ClientPlatform.CLIENT.getStringValue(), null);
                 return record.getId();
             }
         });

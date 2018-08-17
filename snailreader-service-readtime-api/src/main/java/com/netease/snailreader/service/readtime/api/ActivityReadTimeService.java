@@ -33,10 +33,41 @@ public interface ActivityReadTimeService {
      * @param giftDays     奖励天数
      * @param nowTime      活动参与时间
      * @return 活动参与记录(UserActivityRecord)的id
+     *
+     * 2018.08 更新了邀请逻辑, 请使用{@link #addInviteCodeReadTimeWithBonus}, 该方法更灵活
      */
+    @Deprecated
     long addInviteCodeReadTime(String activityCode, long inviteeId, String deviceId, long inviterId, String inviteCode,
                                int giftDays, long nowTime) throws ReadTimeServiceException;
 
+
+    /**
+     * <b>此接口不做任何校验，调用方必须保证传入参数全部有效，且满足参与活动条件</b>
+     * 添加邀请码活动奖励时长，同时添加活动参与记录
+     * <p>
+     * 1.添加UserActivityRecord，其中:
+     * userId = inviteeId
+     * relatedId = inviterId
+     * extraInfo = {"inviteCode": inviteCode, "giftDays": giftDays,
+     * "inviteeDays": inviteeDays, "inviterDays": inviterDays}
+     * 2.为inviteeId和inviterId分别添加ReadTime，其中:
+     * gainWay = 40
+     * relatedId = UserActivityRecord.id
+     * platform = "_client"
+     *
+     * @param activityCode 活动代号
+     * @param inviteeId    被邀请人用户id
+     * @param deviceId     被邀请人设备id
+     * @param inviterId    邀请人用户id
+     * @param inviteCode   邀请码
+     * @param inviteeDays  被邀请者获得的奖励天数
+     * @param inviterDays  邀请者获得的奖励天数
+     * @param nowTime      活动参与时间
+     * @return 活动参与记录(UserActivityRecord)的id
+     */
+    long addInviteCodeReadTimeWithBonus(String activityCode, long inviteeId, String deviceId, long inviterId,
+                                        String inviteCode, int inviteeDays, int inviterDays,
+                                        long nowTime) throws ReadTimeServiceException;
     /**
      * <b>此接口不做任何校验，调用方必须保证传入参数全部有效，且满足参与活动条件</b>
      * 添加兑换码活动奖励时长，同时添加活动参与记录
