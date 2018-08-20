@@ -27,6 +27,7 @@ import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
 import com.netease.snailreader.service.readtime.impl.entity.ClientInfo;
+import com.netease.snailreader.service.readtime.impl.util.PlatformUtil;
 
 /**
  * @author baizhichao
@@ -77,7 +78,7 @@ public class ReadLogMessageHandler {
             }
 
             ClientPlatform clientPlatform = clientInfo.getClientPlatform();
-            if (clientPlatform != ClientPlatform.ANDROID && clientPlatform != ClientPlatform.IPHONE) {
+            if (PlatformUtil.supportCoinFeature(clientPlatform)) {
                 return;
             }
 
@@ -116,7 +117,7 @@ public class ReadLogMessageHandler {
             }
 
             ClientPlatform clientPlatform = clientInfo.getClientPlatform();
-            if (clientPlatform != ClientPlatform.ANDROID && clientPlatform != ClientPlatform.IPHONE) {
+            if (PlatformUtil.supportCoinFeature(clientPlatform)) {
                 return;
             }
 

@@ -1,28 +1,14 @@
 package com.netease.snailreader.service.readtime.impl.entity;
 
 import java.io.Serializable;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
-import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.netease.snailreader.common.util.AES;
 import com.netease.snailreader.common.util.VersionUtil;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
-import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 
 public class ClientInfo implements Serializable {
 
     private static final long serialVersionUID = 9111737576506287887L;
-
-    private static final Logger logger = LoggerFactory.getLogger(ClientInfo.class);
-
-    private static final byte[] IV = CommonConfig.Key.DEFAULT_IV;
-
-    private static final byte[] KEY = CommonConfig.Key.DEFAULT_KEY;
 
     private ClientPlatform clientPlatform = ClientPlatform.UNKNOWN;
 
@@ -42,43 +28,76 @@ public class ClientInfo implements Serializable {
 
     private String channelId = "";
 
-    private ClientInfo() {
-    }
-
     public ClientPlatform getClientPlatform() {
         return clientPlatform;
+    }
+
+    public void setClientPlatform(ClientPlatform clientPlatform) {
+        this.clientPlatform = clientPlatform;
     }
 
     public String getClientVersion() {
         return clientVersion;
     }
 
+    public void setClientVersion(String clientVersion) {
+        this.clientVersion = clientVersion;
+    }
+
     public String getProtocolVersion() {
         return protocolVersion;
+    }
+
+    public void setProtocolVersion(String protocolVersion) {
+        this.protocolVersion = protocolVersion;
     }
 
     public String getDeviceId() {
         return deviceId;
     }
 
+    public void setDeviceId(String deviceId) {
+        this.deviceId = deviceId;
+    }
+
     public String getDeviceName() {
         return deviceName;
+    }
+
+    public void setDeviceName(String deviceName) {
+        this.deviceName = deviceName;
     }
 
     public String getResolution() {
         return resolution;
     }
 
+    public void setResolution(String resolution) {
+        this.resolution = resolution;
+    }
+
     public String getOsType() {
         return osType;
+    }
+
+    public void setOsType(String osType) {
+        this.osType = osType;
     }
 
     public String getOsVersion() {
         return osVersion;
     }
 
+    public void setOsVersion(String osVersion) {
+        this.osVersion = osVersion;
+    }
+
     public String getChannelId() {
         return channelId;
+    }
+
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
     }
 
     @JsonIgnore
@@ -129,41 +148,5 @@ public class ClientInfo implements Serializable {
 
     public boolean isProtocolGteVersion(String targetVersion) {
         return VersionUtil.isGteVersion(getProtocolVersion(), targetVersion);
-    }
-
-    private static final Pattern pattern = Pattern.compile("([^();]*)\\s+\\((.*)\\)\\s*\\((.*)\\)\\s*\\((.*)\\).*");
-
-    public static ClientInfo parse(String userAgent) {
-        ClientInfo result = new ClientInfo();
-        if (StringUtils.isBlank(userAgent)) {
-            return result;
-        }
-
-        userAgent = userAgent.trim();
-        Matcher matcher = pattern.matcher(userAgent);
-        if (!matcher.matches()) {
-            return result;
-        }
-
-        try {
-            String[] clientParts = StringUtils.split(matcher.group(1), '/');
-            result.clientPlatform = ClientPlatform.parse(clientParts[0], ClientPlatform.UNKNOWN);
-            result.clientVersion = clientParts[1];
-            result.protocolVersion = clientParts[2];
-
-            String[] deviceParts = StringUtils.splitPreserveAllTokens(matcher.group(2), ';');
-            result.deviceId = AES.decryptHex(deviceParts[0].toCharArray(), KEY, IV, "UTF-8");
-            result.deviceName = deviceParts[1];
-            result.resolution = deviceParts[2];
-
-            String[] osParts = StringUtils.split(matcher.group(3), ';');
-            result.osType = osParts[0];
-            result.osVersion = osParts[1];
-
-            result.channelId = matcher.group(4);
-        } catch (Exception e) {
-            logger.warn("parse client info error, ua:{}", userAgent, e);
-        }
-        return result;
     }
 }

@@ -10,9 +10,33 @@ import com.netease.snailreader.common.component.enumeration.StringEnum;
 import com.netease.snailreader.common.util.CollectionUtil;
 
 public enum ClientPlatform implements StringEnum {
-    ANDROID("android", "Android", "official"),
+    ANDROID("android", "Android", "official") {
+        @Override
+        public ClientPlatform getTradePlatform() {
+            return this;
+        }
+    },
 
-    IPHONE("iphone", "iPhone", "appstore"),
+    ANDROID_INK("androidink", "Android-Ink", "official") {
+        @Override
+        public ClientPlatform getTradePlatform() {
+            return ANDROID;
+        }
+    },
+
+    IPHONE("iphone", "iPhone", "appstore") {
+        @Override
+        public ClientPlatform getTradePlatform() {
+            return this;
+        }
+    },
+
+    IPAD("ipad", "iPad", "appstore") {
+        @Override
+        public ClientPlatform getTradePlatform() {
+            return IPHONE;
+        }
+    },
 
     //客户端通用平台标识
     CLIENT("_client", "", ""),
@@ -56,6 +80,10 @@ public enum ClientPlatform implements StringEnum {
         return StringUtils.equalsIgnoreCase(getStringValue(), stringValue);
     }
 
+    public ClientPlatform getTradePlatform() {
+        throw new UnsupportedOperationException();
+    }
+
     @JsonCreator
     public static ClientPlatform parse(String stringValue) {
         return parse(stringValue, null);
@@ -70,7 +98,8 @@ public enum ClientPlatform implements StringEnum {
         return defaultValue;
     }
 
-    private static Set<ClientPlatform> APP_CLIENT = CollectionUtil.createSet(ANDROID, IPHONE, CLIENT);
+    private static Set<ClientPlatform> APP_CLIENT = CollectionUtil
+            .createSet(ANDROID, ANDROID_INK, IPHONE, IPAD, CLIENT);
 
     private static Set<ClientPlatform> WEB_CLIENT = CollectionUtil.createSet(WEB);
 
