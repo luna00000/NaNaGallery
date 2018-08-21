@@ -122,6 +122,32 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
     }
 
     @Override
+    public long addActivityAwardReadTime(final String activityCode, final long userId, final String deviceId,
+                                         final int giftDays, final long nowTime) throws ReadTimeServiceException {
+        return transactionSupport.doWithTransaction(new Callable<Long>() {
+            @Override
+            public Long call() throws Exception {
+                UserActivityRecord record = new UserActivityRecord();
+                record.setActivityCode(activityCode);
+                record.setRelatedId(activityCode);
+                record.setUserId(userId);
+                record.setDeviceId(deviceId);
+                record.setCreateTime(nowTime);
+                record.setUpdateTime(nowTime);
+                record.setStatus(2);
+                Map<String, Object> extraInfo = new HashMap<>();
+                extraInfo.put("giftDays", giftDays);
+                record.setExtraInfo(JacksonUtil.toString(extraInfo));
+                userActivityRecordService.add(record);
+                int gainWay = ReadTimeGainWay.ACTIVITY_DEADLINE.getIntValue();
+                readTimeFacade.addDeadLineReadTime(userId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
+                        ClientPlatform.CLIENT.getStringValue(), deviceId);
+                return record.getId();
+            }
+        });
+    }
+
+    @Override
     public long addGiftCodeReadTime(final String activityCode, final long userId, final String deviceId,
                                     final String giftCode, final int giftDays,
                                     final long nowTime) throws ReadTimeServiceException {
@@ -233,6 +259,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 extraInfo.put("platform", platform);
                 extraInfo.put("channelId", channelId);
                 extraInfo.put("clientVersion", clientVersion);
+                record.setExtraInfo(JacksonUtil.toString(extraInfo));
                 record.setStatus(2);
                 record.setCreateTime(nowTime);
                 record.setUpdateTime(nowTime);

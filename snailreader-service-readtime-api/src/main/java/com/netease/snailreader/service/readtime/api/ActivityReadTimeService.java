@@ -68,6 +68,24 @@ public interface ActivityReadTimeService {
     long addInviteCodeReadTimeWithBonus(String activityCode, long inviteeId, String deviceId, long inviterId,
                                         String inviteCode, int inviteeDays, int inviterDays,
                                         long nowTime) throws ReadTimeServiceException;
+
+    /**
+     * <b>此接口不做任何校验，调用方必须保证传入参数全部有效，且满足参与活动条件</b>
+     * 添加活动的奖励时长，同时添加活动参与记录
+     * <p>
+     *
+     *
+     * extraInfo = {"giftDays": giftDays}
+     * @param activityCode 活动代号
+     * @param userId       用户id
+     * @param deviceId     设备id
+     * @param giftDays     奖励天数
+     * @param nowTime      活动参与时间
+     * @return 活动参与记录(UserActivityRecord)的id
+     */
+    long addActivityAwardReadTime(String activityCode, long userId, String deviceId, int giftDays,
+                                  long nowTime) throws ReadTimeServiceException;
+
     /**
      * <b>此接口不做任何校验，调用方必须保证传入参数全部有效，且满足参与活动条件</b>
      * 添加兑换码活动奖励时长，同时添加活动参与记录
