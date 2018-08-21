@@ -76,10 +76,10 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 int gainWay = ReadTimeGainWay.ACTIVITY_GIFT_INVITE_CODE.getIntValue();
                 readTimeFacade
                         .addDeadLineReadTime(inviteeId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
-                                             ClientPlatform.CLIENT.getStringValue(), deviceId);
+                                ClientPlatform.CLIENT.getStringValue(), deviceId);
                 readTimeFacade
                         .addDeadLineReadTime(inviterId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
-                                             ClientPlatform.CLIENT.getStringValue(), null);
+                                ClientPlatform.CLIENT.getStringValue(), null);
                 return record.getId();
             }
         });
@@ -122,26 +122,25 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
     }
 
     @Override
-    public long addActivityAwardReadTime(final String activityCode, final long userId, final String deviceId,
-                                         final int giftDays, final long nowTime) throws ReadTimeServiceException {
+    public long addActivityAwardReadTime(final String activityCode, final String relatedId, final long userId,
+                                         final String deviceId, final int giftDays, final String extraInfo,
+                                         final int status, final long nowTime, final int gainWay,
+                                         final String platform) throws ReadTimeServiceException {
         return transactionSupport.doWithTransaction(new Callable<Long>() {
             @Override
             public Long call() throws Exception {
                 UserActivityRecord record = new UserActivityRecord();
                 record.setActivityCode(activityCode);
-                record.setRelatedId(activityCode);
+                record.setRelatedId(relatedId);
                 record.setUserId(userId);
                 record.setDeviceId(deviceId);
+                record.setStatus(status);
                 record.setCreateTime(nowTime);
                 record.setUpdateTime(nowTime);
-                record.setStatus(2);
-                Map<String, Object> extraInfo = new HashMap<>();
-                extraInfo.put("giftDays", giftDays);
-                record.setExtraInfo(JacksonUtil.toString(extraInfo));
+                record.setExtraInfo(extraInfo);
                 userActivityRecordService.add(record);
-                int gainWay = ReadTimeGainWay.ACTIVITY_DEADLINE.getIntValue();
                 readTimeFacade.addDeadLineReadTime(userId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
-                        ClientPlatform.CLIENT.getStringValue(), deviceId);
+                        platform, deviceId);
                 return record.getId();
             }
         });
@@ -172,7 +171,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
 
                 int gainWay = ReadTimeGainWay.ACTIVITY_GIFT_GIFT_CODE.getIntValue();
                 readTimeFacade.addDeadLineReadTime(userId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
-                                                   ClientPlatform.CLIENT.getStringValue(), deviceId);
+                        ClientPlatform.CLIENT.getStringValue(), deviceId);
                 return record.getId();
             }
         });
@@ -206,7 +205,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
 
                 ReadTime readTime = ReadTime
                         .newInstance(userId, platform, deviceId, time, gainWay.getIntValue(), gainWay.getType(),
-                                     String.valueOf(record.getId()), giftReadTimes, startTime, endTime);
+                                String.valueOf(record.getId()), giftReadTimes, startTime, endTime);
                 localReadTimeService.addReadTime(readTime);
                 return record.getId();
             }
@@ -237,7 +236,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 int coinType = UserCoinType.FREELY.getIntValue();
                 localUserCoinService
                         .addUserCoins(userId, platform, coinType, gainCoins, gainWay, String.valueOf(record.getId()),
-                                      deviceId);
+                                deviceId);
                 return record.getId();
             }
         });
