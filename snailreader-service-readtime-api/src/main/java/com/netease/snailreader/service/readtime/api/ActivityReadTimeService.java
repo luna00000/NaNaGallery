@@ -71,11 +71,10 @@ public interface ActivityReadTimeService {
 
     /**
      * <b>此接口不做任何校验，调用方必须保证传入参数全部有效，且满足参与活动条件</b>
-     * 添加活动的奖励时长，同时添加活动参与记录
+     * 添加活动的奖励时长，同时添加活动参与记录，这个方法开放参数很多，适用于大多说情况
      * <p>
      * <p>
      * <p>
-     * extraInfo = {"giftDays": giftDays}
      *
      * @param activityCode 活动代号
      * @param relatedId    活动记录参数
