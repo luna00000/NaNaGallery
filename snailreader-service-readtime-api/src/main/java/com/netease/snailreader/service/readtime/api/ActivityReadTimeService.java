@@ -78,10 +78,15 @@ public interface ActivityReadTimeService {
      * extraInfo = {"giftDays": giftDays}
      *
      * @param activityCode 活动代号
+     * @param relatedId    活动记录参数
      * @param userId       用户id
      * @param deviceId     设备id
      * @param giftDays     奖励天数
+     * @param extraInfo    补充信息
+     * @param status       状态
      * @param nowTime      活动参与时间
+     * @param gainWay      获取方式
+     * @param platform     平台
      * @return 活动参与记录(UserActivityRecord)的id
      */
     long addActivityAwardReadTime(String activityCode, String relatedId, long userId, String deviceId,
