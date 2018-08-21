@@ -33,7 +33,7 @@ public interface ActivityReadTimeService {
      * @param giftDays     奖励天数
      * @param nowTime      活动参与时间
      * @return 活动参与记录(UserActivityRecord)的id
-     *
+     * <p>
      * 2018.08 更新了邀请逻辑, 请使用{@link #addInviteCodeReadTimeWithBonus}, 该方法更灵活
      */
     @Deprecated
@@ -73,9 +73,10 @@ public interface ActivityReadTimeService {
      * <b>此接口不做任何校验，调用方必须保证传入参数全部有效，且满足参与活动条件</b>
      * 添加活动的奖励时长，同时添加活动参与记录
      * <p>
-     *
-     *
+     * <p>
+     * <p>
      * extraInfo = {"giftDays": giftDays}
+     *
      * @param activityCode 活动代号
      * @param userId       用户id
      * @param deviceId     设备id
@@ -83,8 +84,9 @@ public interface ActivityReadTimeService {
      * @param nowTime      活动参与时间
      * @return 活动参与记录(UserActivityRecord)的id
      */
-    long addActivityAwardReadTime(String activityCode, long userId, String deviceId, int giftDays,
-                                  long nowTime) throws ReadTimeServiceException;
+    long addActivityAwardReadTime(String activityCode, String relatedId, long userId, String deviceId,
+                                  int giftDays, String extraInfo, int status, long nowTime, int gainWay,
+                                  String platform) throws ReadTimeServiceException;
 
     /**
      * <b>此接口不做任何校验，调用方必须保证传入参数全部有效，且满足参与活动条件</b>
