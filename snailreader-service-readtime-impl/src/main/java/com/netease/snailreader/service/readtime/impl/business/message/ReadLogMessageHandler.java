@@ -78,7 +78,7 @@ public class ReadLogMessageHandler {
             }
 
             ClientPlatform clientPlatform = clientInfo.getClientPlatform();
-            if (PlatformUtil.supportCoinFeature(clientPlatform)) {
+            if (!PlatformUtil.supportCoinFeature(clientPlatform)) {
                 return;
             }
 
@@ -117,7 +117,7 @@ public class ReadLogMessageHandler {
             }
 
             ClientPlatform clientPlatform = clientInfo.getClientPlatform();
-            if (PlatformUtil.supportCoinFeature(clientPlatform)) {
+            if (!PlatformUtil.supportCoinFeature(clientPlatform)) {
                 return;
             }
 
