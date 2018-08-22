@@ -15,6 +15,7 @@ import com.netease.snailreader.service.readtime.impl.dao.mapper.UserBalanceMappe
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserBalanceRecordMapper;
 import com.netease.snailreader.service.readtime.impl.entity.UserBalance;
 import com.netease.snailreader.service.readtime.impl.entity.UserBalanceRecord;
+import com.netease.snailreader.service.readtime.impl.util.PlatformUtil;
 
 /**
  * @author baizhichao
@@ -62,6 +63,8 @@ public class LocalUserBalanceService {
     @Transactional(rollbackFor = Exception.class)
     public void addUserBalance(long userId, int gainMoney, int gainWay, String relatedId, String description,
                                String platform, String deviceId, long goodId) {
+        platform = PlatformUtil.toTradePlatform(platform);
+
         Map<String, UserBalance> userBalanceMap = getPlatformUserBalanceMap(userId, false);
         UserBalance userBalance = userBalanceMap.get(platform);
         int oldBalance = userBalance == null ? 0 : userBalance.getBalance();
@@ -106,12 +109,16 @@ public class LocalUserBalanceService {
     }
 
     public int getPlatformBalance(long userId, String platform, boolean useCache) {
+        platform = PlatformUtil.toTradePlatform(platform);
+
         Map<String, UserBalance> userBalanceMap = getPlatformUserBalanceMap(userId, useCache);
         UserBalance userBalance = userBalanceMap.get(platform);
         return userBalance == null ? 0 : userBalance.getBalance();
     }
 
     public UserBalance getPlatformUserBalance(long userId, String platform, boolean useCache) {
+        platform = PlatformUtil.toTradePlatform(platform);
+
         return getPlatformUserBalanceMap(userId, useCache).get(platform);
     }
 
