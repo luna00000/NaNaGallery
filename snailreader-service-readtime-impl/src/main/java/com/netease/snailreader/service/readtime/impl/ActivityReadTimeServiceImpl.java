@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
+import com.netease.snailreader.service.readtime.impl.dao.mapper.UserGiftCodeMapper;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeConstants;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +51,9 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
 
     @Autowired
     private LocalUserCoinService localUserCoinService;
+
+    @Autowired
+    private UserGiftCodeMapper userGiftCodeMapper;
 
     @Override
     @Deprecated
@@ -172,6 +176,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 int gainWay = ReadTimeGainWay.ACTIVITY_GIFT_GIFT_CODE.getIntValue();
                 readTimeFacade.addDeadLineReadTime(userId, giftDays, gainWay, nowTime, String.valueOf(record.getId()),
                         ClientPlatform.CLIENT.getStringValue(), deviceId);
+                userGiftCodeMapper.updateStatus(giftCode, -1);   // "-1" means used
                 return record.getId();
             }
         });
