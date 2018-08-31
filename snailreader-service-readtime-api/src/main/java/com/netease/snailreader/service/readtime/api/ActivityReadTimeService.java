@@ -40,7 +40,6 @@ public interface ActivityReadTimeService {
     long addInviteCodeReadTime(String activityCode, long inviteeId, String deviceId, long inviterId, String inviteCode,
                                int giftDays, long nowTime) throws ReadTimeServiceException;
 
-
     /**
      * <b>此接口不做任何校验，调用方必须保证传入参数全部有效，且满足参与活动条件</b>
      * 添加邀请码活动奖励时长，同时添加活动参与记录
@@ -73,8 +72,7 @@ public interface ActivityReadTimeService {
      * <b>此接口不做任何校验，调用方必须保证传入参数全部有效，且满足参与活动条件</b>
      * 添加活动的奖励时长，同时添加活动参与记录，这个方法开放参数很多，适用于大多说情况
      * <p>
-     * <p>
-     * <p>
+     * <b>会比较当前账号跟设备账号的时长，将时长持久化在长的设备上</b>
      *
      * @param activityCode 活动代号
      * @param relatedId    活动记录参数
@@ -88,8 +86,8 @@ public interface ActivityReadTimeService {
      * @param platform     平台
      * @return 活动参与记录(UserActivityRecord)的id
      */
-    long addActivityAwardReadTime(String activityCode, String relatedId, long userId, String deviceId,
-                                  int giftDays, String extraInfo, int status, long nowTime, int gainWay,
+    long addActivityAwardReadTime(String activityCode, String relatedId, long userId, String deviceId, int giftDays,
+                                  String extraInfo, int status, long nowTime, int gainWay,
                                   String platform) throws ReadTimeServiceException;
 
     /**
@@ -104,6 +102,8 @@ public interface ActivityReadTimeService {
      * gainWay = 41
      * relatedId = UserActivityRecord.id
      * platform = "_client"
+     *
+     * <b>会比较当前账号跟设备账号的时长，将时长持久化在长的设备上</b>
      *
      * @param activityCode 活动代号
      * @param userId       用户id

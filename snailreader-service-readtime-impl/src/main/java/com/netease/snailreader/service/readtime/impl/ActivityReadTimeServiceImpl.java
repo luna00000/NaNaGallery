@@ -197,6 +197,9 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
         });
     }
 
+    /**
+     * 比较当前账号跟设备账号的阅读时长，哪个长加在哪个上
+     */
     private long retrieveAwardUserId(long userId, String deviceId) {
         long deviceUserId = userAccountService.getDeviceUserId(deviceId);
         if (deviceUserId > 0 && userId != deviceUserId) {
