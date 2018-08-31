@@ -154,7 +154,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 record.setExtraInfo(extraInfo);
                 userActivityRecordService.add(record);
 
-                long awardUserId = retrieveAwardUserId(userId, deviceId);
+                long awardUserId = retrieveAwardUserId(userId, deviceId, nowTime);
                 String relatedId = String.valueOf(record.getId());
                 readTimeFacade
                         .addDeadLineReadTime(awardUserId, giftDays, gainWay, nowTime, relatedId, platform, deviceId);
@@ -187,7 +187,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 record.setUpdateTime(nowTime);
                 userActivityRecordService.add(record);
 
-                long awardUserId = retrieveAwardUserId(userId, deviceId);
+                long awardUserId = retrieveAwardUserId(userId, deviceId, nowTime);
                 int gainWay = ReadTimeGainWay.ACTIVITY_GIFT_GIFT_CODE.getIntValue();
                 String relatedId = String.valueOf(record.getId());
                 readTimeFacade.addDeadLineReadTime(awardUserId, giftDays, gainWay, nowTime, relatedId,
@@ -197,14 +197,18 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
         });
     }
 
-    private long retrieveAwardUserId(long userId, String deviceId) {
+    /**
+     * 比较当前账号跟设备账号的阅读时长，哪个长加在哪个上
+     */
+    private long retrieveAwardUserId(long userId, String deviceId, long nowTime) {
         long deviceUserId = userAccountService.getDeviceUserId(deviceId);
         if (deviceUserId > 0 && userId != deviceUserId) {
             List<Long> userIds = new ArrayList<>(2);
             userIds.add(userId);
             userIds.add(deviceUserId);
-            Map<Long, Long> deadlines = expireReadTimeService.getExpireTimes(userIds);
-            if (deadlines.get(userId) < deadlines.get(deviceUserId)) {
+            Map<Long, Long> expireTimes = expireReadTimeService.getExpireTimes(userIds);
+            long deviceExpireTimes = expireTimes.get(deviceUserId);
+            if (expireTimes.get(userId) < deviceExpireTimes && deviceExpireTimes > nowTime) {
                 return deviceUserId;
             }
         }
