@@ -141,25 +141,21 @@ public class ReadTimeFacade {
     @Transactional(rollbackFor = Exception.class)
     public void addDeadLineReadTime(long userId, int days, int gainWay, long nowTime, String relatedId, String platform,
                                     String deviceId) {
-        if (days > 0) {
-            ExpireReadTime expireReadTime = expireReadTimeService.getExpireReadTime(userId, false);
-            long startTime = 0;
-            if (expireReadTime != null && expireReadTime.getExpireTime() > nowTime) {
-                startTime = expireReadTime.getExpireTime();
-            } else {
-                //23点前购买算一天，23点后购买当天不算
-                DateTime dateTime = new DateTime(nowTime);
-                startTime = dateTime.withMillisOfDay(0).getMillis();
-                if (dateTime.getHourOfDay() >= 23) {
-                    days++;
-                }
+        ExpireReadTime expireReadTime = expireReadTimeService.getExpireReadTime(userId, false);
+        long startTime = 0;
+        if (expireReadTime != null && expireReadTime.getExpireTime() > nowTime) {
+            startTime = expireReadTime.getExpireTime();
+        } else {
+            //23点前购买算一天，23点后购买当天不算
+            DateTime dateTime = new DateTime(nowTime);
+            startTime = dateTime.withMillisOfDay(0).getMillis();
+            if (dateTime.getHourOfDay() >= 23) {
+                days++;
             }
-            long endTime = startTime + days * DateUtils.MILLIS_PER_DAY;
-            addDeadLineReadTime(userId, platform, deviceId, nowTime, gainWay, relatedId, startTime, endTime,
-                                expireReadTime);
-        } else if (days < 0) {
-            throw new UnsupportedOperationException();
         }
+        long endTime = startTime + days * DateUtils.MILLIS_PER_DAY;
+        addDeadLineReadTime(userId, platform, deviceId, nowTime, gainWay, relatedId, startTime, endTime,
+                            expireReadTime);
     }
 
     @Transactional(rollbackFor = Exception.class)
