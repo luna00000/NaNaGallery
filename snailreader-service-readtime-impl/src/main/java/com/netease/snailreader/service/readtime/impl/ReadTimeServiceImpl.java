@@ -94,7 +94,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
                         readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, null);
                     }
                     else {
-                        readTimeFacade.takeBackDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, null);
+                        readTimeFacade.takeBackDeadLineReadTime(userId, -days, gainWay, nowTime, relatedId, platform, null);
                     }
                 }
             }
