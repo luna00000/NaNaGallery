@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
+import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
@@ -27,7 +28,8 @@ public class WeixinpayPayHelper implements PayHelper {
     }
 
     @Override
-    public Object getPayParams(PayTrade trade, String notifyUrl, Map<String, String> extraMap) throws Exception {
+    public Object getPayParams(PayTrade trade, Good good, String notifyUrl,
+                               Map<String, String> extraMap) throws Exception {
         String tradeNo = trade.getPlatformTradeNo();
         int moneyInCents = trade.getTradeMoneyInCents();
         String ip = trade.getUserIp();

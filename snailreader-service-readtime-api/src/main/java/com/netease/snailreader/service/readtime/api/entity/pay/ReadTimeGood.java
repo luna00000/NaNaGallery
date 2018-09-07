@@ -1,6 +1,5 @@
 package com.netease.snailreader.service.readtime.api.entity.pay;
 
-import java.io.Serializable;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -10,16 +9,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 /**
  * @author baizhichao
  */
-public class ReadTimeGood implements Serializable {
-    private static final long serialVersionUID = -3488461087578747237L;
+public class ReadTimeGood extends Good {
 
     private long goodId;
-
-    private String itunesId;
-
-    private String title;
-
-    private String imageUrl;
 
     /**
      * 标记图片url，一般用于活动强调突出
@@ -28,24 +20,8 @@ public class ReadTimeGood implements Serializable {
 
     private int days;
 
-    private int money;
-
     private int originalMoney;
 
-    private int orderIndex;
-
-    private int status;
-
-    private String clientPlatform;
-
-    private String clientVersions;
-
-    private String channelId;
-
-    private long startTime;
-
-    private long endTime;
-    
     private String userGroupIds;
 
     public long getGoodId() {
@@ -54,30 +30,6 @@ public class ReadTimeGood implements Serializable {
 
     public void setGoodId(long goodId) {
         this.goodId = goodId;
-    }
-
-    public String getItunesId() {
-        return itunesId;
-    }
-
-    public void setItunesId(String itunesId) {
-        this.itunesId = itunesId;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public String getImageUrl() {
-        return imageUrl;
-    }
-
-    public void setImageUrl(String imageUrl) {
-        this.imageUrl = imageUrl;
     }
 
     public String getMarkImageUrl() {
@@ -96,76 +48,12 @@ public class ReadTimeGood implements Serializable {
         this.days = days;
     }
 
-    public int getMoney() {
-        return money;
-    }
-
-    public void setMoney(int money) {
-        this.money = money;
-    }
-
     public int getOriginalMoney() {
         return originalMoney;
     }
 
     public void setOriginalMoney(int originalMoney) {
         this.originalMoney = originalMoney;
-    }
-
-    public int getOrderIndex() {
-        return orderIndex;
-    }
-
-    public void setOrderIndex(int orderIndex) {
-        this.orderIndex = orderIndex;
-    }
-
-    public int getStatus() {
-        return status;
-    }
-
-    public void setStatus(int status) {
-        this.status = status;
-    }
-
-    public String getClientPlatform() {
-        return clientPlatform;
-    }
-
-    public void setClientPlatform(String clientPlatform) {
-        this.clientPlatform = clientPlatform;
-    }
-
-    public String getClientVersions() {
-        return clientVersions;
-    }
-
-    public void setClientVersions(String clientVersions) {
-        this.clientVersions = clientVersions;
-    }
-
-    public String getChannelId() {
-        return channelId;
-    }
-
-    public void setChannelId(String channelId) {
-        this.channelId = channelId;
-    }
-
-    public long getStartTime() {
-        return startTime;
-    }
-
-    public void setStartTime(long startTime) {
-        this.startTime = startTime;
-    }
-
-    public long getEndTime() {
-        return endTime;
-    }
-
-    public void setEndTime(long endTime) {
-        this.endTime = endTime;
     }
 
     public String getUserGroupIds() {
