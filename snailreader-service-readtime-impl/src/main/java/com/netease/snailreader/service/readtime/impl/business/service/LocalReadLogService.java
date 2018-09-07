@@ -24,6 +24,7 @@ import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.util.Pairs;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLog2StaisMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogIntegerMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogLongLongPairMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogLongMapper;
@@ -53,6 +54,9 @@ public class LocalReadLogService {
 
     @Autowired
     private ReadLogLongMapper readLogLongMapper;
+
+    @Autowired
+    private ReadLog2StaisMapper readLog2StaisMapper;
 
     @Autowired
     @Qualifier("sharedExecutorService")
@@ -131,7 +135,9 @@ public class LocalReadLogService {
     }
 
     public List<ReadLogStatis> getStatises(SqlQuery sqlQuery) {
-        return readLogMapper.getStatises(sqlQuery);
+        sqlQuery.columns("BookId", "sum(ReadTimes) as ReadTimes", "sum(EffectiveReadTimes) as EffectiveReadTimes",
+                         "sum(ReadWords) as ReadWords").groupBy("UserId");
+        return readLog2StaisMapper.partiallySelectListNoLimit(sqlQuery);
     }
 
     public Set<String> getExistsMd5s(long userId, Collection<ReadLog> readLogs) {
