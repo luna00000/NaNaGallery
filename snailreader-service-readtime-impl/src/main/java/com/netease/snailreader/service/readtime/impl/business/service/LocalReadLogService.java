@@ -99,7 +99,6 @@ public class LocalReadLogService {
                 long beforeTime = DateUtil.getDayZeroTime(time).plusDays(-90).getMillis();
                 sqlQuery = new SqlQuery().whereEquals("UserId", userId).andLessThan("CreateTime", beforeTime);
                 readLogMapper.delete(sqlQuery);
-                ;
             }
         });
     }
