@@ -1,4 +1,4 @@
-package com.netease.snailreader.service.readtime.impl.dao.mapper;
+package com.netease.snailreader.service.readtime.impl.dao.mapper.readlog;
 
 import java.util.List;
 

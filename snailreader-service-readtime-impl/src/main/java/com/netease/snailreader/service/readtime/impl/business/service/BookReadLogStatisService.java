@@ -4,7 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.sql.SqlInsert;
-import com.netease.snailreader.service.readtime.impl.dao.mapper.BookReadLogStatisMapper;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.BookReadLogStatisMapper;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
 
 /**

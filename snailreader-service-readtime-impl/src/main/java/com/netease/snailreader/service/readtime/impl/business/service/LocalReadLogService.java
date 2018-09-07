@@ -24,9 +24,11 @@ import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.util.Pairs;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
-import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogLongLongPairMapper;
-import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogMapper;
-import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogStringMapper;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogIntegerMapper;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogLongLongPairMapper;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogLongMapper;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogMapper;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogStringMapper;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
 
@@ -45,6 +47,12 @@ public class LocalReadLogService {
 
     @Autowired
     private ReadLogStringMapper readLogStringMapper;
+
+    @Autowired
+    private ReadLogIntegerMapper readLogIntegerMapper;
+
+    @Autowired
+    private ReadLogLongMapper readLogLongMapper;
 
     @Autowired
     @Qualifier("sharedExecutorService")
@@ -78,39 +86,48 @@ public class LocalReadLogService {
             @Override
             public void run() {
                 SqlQuery sqlQuery = new SqlQuery().whereEquals("UserId", userId);
-                int count = readLogMapper.countBySqlQuery(sqlQuery);
+                int count = readLogMapper.count(sqlQuery);
                 if (count <= 1000) {
                     return;
                 }
 
                 long time = System.currentTimeMillis();
                 long beforeTime = DateUtil.getDayZeroTime(time).plusDays(-90).getMillis();
-                readLogMapper.restoreReadLog(userId, beforeTime);
+                sqlQuery = new SqlQuery().whereEquals("UserId", userId).andLessThan("CreateTime", beforeTime);
+                readLogMapper.delete(sqlQuery);
+                ;
             }
         });
     }
 
     public int sumReadTimesBySqlQuery(SqlQuery sqlQuery) {
-        Integer result = readLogMapper.sumReadTimesBySqlQuery(sqlQuery);
+        sqlQuery.columns("sum(ReadTimes)");
+        Integer result = readLogIntegerMapper.partiallySelectOne(sqlQuery);
         return result == null ? 0 : result;
     }
 
     public int sumEffectiveReadTimesBySqlQuery(SqlQuery sqlQuery) {
-        Integer result = readLogMapper.sumEffectiveReadTimesBySqlQuery(sqlQuery);
+        sqlQuery.columns("sum(EffectiveReadTimes)");
+        Integer result = readLogIntegerMapper.partiallySelectOne(sqlQuery);
         return result == null ? 0 : result;
     }
 
     public int sumReadWordsBySqlQuery(SqlQuery sqlQuery) {
-        Integer result = readLogMapper.sumReadWordsBySqlQuery(sqlQuery);
+        sqlQuery.columns("sum(ReadWords)");
+        Integer result = readLogIntegerMapper.partiallySelectOne(sqlQuery);
         return result == null ? 0 : result;
     }
 
     public List<Long> getUserIdByPageQuery(SqlPageQuery sqlPageQuery) {
-        return readLogMapper.getUserIdByPageQuery(sqlPageQuery);
+        SqlQuery sqlQuery = sqlPageQuery.getSqlQuery();
+        sqlQuery.distinct().columns("UserId");
+        return readLogLongMapper.partiallySelectList(sqlPageQuery);
     }
 
     public List<Long> getBookIdByPageQuery(SqlPageQuery sqlPageQuery) {
-        return readLogMapper.getBookIdByPageQuery(sqlPageQuery);
+        SqlQuery sqlQuery = sqlPageQuery.getSqlQuery();
+        sqlQuery.distinct().columns("BookId");
+        return readLogLongMapper.partiallySelectList(sqlPageQuery);
     }
 
     public List<ReadLogStatis> getStatises(SqlQuery sqlQuery) {

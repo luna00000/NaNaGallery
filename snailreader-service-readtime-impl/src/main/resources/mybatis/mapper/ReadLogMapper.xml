@@ -1,64 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogMapper">
-
-    <select id="countBySqlQuery" resultType="int">
-        <![CDATA[
-            select count(1) from ReadLog
-        ]]>
-        <include refid="SqlQueryMapper.whereCondition"/>
-    </select>
-
-    <delete id="restoreReadLog" parameterType="map">
-        <![CDATA[
-            delete from ReadLog
-            where UserId = #{userId} and CreateTime < #{createTime}
-        ]]>
-    </delete>
-
-    <select id="sumReadTimesBySqlQuery" resultType="Integer">
-        <![CDATA[
-            select sum(ReadTimes) from ReadLog
-        ]]>
-        <include refid="SqlQueryMapper.whereCondition"/>
-    </select>
-
-    <select id="sumEffectiveReadTimesBySqlQuery" resultType="Integer">
-        <![CDATA[
-            select sum(EffectiveReadTimes) from ReadLog
-        ]]>
-        <include refid="SqlQueryMapper.whereCondition"/>
-    </select>
-
-    <select id="sumReadWordsBySqlQuery" resultType="Integer">
-        <![CDATA[
-            select sum(ReadWords) from ReadLog
-        ]]>
-        <include refid="SqlQueryMapper.whereCondition"/>
-    </select>
-
-    <select id="getUserIdByPageQuery" parameterType="map" resultType="long">
-        <![CDATA[
-            select distinct UserId from ReadLog
-        ]]>
-        <include refid="SqlQueryMapper.whereCondition"/>
-        <include refid="SqlQueryMapper.orderCondition"/>
-        <![CDATA[
-            limit ${offset}, ${limit}
-        ]]>
-    </select>
-
-    <select id="getBookIdByPageQuery" parameterType="map" resultType="long">
-        <![CDATA[
-            select distinct BookId from ReadLog
-        ]]>
-        <include refid="SqlQueryMapper.whereCondition"/>
-        <include refid="SqlQueryMapper.orderCondition"/>
-        <![CDATA[
-            limit ${offset}, ${limit}
-        ]]>
-    </select>
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogMapper">
 
     <select id="getStatises" parameterType="map" resultType="ReadLogStatis">
         <![CDATA[

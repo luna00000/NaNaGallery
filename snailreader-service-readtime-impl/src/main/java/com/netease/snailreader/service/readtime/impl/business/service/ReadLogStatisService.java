@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.sql.SqlQuery;
-import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadLogStatisMapper;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogStatisMapper;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
 
 /**
