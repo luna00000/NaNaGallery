@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -44,10 +45,10 @@ public class PaySupport {
         return helper;
     }
 
-    public PayInfo getPayParams(PayTrade trade, String notifyUrl, Map<String, String> extraMap) {
+    public PayInfo getPayParams(PayTrade trade, Good good, String notifyUrl, Map<String, String> extraMap) {
         PayHelper payHelper = getPayHelper(trade.getPayMethod());
         try {
-            Object payParams = payHelper.getPayParams(trade, notifyUrl, extraMap);
+            Object payParams = payHelper.getPayParams(trade, good, notifyUrl, extraMap);
             return new PayInfo(trade.getPlatformTradeNo(), payParams);
         } catch (Exception e) {
             logger.error("get pay params error", e);
