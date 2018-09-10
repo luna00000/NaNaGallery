@@ -43,7 +43,7 @@ import com.netease.snailreader.service.statistics.api.entity.ActionLog;
 @Service
 public class ReadLogFacade {
 
-    private static final Logger logger = LoggerFactory.getLogger(ReadLogFacade.class);
+    private final Logger logger = LoggerFactory.getLogger(getClass());
 
     @Autowired
     private LocalReadLogService localReadLogService;
@@ -183,7 +183,7 @@ public class ReadLogFacade {
         }
         return actionLogs;
     }
-    
+
     @MultiCache(namespace = "'LastReadTime#' + #bookId",
                 namespaceUseSpEL = true,
                 expireSeconds = DateConstants.SECONDS_PER_MINUTE)

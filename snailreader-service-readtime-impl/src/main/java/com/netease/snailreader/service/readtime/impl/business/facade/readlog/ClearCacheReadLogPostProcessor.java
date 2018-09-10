@@ -16,7 +16,7 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
  * @author hzpengjunjian@corp.netease.com
  */
 @Service
-class ClearCacheReadLogPostProcessor implements ReadLogPostProcessor {
+class ClearCacheReadLogPostProcessor extends AbstractReadLogPostProcessor {
 
     @Autowired
     private ReadDataAdapter readDataAdapter;
