@@ -14,7 +14,7 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
  * @author hzpengjunjian@corp.netease.com
  */
 @Service
-class ShareReadReadLogPostProcessor implements ReadLogPostProcessor {
+class ShareReadReadLogPostProcessor extends AbstractReadLogPostProcessor {
 
     @Autowired
     private ShareReadAdapter shareReadAdapter;
@@ -26,6 +26,11 @@ class ShareReadReadLogPostProcessor implements ReadLogPostProcessor {
 
     @Override
     public void process(long userId, ImmutableList<ReadLog> readLogs, ClientInfo clientInfo) {
+        shareReadAdapter.addReadLogs(userId, readLogs);
+    }
+
+    @Override
+    public void processWeb(long userId, ImmutableList<ReadLog> readLogs) {
         shareReadAdapter.addReadLogs(userId, readLogs);
     }
 }
