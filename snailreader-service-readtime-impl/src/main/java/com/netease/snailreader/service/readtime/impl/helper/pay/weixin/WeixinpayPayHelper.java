@@ -38,6 +38,8 @@ public class WeixinpayPayHelper implements PayHelper {
         } else if (config.getPayType() == IWeixinpayConfig.PayType.JSAPI) {
             String openId = extraMap.remove("openId");
             return weixinpayPay.getJsapiParams(config, openId, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+        } else if (config.getPayType() == IWeixinpayConfig.PayType.MWEB) {
+            return weixinpayPay.getH5PayUrl(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
         }
         throw new UnsupportedOperationException();
     }

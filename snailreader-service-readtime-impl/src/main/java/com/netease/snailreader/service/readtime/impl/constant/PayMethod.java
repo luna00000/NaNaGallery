@@ -22,6 +22,8 @@ public enum PayMethod implements StringEnum {
 
     WEIXINPAY_NATIVE(PayPlatform.WEIXINPAY, "native", WeixinpayConfig.NATIVE),
 
+    WEIXINPAY_MWEB(PayPlatform.WEIXINPAY, "mweb", WeixinpayConfig.MWEB),
+
     ALIPAY_SDK(PayPlatform.ALIPAY, "sdk", AlipayConfig.APP),
 
     ALIPAY_WAP(PayPlatform.ALIPAY, "wap", AlipayConfig.WAP),
