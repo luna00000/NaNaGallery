@@ -90,7 +90,12 @@ public class ReadTimeServiceImpl implements ReadTimeService {
                     readTimeGrantService.addGrant(grant);
 
                     String relatedId = String.valueOf(grant.getId());
-                    readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, null);
+                    if(days > 0) {
+                        readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, null);
+                    }
+                    else {
+                        readTimeFacade.takeBackDeadLineReadTime(userId, -days, gainWay, nowTime, relatedId, platform, null);
+                    }
                 }
             }
         });
