@@ -20,7 +20,7 @@ import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.WebReadL
  * @author baizhichao
  */
 @Service
-public class LocalWebReadLogService extends AbstractReadLogService {
+public class WebLocalReadLogService extends AbstractReadLogService {
 
     @Autowired
     private WebReadLogMapper readLogMapper;

@@ -21,7 +21,7 @@ import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.message.SendMessages;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.ReadLogPostProcessor;
-import com.netease.snailreader.service.readtime.impl.business.service.LocalWebReadLogService;
+import com.netease.snailreader.service.readtime.impl.business.service.WebLocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 
@@ -34,7 +34,7 @@ public class WebReadLogFacade {
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
     @Autowired
-    private LocalWebReadLogService localReadLogService;
+    private WebLocalReadLogService localReadLogService;
 
     @Autowired
     private List<ReadLogPostProcessor> readLogPostProcessors;
