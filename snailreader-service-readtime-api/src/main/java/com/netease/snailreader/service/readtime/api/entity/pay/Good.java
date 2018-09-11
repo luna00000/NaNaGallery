@@ -1,126 +1,53 @@
 package com.netease.snailreader.service.readtime.api.entity.pay;
 
-import java.io.Serializable;
-
 /**
  * @author xuqiang
  * <p>
- * Good super class
+ * Good marker interface(为了不影响序列化，这里抽象成接口)
  */
-public class Good implements Serializable {
+public interface Good {
 
-    private static final long serialVersionUID = 174326784677364518L;
+    String getItunesId();
 
-    /**
-     * itunesId用于Apple内购和华为海外内购
-     */
-    private String itunesId;
+    void setItunesId(String itunesId);
 
-    private String title;
+    String getTitle();
 
-    private String imageUrl;
+    void setTitle(String title);
 
-    private int money;
+    String getImageUrl();
 
-    private int orderIndex;
+    void setImageUrl(String imageUrl);
 
-    private int status;
+    int getMoney();
 
-    private String clientPlatform;
+    void setMoney(int money);
 
-    private String clientVersions;
+    int getOrderIndex();
 
-    private String channelId;
+    void setOrderIndex(int orderIndex);
 
-    private long startTime;
+    int getStatus();
 
-    private long endTime;
+    void setStatus(int status);
 
-    public String getItunesId() {
-        return itunesId;
-    }
+    String getClientPlatform();
 
-    public void setItunesId(String itunesId) {
-        this.itunesId = itunesId;
-    }
+    void setClientPlatform(String clientPlatform);
 
-    public String getTitle() {
-        return title;
-    }
+    String getClientVersions();
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
+    void setClientVersions(String clientVersions);
 
-    public String getImageUrl() {
-        return imageUrl;
-    }
+    String getChannelId();
 
-    public void setImageUrl(String imageUrl) {
-        this.imageUrl = imageUrl;
-    }
+    void setChannelId(String channelId);
 
-    public int getMoney() {
-        return money;
-    }
+    long getStartTime();
 
-    public void setMoney(int money) {
-        this.money = money;
-    }
+    void setStartTime(long startTime);
 
-    public int getOrderIndex() {
-        return orderIndex;
-    }
+    long getEndTime();
 
-    public void setOrderIndex(int orderIndex) {
-        this.orderIndex = orderIndex;
-    }
-
-    public int getStatus() {
-        return status;
-    }
-
-    public void setStatus(int status) {
-        this.status = status;
-    }
-
-    public String getClientPlatform() {
-        return clientPlatform;
-    }
-
-    public void setClientPlatform(String clientPlatform) {
-        this.clientPlatform = clientPlatform;
-    }
-
-    public String getClientVersions() {
-        return clientVersions;
-    }
-
-    public void setClientVersions(String clientVersions) {
-        this.clientVersions = clientVersions;
-    }
-
-    public String getChannelId() {
-        return channelId;
-    }
-
-    public void setChannelId(String channelId) {
-        this.channelId = channelId;
-    }
-
-    public long getStartTime() {
-        return startTime;
-    }
-
-    public void setStartTime(long startTime) {
-        this.startTime = startTime;
-    }
-
-    public long getEndTime() {
-        return endTime;
-    }
-
-    public void setEndTime(long endTime) {
-        this.endTime = endTime;
-    }
+    void setEndTime(long endTime);
 }
