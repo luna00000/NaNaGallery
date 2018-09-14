@@ -30,4 +30,9 @@ public class WebReadTimeServiceImpl implements WebReadTimeService {
     public int getTotalReadTimes(long userId) throws ReadTimeServiceException {
         return readDataAdapter.getTotalReadTimes(userId);
     }
+
+    @Override
+    public int getDayBookReadTimes(long userId, long bookId, int dayTime) {
+        return readDataAdapter.getDayBookReadTimes(userId, bookId, dayTime);
+    }
 }

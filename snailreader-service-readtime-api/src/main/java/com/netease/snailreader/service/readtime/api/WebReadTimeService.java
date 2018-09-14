@@ -31,4 +31,13 @@ public interface WebReadTimeService {
      * @return 用户的阅读时长（秒）
      */
     int getTotalReadTimes(long userId) throws ReadTimeServiceException;
+    
+    /**
+     * 获取用户某天阅读书籍时长
+     * @param userId  用户id
+     * @param bookId  书籍id
+     * @param dayTime 日期，yyyyMMdd格式
+     * @return        阅读秒数
+     */
+    int getDayBookReadTimes(long userId, long bookId, int dayTime);
 }
