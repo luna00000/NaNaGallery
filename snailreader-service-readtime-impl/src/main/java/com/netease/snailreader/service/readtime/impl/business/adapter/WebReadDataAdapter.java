@@ -88,6 +88,9 @@ public class WebReadDataAdapter {
             return readLogStatisService.sumReadTimes(sqlQuery);
         }
 
+        @SingleCache(namespace = "dayBookReadTimes",
+                     key = "#userId + '#' + #bookId + '#' + #dayTime",
+                     expireSeconds = DateConstants.SECONDS_PER_MINUTE)
         public int getDayBookReadTimes(long userId, long bookId, int dayTime) {
             SqlQuery sqlQuery = new SqlQuery();
             sqlQuery.whereEquals("UserId", userId)
