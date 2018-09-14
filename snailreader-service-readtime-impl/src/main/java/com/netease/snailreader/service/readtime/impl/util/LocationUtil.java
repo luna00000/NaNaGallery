@@ -160,10 +160,10 @@ public class LocationUtil {
     }
 
     public static void main(String[] args) {
-        Point p = new Point(120.220908333333, 30.296274999999);
+        Point p = new Point(120.189860, 30.191773);
 
         // 商业区域（百度多边形区域经纬度集合）
-        String partitionLocation = "120.1922160461,30.1907506035;120.1953155976,30.1910904960;120.1957072001,30.1889900253;120.1925057247,30.1888912423";
+        String partitionLocation = "120.18763425608805,30.193129029918328;120.1907196438807,30.193431062120617;120.19114360352968,30.191361595908397;120.18791730268323,30.191201938645488";
         System.out.println(isPointInPolygon(p, partitionLocation));
 
         String paString = "120.220909,30.296275;300";

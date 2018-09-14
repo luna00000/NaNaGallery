@@ -87,6 +87,14 @@ public class WebReadDataAdapter {
             sqlQuery.whereEquals("UserId", userId).andLessThan("DayTime", dayTime);
             return readLogStatisService.sumReadTimes(sqlQuery);
         }
+
+        public int getDayBookReadTimes(long userId, long bookId, int dayTime) {
+            SqlQuery sqlQuery = new SqlQuery();
+            sqlQuery.whereEquals("UserId", userId)
+                    .andEquals("BookId", bookId)
+                    .andEquals("DayTime", dayTime);
+            return readLogStatisService.sumReadTimes(sqlQuery);
+        }
     }
 
     /**
@@ -134,5 +142,12 @@ public class WebReadDataAdapter {
     public int getTotalReadTimes(long userId) {
         long time = System.currentTimeMillis();
         return getTotalReadTimesBefore(userId, time) + getDayReadTimes(userId, time);
+    }
+    
+    /**
+     * 获取用户某天阅读某本书籍的时长
+     */
+    public int getDayBookReadTimes(long userId, long bookId, int dayTime) {
+        return delegate.getDayBookReadTimes(userId, bookId, dayTime);
     }
 }
