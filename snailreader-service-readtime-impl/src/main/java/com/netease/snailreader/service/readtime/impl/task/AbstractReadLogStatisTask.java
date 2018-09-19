@@ -21,6 +21,7 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.impl.business.service.AbstractBookReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.business.service.AbstractReadLogService;
@@ -227,23 +228,30 @@ public abstract class AbstractReadLogStatisTask {
             }
             getReadLogStatisService().addStatis(statises);
 
-            boolean hasSend = propertiesService.getBoolean(PropertyName.ONE_HOUR_SHARE_READ_INVITE, false);
-            logger.info("statis {} read log", userId);
+            String key = keyMaker.make("sendInviteShareReadMessage", userId);
+            if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+                return;
+            }
+            boolean hasSend = propertiesService.getBoolean(userId, PropertyName.ONE_HOUR_SHARE_READ_INVITE, false);
             if (!hasSend && userId == 50003532L) {
                 int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(1).withMillisOfDay(0).getMillis());
                 List<ReadLogStatis> readLogStatis = getReadLogStatisService()
                         .getRecentBookStatis(bookIds, userId, DateConstants.SECONDS_PER_MINUTE, oldestDayTime);
+                logger.info("{} readLogStatis: {} ", userId, JacksonUtil.toPrettyString(readLogStatis));
                 Map<Long, ShareReadRecord> shareReadRecords = shareReadRecordService
                         .getEffectiveRecordMap(userId, bookIds);
+                logger.info("shareReadRecords {}", JacksonUtil.toPrettyString(shareReadRecords));
                 for (ReadLogStatis statis : readLogStatis) {
                     long bookId = statis.getBookId();
                     // 过滤正在共读的书籍
                     if (shareReadRecords.get(bookId) != null) {
+                        logger.info("{} no share read", bookId);
                         continue;
                     }
                     Book book = bookMap.get(bookId);
                     // 过滤不参与共读的书籍
                     if (BookUtil.hasFeature(book, BookUtil.NO_SHARE_READ)) {
+                        logger.info("{} already in share read", bookId);
                         continue;
                     }
                     String message = book.getTitle() + " 你已经独自阅读一段时间了。知识的海洋里，找个好友共读这本书，交流彼此读书心得>>";
