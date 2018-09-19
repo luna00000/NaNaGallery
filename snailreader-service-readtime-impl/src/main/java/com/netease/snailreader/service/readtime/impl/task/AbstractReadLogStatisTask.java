@@ -227,14 +227,14 @@ public abstract class AbstractReadLogStatisTask {
                 statis.setCategoryId(book == null ? 0 : book.getCategoryId());
             }
             getReadLogStatisService().addStatis(statises);
-
-            String key = keyMaker.make("sendInviteShareReadMessage", userId);
-            if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
-                return;
-            }
             boolean hasSend = propertiesService.getBoolean(userId, PropertyName.ONE_HOUR_SHARE_READ_INVITE, false);
+            logger.info("{} hasSend: {}", userId, hasSend);
             if (!hasSend && userId == 50003532L) {
-                int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(1).withMillisOfDay(0).getMillis());
+                // String key = keyMaker.make("oneHourSendInviteShareReadMessage", userId);
+                // if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+                //     return;
+                // }
+                int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(3).withMillisOfDay(0).getMillis());
                 List<ReadLogStatis> readLogStatis = getReadLogStatisService()
                         .getRecentBookStatis(bookIds, userId, DateConstants.SECONDS_PER_MINUTE, oldestDayTime);
                 logger.info("{} readLogStatis: {} ", userId, JacksonUtil.toPrettyString(readLogStatis));
