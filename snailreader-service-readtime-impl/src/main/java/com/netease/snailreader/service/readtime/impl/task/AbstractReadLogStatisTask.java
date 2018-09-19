@@ -39,6 +39,7 @@ import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.shareread.ShareReadRecord;
 import com.netease.snailreader.service.readtime.impl.util.BlockingExecutor;
 import com.netease.snailreader.service.readtime.impl.util.BookUtil;
+import com.netease.snailreader.service.readtime.impl.util.SimpleConfig;
 
 /**
  * @author baizhichao
@@ -233,15 +234,19 @@ public abstract class AbstractReadLogStatisTask {
             }
             getReadLogStatisService().addStatis(statises);
 
-            boolean hasSend = propertiesService.getBoolean(userId, PropertyName.ONE_HOUR_SHARE_READ_INVITE, false);
+            boolean hasSend = propertiesService.getBoolean(userId, PropertyName.SEND_SHARE_READ_INVITE_MESSAGE, false);
             if (!hasSend) {
-                String key = keyMaker.make("oneHourSendInviteShareReadMessage", userId);
+                String key = keyMaker.make("sendShareReadInviteMessageLock", userId);
                 if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
                     return;
                 }
-                int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(10).withMillisOfDay(0).getMillis());
+                SimpleConfig simpleConfig = propertiesService
+                        .getConfig(PropertyName.SEND_SHARE_READ_INVITE_MESSAGE_CONFIG);
+                int minReadSeconds = simpleConfig.getInt("minReadSeconds");
+                int recentDays = simpleConfig.getInt("recentDays");
+                int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(recentDays).withMillisOfDay(0).getMillis());
                 List<ReadLogStatis> readLogStatis = getReadLogStatisService()
-                        .getRecentBookStatis(bookIds, userId, DateConstants.SECONDS_PER_HOUR, oldestDayTime);
+                        .getRecentBookStatis(bookIds, userId, minReadSeconds, oldestDayTime);
                 Map<Long, ShareReadRecord> shareReadRecords = shareReadRecordService
                         .getEffectiveRecordMap(userId, bookIds);
                 for (ReadLogStatis statis : readLogStatis) {
@@ -255,14 +260,14 @@ public abstract class AbstractReadLogStatisTask {
                     if (BookUtil.hasFeature(book, BookUtil.NO_SHARE_READ)) {
                         continue;
                     }
+                    String message = String.format(simpleConfig.get("message"), book.getTitle());
+                    String pushMessage = String.format(simpleConfig.get("pushMessage"), book.getTitle());
                     User user = userService.getUser(userId);
-                    String message = "《" + book.getTitle() +
-                                     "》你已经独自阅读一段时间了。知识的海洋里，[找个好友共读这本书，交流彼此读书心得>>](nesnailreader://noexistnow)";
-                    String pushMessage = "《" + book.getTitle() + "》你已经独自阅读一段时间了。知识的海洋里，找个好友共读这本书，交流彼此读书心得>>";
                     for (int i = 0; i < 3; i++) {
                         try {
                             yunXinService
                                     .sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message, pushMessage);
+                            propertiesService.set(userId, PropertyName.SEND_SHARE_READ_INVITE_MESSAGE, true);
                             logger.info("successfully send {} to {}", message, userId);
                             break;
                         } catch (IOException ignore) {
@@ -270,7 +275,6 @@ public abstract class AbstractReadLogStatisTask {
                     }
                     break;
                 }
-                propertiesService.set(userId, PropertyName.ONE_HOUR_SHARE_READ_INVITE, true);
             }
         }
     }
