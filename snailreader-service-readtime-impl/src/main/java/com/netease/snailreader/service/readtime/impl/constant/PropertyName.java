@@ -38,6 +38,9 @@ public enum PropertyName implements StringEnum {
     //客户端1.3.0及以上阅读时长初始化蜗牛壳
     INIT_COIN_1_3_0("INIT_COIN_1.3.0"),
 
+    // 最近阅读满1个小时发送发起共读私信
+    ONE_HOUR_SHARE_READ_INVITE("ONE_HOUR_SHARE_READ_INVITE"),
+
     //余额迁移
     TRANSFER_BALANCE("TRANSFER_BALANCE");
 

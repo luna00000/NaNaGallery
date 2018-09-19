@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.entity;
 
 import java.io.Serializable;
+import java.math.BigInteger;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
@@ -74,6 +75,9 @@ public class Book implements Serializable {
     private long defaultQuestionId;
 
     private int costCoins;
+
+    @JsonIgnore
+    private BigInteger feature;
 
     public long getBookId() {
         return bookId;
@@ -297,5 +301,13 @@ public class Book implements Serializable {
 
     public void setCostCoins(int costCoins) {
         this.costCoins = costCoins;
+    }
+
+    public BigInteger getFeature() {
+        return feature;
+    }
+
+    public void setFeature(BigInteger feature) {
+        this.feature = feature;
     }
 }
