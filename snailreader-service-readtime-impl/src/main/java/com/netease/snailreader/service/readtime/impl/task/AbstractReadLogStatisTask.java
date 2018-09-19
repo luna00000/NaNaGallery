@@ -211,7 +211,6 @@ public abstract class AbstractReadLogStatisTask {
             sqlQuery.whereEquals("UserId", userId).andGreaterThanEquals("CreateTime", fromTime)
                     .andLessThan("CreateTime", toTime);
             List<ReadLogStatis> statises = getLocalReadLogService().getStatises(sqlQuery);
-            logger.info("today book: {}", JacksonUtil.toPrettyString(statises));
             if (statises.isEmpty()) {
                 return;
             }
@@ -233,40 +232,38 @@ public abstract class AbstractReadLogStatisTask {
                 statis.setCategoryId(book == null ? 0 : book.getCategoryId());
             }
             getReadLogStatisService().addStatis(statises);
+
             boolean hasSend = propertiesService.getBoolean(userId, PropertyName.ONE_HOUR_SHARE_READ_INVITE, false);
-            logger.info("{} hasSend: {}", userId, hasSend);
-            if (!hasSend && userId == 50003532L) {
-                // String key = keyMaker.make("oneHourSendInviteShareReadMessage", userId);
-                // if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
-                //     return;
-                // }
+            if (!hasSend) {
+                String key = keyMaker.make("oneHourSendInviteShareReadMessage", userId);
+                if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+                    return;
+                }
                 int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(10).withMillisOfDay(0).getMillis());
                 List<ReadLogStatis> readLogStatis = getReadLogStatisService()
-                        .getRecentBookStatis(bookIds, userId, DateConstants.SECONDS_PER_MINUTE, oldestDayTime);
-                logger.info("{} recent readLogStatis: {} ", userId, JacksonUtil.toPrettyString(readLogStatis));
+                        .getRecentBookStatis(bookIds, userId, DateConstants.SECONDS_PER_HOUR, oldestDayTime);
                 Map<Long, ShareReadRecord> shareReadRecords = shareReadRecordService
                         .getEffectiveRecordMap(userId, bookIds);
-                logger.info("shareReadRecords {}", JacksonUtil.toPrettyString(shareReadRecords));
                 for (ReadLogStatis statis : readLogStatis) {
                     long bookId = statis.getBookId();
                     // 过滤正在共读的书籍
                     if (shareReadRecords.get(bookId) != null) {
-                        logger.info("{} no share read", bookId);
                         continue;
                     }
                     Book book = bookMap.get(bookId);
                     // 过滤不参与共读的书籍
                     if (BookUtil.hasFeature(book, BookUtil.NO_SHARE_READ)) {
-                        logger.info("{} already in share read", bookId);
                         continue;
                     }
                     User user = userService.getUser(userId);
                     String message = "《" + book.getTitle() +
                                      "》你已经独自阅读一段时间了。知识的海洋里，[找个好友共读这本书，交流彼此读书心得>>](nesnailreader://noexistnow)";
+                    String pushMessage = "《" + book.getTitle() + "》你已经独自阅读一段时间了。知识的海洋里，找个好友共读这本书，交流彼此读书心得>>";
                     for (int i = 0; i < 3; i++) {
                         try {
-                            yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message, message);
-                            logger.info("{} send to {}", message, userId);
+                            yunXinService
+                                    .sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message, pushMessage);
+                            logger.info("successfully send {} to {}", message, userId);
                             break;
                         } catch (IOException ignore) {
                         }
