@@ -47,11 +47,17 @@ public class WeixinpayPayHelper implements PayHelper {
     @Override
     public String getPayUrl(PayTrade trade, String notifyUrl, String returnUrl,
                             Map<String, String> extraMap) throws Exception {
+        PayMethod payMethod = trade.getPayMethod();
         String tradeNo = trade.getPlatformTradeNo();
         int moneyInCents = trade.getTradeMoneyInCents();
         String ip = trade.getUserIp();
         String body = WeixinpayConstants.BODY;
         IWeixinpayConfig config = (IWeixinpayConfig) trade.getPayMethod().getPayConfig();
-        return weixinpayPay.getCodePayUrl(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+        if (payMethod == PayMethod.WEIXINPAY_NATIVE) {
+            return weixinpayPay.getCodePayUrl(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+        } else if (payMethod == PayMethod.WEIXINPAY_MWEB) {
+            return weixinpayPay.getH5PayUrl(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+        }
+        throw new UnsupportedOperationException();
     }
 }
