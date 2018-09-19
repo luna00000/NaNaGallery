@@ -228,6 +228,7 @@ public abstract class AbstractReadLogStatisTask {
             getReadLogStatisService().addStatis(statises);
 
             boolean hasSend = propertiesService.getBoolean(PropertyName.ONE_HOUR_SHARE_READ_INVITE, false);
+            logger.info("statis {} read log", userId);
             if (!hasSend && userId == 50003532L) {
                 int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(1).withMillisOfDay(0).getMillis());
                 List<ReadLogStatis> readLogStatis = getReadLogStatisService()
@@ -250,7 +251,7 @@ public abstract class AbstractReadLogStatisTask {
                         try {
                             yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, "68aafa2d250c4e4c907b32d1b4c6c654",
                                                       message, message);
-                            System.out.println("message sended");
+                            logger.info("{} send to {}", message, userId);
                             break;
                         } catch (IOException ignore) {
                         }

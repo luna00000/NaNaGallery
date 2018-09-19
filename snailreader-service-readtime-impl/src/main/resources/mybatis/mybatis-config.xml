@@ -11,6 +11,11 @@
         <package name="com.netease.snailreader.service.readtime.impl.entity"/>
     </typeAliases>
 
+    <typeHandlers>
+        <typeHandler handler="com.netease.snailreader.common.ext.mybatis.typehandler.BitBigIntegerTypeHanlder" javaType="java.math.BigInteger" jdbcType="BIT"/>
+        <typeHandler handler="com.netease.snailreader.common.ext.mybatis.typehandler.BitBigIntegerTypeHanlder" javaType="java.math.BigInteger" jdbcType="BINARY"/>
+        <typeHandler handler="com.netease.snailreader.common.ext.mybatis.typehandler.BitBigIntegerTypeHanlder" javaType="java.math.BigInteger" jdbcType="VARBINARY"/>
+    </typeHandlers>
     <!--
     <plugins>
         <plugin interceptor="com.netease.snailreader.common.ext.mybatis.interceptor.DynamicSQLLineFeedRemoveInterceptor"/>
