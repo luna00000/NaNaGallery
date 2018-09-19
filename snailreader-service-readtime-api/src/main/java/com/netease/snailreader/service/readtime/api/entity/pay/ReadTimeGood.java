@@ -10,7 +10,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 /**
  * @author baizhichao
  */
-public class ReadTimeGood implements Serializable {
+public class ReadTimeGood implements Good, Serializable {
     private static final long serialVersionUID = -3488461087578747237L;
 
     private long goodId;
@@ -45,8 +45,118 @@ public class ReadTimeGood implements Serializable {
     private long startTime;
 
     private long endTime;
-    
+
     private String userGroupIds;
+
+    @Override
+    public String getItunesId() {
+        return itunesId;
+    }
+
+    @Override
+    public void setItunesId(String itunesId) {
+        this.itunesId = itunesId;
+    }
+
+    @Override
+    public String getTitle() {
+        return title;
+    }
+
+    @Override
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    @Override
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    @Override
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
+    @Override
+    public int getMoney() {
+        return money;
+    }
+
+    @Override
+    public void setMoney(int money) {
+        this.money = money;
+    }
+
+    @Override
+    public int getOrderIndex() {
+        return orderIndex;
+    }
+
+    @Override
+    public void setOrderIndex(int orderIndex) {
+        this.orderIndex = orderIndex;
+    }
+
+    @Override
+    public int getStatus() {
+        return status;
+    }
+
+    @Override
+    public void setStatus(int status) {
+        this.status = status;
+    }
+
+    @Override
+    public String getClientPlatform() {
+        return clientPlatform;
+    }
+
+    @Override
+    public void setClientPlatform(String clientPlatform) {
+        this.clientPlatform = clientPlatform;
+    }
+
+    @Override
+    public String getClientVersions() {
+        return clientVersions;
+    }
+
+    @Override
+    public void setClientVersions(String clientVersions) {
+        this.clientVersions = clientVersions;
+    }
+
+    @Override
+    public String getChannelId() {
+        return channelId;
+    }
+
+    @Override
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
+    }
+
+    @Override
+    public long getStartTime() {
+        return startTime;
+    }
+
+    @Override
+    public void setStartTime(long startTime) {
+        this.startTime = startTime;
+    }
+
+    @Override
+    public long getEndTime() {
+        return endTime;
+    }
+
+    @Override
+    public void setEndTime(long endTime) {
+        this.endTime = endTime;
+    }
 
     public long getGoodId() {
         return goodId;
@@ -54,30 +164,6 @@ public class ReadTimeGood implements Serializable {
 
     public void setGoodId(long goodId) {
         this.goodId = goodId;
-    }
-
-    public String getItunesId() {
-        return itunesId;
-    }
-
-    public void setItunesId(String itunesId) {
-        this.itunesId = itunesId;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public String getImageUrl() {
-        return imageUrl;
-    }
-
-    public void setImageUrl(String imageUrl) {
-        this.imageUrl = imageUrl;
     }
 
     public String getMarkImageUrl() {
@@ -96,78 +182,6 @@ public class ReadTimeGood implements Serializable {
         this.days = days;
     }
 
-    public int getMoney() {
-        return money;
-    }
-
-    public void setMoney(int money) {
-        this.money = money;
-    }
-
-    public int getOriginalMoney() {
-        return originalMoney;
-    }
-
-    public void setOriginalMoney(int originalMoney) {
-        this.originalMoney = originalMoney;
-    }
-
-    public int getOrderIndex() {
-        return orderIndex;
-    }
-
-    public void setOrderIndex(int orderIndex) {
-        this.orderIndex = orderIndex;
-    }
-
-    public int getStatus() {
-        return status;
-    }
-
-    public void setStatus(int status) {
-        this.status = status;
-    }
-
-    public String getClientPlatform() {
-        return clientPlatform;
-    }
-
-    public void setClientPlatform(String clientPlatform) {
-        this.clientPlatform = clientPlatform;
-    }
-
-    public String getClientVersions() {
-        return clientVersions;
-    }
-
-    public void setClientVersions(String clientVersions) {
-        this.clientVersions = clientVersions;
-    }
-
-    public String getChannelId() {
-        return channelId;
-    }
-
-    public void setChannelId(String channelId) {
-        this.channelId = channelId;
-    }
-
-    public long getStartTime() {
-        return startTime;
-    }
-
-    public void setStartTime(long startTime) {
-        this.startTime = startTime;
-    }
-
-    public long getEndTime() {
-        return endTime;
-    }
-
-    public void setEndTime(long endTime) {
-        this.endTime = endTime;
-    }
-
     public String getUserGroupIds() {
         return userGroupIds;
     }
@@ -179,7 +193,15 @@ public class ReadTimeGood implements Serializable {
     public boolean isAutoRenewable() {
         return getItunesId() != null && getItunesId().contains("_renewable");
     }
-    
+
+    public int getOriginalMoney() {
+        return originalMoney;
+    }
+
+    public void setOriginalMoney(int originalMoney) {
+        this.originalMoney = originalMoney;
+    }
+
     @JsonIgnore
     public Set<Long> getUserGroupIdsSet() {
         if (getUserGroupIds() == null) {
