@@ -12,7 +12,9 @@ public enum WeixinpayConfig implements IWeixinpayConfig {
 
     JSAPI("wx50510770e961b73f", "1457343802", "f8ec990949da460ab6290ccb92c95e9a", PayType.JSAPI),
 
-    NATIVE("wx50510770e961b73f", "1457343802", "f8ec990949da460ab6290ccb92c95e9a", PayType.NATIVE);
+    NATIVE("wx50510770e961b73f", "1457343802", "f8ec990949da460ab6290ccb92c95e9a", PayType.NATIVE),
+
+    MWEB("wx0ca9ea7300df70cd", "1387797602", "f8ec990949da460ab6290ccb92c95e9a", PayType.MWEB);
 
     private WeixinpayConfig(String appId, String mchId, String apiKey, PayType payType) {
         this.appId = appId;

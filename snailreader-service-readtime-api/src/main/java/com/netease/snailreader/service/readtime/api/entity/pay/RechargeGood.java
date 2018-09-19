@@ -5,7 +5,7 @@ import java.io.Serializable;
 /**
  * @author baizhichao
  */
-public class RechargeGood implements Serializable {
+public class RechargeGood implements Good, Serializable {
     private static final long serialVersionUID = 1081759771508175933L;
 
     private long rechargeGoodId;
@@ -34,6 +34,116 @@ public class RechargeGood implements Serializable {
 
     private long endTime;
 
+    @Override
+    public String getItunesId() {
+        return itunesId;
+    }
+
+    @Override
+    public void setItunesId(String itunesId) {
+        this.itunesId = itunesId;
+    }
+
+    @Override
+    public String getTitle() {
+        return title;
+    }
+
+    @Override
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    @Override
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    @Override
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
+    @Override
+    public int getMoney() {
+        return money;
+    }
+
+    @Override
+    public void setMoney(int money) {
+        this.money = money;
+    }
+
+    @Override
+    public int getOrderIndex() {
+        return orderIndex;
+    }
+
+    @Override
+    public void setOrderIndex(int orderIndex) {
+        this.orderIndex = orderIndex;
+    }
+
+    @Override
+    public int getStatus() {
+        return status;
+    }
+
+    @Override
+    public void setStatus(int status) {
+        this.status = status;
+    }
+
+    @Override
+    public String getClientPlatform() {
+        return clientPlatform;
+    }
+
+    @Override
+    public void setClientPlatform(String clientPlatform) {
+        this.clientPlatform = clientPlatform;
+    }
+
+    @Override
+    public String getClientVersions() {
+        return clientVersions;
+    }
+
+    @Override
+    public void setClientVersions(String clientVersions) {
+        this.clientVersions = clientVersions;
+    }
+
+    @Override
+    public String getChannelId() {
+        return channelId;
+    }
+
+    @Override
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
+    }
+
+    @Override
+    public long getStartTime() {
+        return startTime;
+    }
+
+    @Override
+    public void setStartTime(long startTime) {
+        this.startTime = startTime;
+    }
+
+    @Override
+    public long getEndTime() {
+        return endTime;
+    }
+
+    @Override
+    public void setEndTime(long endTime) {
+        this.endTime = endTime;
+    }
+
     public long getRechargeGoodId() {
         return rechargeGoodId;
     }
@@ -42,99 +152,11 @@ public class RechargeGood implements Serializable {
         this.rechargeGoodId = rechargeGoodId;
     }
 
-    public String getItunesId() {
-        return itunesId;
-    }
-
-    public void setItunesId(String itunesId) {
-        this.itunesId = itunesId;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public String getImageUrl() {
-        return imageUrl;
-    }
-
-    public void setImageUrl(String imageUrl) {
-        this.imageUrl = imageUrl;
-    }
-
-    public int getMoney() {
-        return money;
-    }
-
-    public void setMoney(int money) {
-        this.money = money;
-    }
-
-    public int getOrderIndex() {
-        return orderIndex;
-    }
-
-    public void setOrderIndex(int orderIndex) {
-        this.orderIndex = orderIndex;
-    }
-
-    public int getStatus() {
-        return status;
-    }
-
-    public void setStatus(int status) {
-        this.status = status;
-    }
-
     public boolean isDefaultOption() {
         return defaultOption;
     }
 
     public void setDefaultOption(boolean defaultOption) {
         this.defaultOption = defaultOption;
-    }
-
-    public String getClientPlatform() {
-        return clientPlatform;
-    }
-
-    public void setClientPlatform(String clientPlatform) {
-        this.clientPlatform = clientPlatform;
-    }
-
-    public String getClientVersions() {
-        return clientVersions;
-    }
-
-    public void setClientVersions(String clientVersions) {
-        this.clientVersions = clientVersions;
-    }
-
-    public String getChannelId() {
-        return channelId;
-    }
-
-    public void setChannelId(String channelId) {
-        this.channelId = channelId;
-    }
-
-    public long getStartTime() {
-        return startTime;
-    }
-
-    public void setStartTime(long startTime) {
-        this.startTime = startTime;
-    }
-
-    public long getEndTime() {
-        return endTime;
-    }
-
-    public void setEndTime(long endTime) {
-        this.endTime = endTime;
     }
 }

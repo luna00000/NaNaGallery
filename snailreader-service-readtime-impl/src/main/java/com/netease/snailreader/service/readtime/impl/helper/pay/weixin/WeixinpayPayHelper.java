@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
+import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
@@ -27,7 +28,8 @@ public class WeixinpayPayHelper implements PayHelper {
     }
 
     @Override
-    public Object getPayParams(PayTrade trade, String notifyUrl, Map<String, String> extraMap) throws Exception {
+    public Object getPayParams(PayTrade trade, Good good, String notifyUrl,
+                               Map<String, String> extraMap) throws Exception {
         String tradeNo = trade.getPlatformTradeNo();
         int moneyInCents = trade.getTradeMoneyInCents();
         String ip = trade.getUserIp();
@@ -45,11 +47,17 @@ public class WeixinpayPayHelper implements PayHelper {
     @Override
     public String getPayUrl(PayTrade trade, String notifyUrl, String returnUrl,
                             Map<String, String> extraMap) throws Exception {
+        PayMethod payMethod = trade.getPayMethod();
         String tradeNo = trade.getPlatformTradeNo();
         int moneyInCents = trade.getTradeMoneyInCents();
         String ip = trade.getUserIp();
         String body = WeixinpayConstants.BODY;
         IWeixinpayConfig config = (IWeixinpayConfig) trade.getPayMethod().getPayConfig();
-        return weixinpayPay.getCodePayUrl(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+        if (payMethod == PayMethod.WEIXINPAY_NATIVE) {
+            return weixinpayPay.getCodePayUrl(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+        } else if (payMethod == PayMethod.WEIXINPAY_MWEB) {
+            return weixinpayPay.getH5PayUrl(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+        }
+        throw new UnsupportedOperationException();
     }
 }

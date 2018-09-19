@@ -22,11 +22,15 @@ public enum PayMethod implements StringEnum {
 
     WEIXINPAY_NATIVE(PayPlatform.WEIXINPAY, "native", WeixinpayConfig.NATIVE),
 
+    WEIXINPAY_MWEB(PayPlatform.WEIXINPAY, "mweb", WeixinpayConfig.MWEB),
+
     ALIPAY_SDK(PayPlatform.ALIPAY, "sdk", AlipayConfig.APP),
 
     ALIPAY_WAP(PayPlatform.ALIPAY, "wap", AlipayConfig.WAP),
 
-    HUAWEI_IAP(PayPlatform.HUAWEI, "iap", HuaweipayConfig.IAP);
+    HUAWEI_IAP(PayPlatform.HUAWEI, "iap", HuaweipayConfig.IAP),
+
+    HUAWEI_PRODUCT(PayPlatform.HUAWEI, "product", HuaweipayConfig.PRODUCT);
 
     private PayMethod(PayPlatform payPlatform, String type, Object payConfig) {
         this.payPlatform = payPlatform;
