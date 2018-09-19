@@ -28,12 +28,14 @@ import com.netease.snailreader.service.readtime.impl.business.service.AbstractRe
 import com.netease.snailreader.service.readtime.impl.business.service.AbstractReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.business.service.BookService;
 import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.business.service.shareread.ShareReadRecordService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.entity.Book;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
+import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.shareread.ShareReadRecord;
 import com.netease.snailreader.service.readtime.impl.util.BlockingExecutor;
 import com.netease.snailreader.service.readtime.impl.util.BookUtil;
@@ -51,6 +53,9 @@ public abstract class AbstractReadLogStatisTask {
 
     @Autowired
     protected BookService bookService;
+
+    @Autowired
+    private UserService userService;
 
     @Autowired
     private PropertiesService propertiesService;
@@ -255,11 +260,12 @@ public abstract class AbstractReadLogStatisTask {
                         logger.info("{} already in share read", bookId);
                         continue;
                     }
-                    String message = book.getTitle() + " 你已经独自阅读一段时间了。知识的海洋里，找个好友共读这本书，交流彼此读书心得>>";
+                    User user = userService.getUser(userId);
+                    String message = "《" + book.getTitle() +
+                                     "》你已经独自阅读一段时间了。知识的海洋里，[找个好友共读这本书，交流彼此读书心得>>](nesnailreader://noexistnow)";
                     for (int i = 0; i < 3; i++) {
                         try {
-                            yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, "68aafa2d250c4e4c907b32d1b4c6c654",
-                                                      message, message);
+                            yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message, message);
                             logger.info("{} send to {}", message, userId);
                             break;
                         } catch (IOException ignore) {
