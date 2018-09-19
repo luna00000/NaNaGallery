@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
@@ -14,7 +15,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.util.PropertyPlaceholderHelper;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
@@ -48,6 +51,8 @@ public abstract class AbstractReadLogStatisTask {
     protected static final Logger logger = LoggerFactory.getLogger("READLOG");
 
     protected final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
+
+    private final PropertyPlaceholderHelper helper = new PropertyPlaceholderHelper("${", "}");
 
     @Autowired
     protected NkvService nkvService;
@@ -240,10 +245,10 @@ public abstract class AbstractReadLogStatisTask {
                 if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
                     return;
                 }
-                SimpleConfig simpleConfig = propertiesService
-                        .getConfig(PropertyName.SEND_SHARE_READ_INVITE_MESSAGE_CONFIG);
-                int minReadSeconds = simpleConfig.getInt("minReadSeconds", 3600);
-                int recentDays = simpleConfig.getInt("recentDays", 10);
+                String config = propertiesService.get(PropertyName.SEND_SHARE_READ_INVITE_MESSAGE_CONFIG);
+                JsonNode jsonNode = JacksonUtil.readTree(config);
+                int minReadSeconds = jsonNode.get("minReadSeconds").asInt(3600);
+                int recentDays = jsonNode.get("recentDays").asInt(10);
                 int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(recentDays).withMillisOfDay(0).getMillis());
                 List<ReadLogStatis> readLogStatis = getReadLogStatisService()
                         .getRecentBookStatis(bookIds, userId, minReadSeconds, oldestDayTime);
@@ -260,8 +265,12 @@ public abstract class AbstractReadLogStatisTask {
                     if (BookUtil.hasFeature(book, BookUtil.NO_SHARE_READ)) {
                         continue;
                     }
-                    String message = simpleConfig.getFormatString("message", book.getTitle());
-                    String pushMessage = simpleConfig.getFormatString("pushMessage", book.getTitle());
+                    Properties properties = new Properties();
+                    properties.put("bookTitle", book.getTitle());
+                    String message = jsonNode.get("message").asText();
+                    message = helper.replacePlaceholders(message, properties);
+                    String pushMessage = jsonNode.get("pushMessage").asText();
+                    pushMessage = helper.replacePlaceholders(pushMessage, properties);
                     User user = userService.getUser(userId);
                     for (int i = 0; i < 3; i++) {
                         try {
