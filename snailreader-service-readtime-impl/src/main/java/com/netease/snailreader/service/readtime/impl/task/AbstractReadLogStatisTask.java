@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.impl.task;
 
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -20,13 +21,21 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.impl.business.service.AbstractBookReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.business.service.AbstractReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.AbstractReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.business.service.BookService;
+import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
+import com.netease.snailreader.service.readtime.impl.business.service.shareread.ShareReadRecordService;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
+import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.entity.Book;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
+import com.netease.snailreader.service.readtime.impl.entity.shareread.ShareReadRecord;
 import com.netease.snailreader.service.readtime.impl.util.BlockingExecutor;
+import com.netease.snailreader.service.readtime.impl.util.BookUtil;
 
 /**
  * @author baizhichao
@@ -41,6 +50,15 @@ public abstract class AbstractReadLogStatisTask {
 
     @Autowired
     protected BookService bookService;
+
+    @Autowired
+    private PropertiesService propertiesService;
+
+    @Autowired
+    private ShareReadRecordService shareReadRecordService;
+
+    @Autowired
+    private YunXinService yunXinService;
 
     @Autowired
     @Qualifier("sharedExecutorService")
@@ -208,6 +226,39 @@ public abstract class AbstractReadLogStatisTask {
                 statis.setCategoryId(book == null ? 0 : book.getCategoryId());
             }
             getReadLogStatisService().addStatis(statises);
+
+            boolean hasSend = propertiesService.getBoolean(PropertyName.ONE_HOUR_SHARE_READ_INVITE, false);
+            if (!hasSend && userId == 50003532L) {
+                int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(1).withMillisOfDay(0).getMillis());
+                List<ReadLogStatis> readLogStatis = getReadLogStatisService()
+                        .getRecentBookStatis(bookIds, userId, DateConstants.SECONDS_PER_MINUTE, oldestDayTime);
+                Map<Long, ShareReadRecord> shareReadRecords = shareReadRecordService
+                        .getEffectiveRecordMap(userId, bookIds);
+                for (ReadLogStatis statis : readLogStatis) {
+                    long bookId = statis.getBookId();
+                    // 过滤正在共读的书籍
+                    if (shareReadRecords.get(bookId) != null) {
+                        continue;
+                    }
+                    Book book = bookMap.get(bookId);
+                    // 过滤不参与共读的书籍
+                    if (BookUtil.hasFeature(book, BookUtil.NO_SHARE_READ)) {
+                        continue;
+                    }
+                    String message = book.getTitle() + " 你已经独自阅读一段时间了。知识的海洋里，找个好友共读这本书，交流彼此读书心得>>";
+                    for (int i = 0; i < 3; i++) {
+                        try {
+                            yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, "68aafa2d250c4e4c907b32d1b4c6c654",
+                                                      message, message);
+                            System.out.println("message sended");
+                            break;
+                        } catch (IOException ignore) {
+                        }
+                    }
+                    break;
+                }
+                propertiesService.set(userId, PropertyName.ONE_HOUR_SHARE_READ_INVITE, true);
+            }
         }
     }
 
