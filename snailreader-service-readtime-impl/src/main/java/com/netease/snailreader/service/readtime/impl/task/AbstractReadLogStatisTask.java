@@ -206,6 +206,7 @@ public abstract class AbstractReadLogStatisTask {
             sqlQuery.whereEquals("UserId", userId).andGreaterThanEquals("CreateTime", fromTime)
                     .andLessThan("CreateTime", toTime);
             List<ReadLogStatis> statises = getLocalReadLogService().getStatises(sqlQuery);
+            logger.info("today book: {}", JacksonUtil.toPrettyString(statises));
             if (statises.isEmpty()) {
                 return;
             }
@@ -234,10 +235,10 @@ public abstract class AbstractReadLogStatisTask {
                 // if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
                 //     return;
                 // }
-                int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(3).withMillisOfDay(0).getMillis());
+                int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(10).withMillisOfDay(0).getMillis());
                 List<ReadLogStatis> readLogStatis = getReadLogStatisService()
                         .getRecentBookStatis(bookIds, userId, DateConstants.SECONDS_PER_MINUTE, oldestDayTime);
-                logger.info("{} readLogStatis: {} ", userId, JacksonUtil.toPrettyString(readLogStatis));
+                logger.info("{} recent readLogStatis: {} ", userId, JacksonUtil.toPrettyString(readLogStatis));
                 Map<Long, ShareReadRecord> shareReadRecords = shareReadRecordService
                         .getEffectiveRecordMap(userId, bookIds);
                 logger.info("shareReadRecords {}", JacksonUtil.toPrettyString(shareReadRecords));
