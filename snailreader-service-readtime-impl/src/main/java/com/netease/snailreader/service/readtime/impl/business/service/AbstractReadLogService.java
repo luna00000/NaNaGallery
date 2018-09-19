@@ -127,7 +127,7 @@ public abstract class AbstractReadLogService {
 
     public List<ReadLogStatis> getStatises(SqlQuery sqlQuery) {
         sqlQuery.columns("BookId", "sum(ReadTimes) as ReadTimes", "sum(EffectiveReadTimes) as EffectiveReadTimes",
-                         "sum(ReadWords) as ReadWords").groupBy("UserId");
+                         "sum(ReadWords) as ReadWords").groupBy("BookId");
         return getReadLog2StaisMapper().partiallySelectListNoLimit(sqlQuery);
     }
 
