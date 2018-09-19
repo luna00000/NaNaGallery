@@ -37,6 +37,19 @@ public class SimpleConfig extends LinkedHashMap<String, String> {
         return val == null ? defaultValue : val;
     }
 
+    public String getFormatString(String key, Object... values) {
+        String val = get(key);
+        if (val == null) {
+            return null;
+        }
+        return String.format(val, values);
+    }
+
+    public String getFormatStringWithDefault(String key, String defaultValue, Object... values) {
+        String val = get(key, defaultValue);
+        return String.format(val, values);
+    }
+
     public int getInt(String key, int defaultValue) {
         String val = get(key);
         if (val == null) {

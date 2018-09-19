@@ -242,8 +242,8 @@ public abstract class AbstractReadLogStatisTask {
                 }
                 SimpleConfig simpleConfig = propertiesService
                         .getConfig(PropertyName.SEND_SHARE_READ_INVITE_MESSAGE_CONFIG);
-                int minReadSeconds = simpleConfig.getInt("minReadSeconds");
-                int recentDays = simpleConfig.getInt("recentDays");
+                int minReadSeconds = simpleConfig.getInt("minReadSeconds", 3600);
+                int recentDays = simpleConfig.getInt("recentDays", 10);
                 int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(recentDays).withMillisOfDay(0).getMillis());
                 List<ReadLogStatis> readLogStatis = getReadLogStatisService()
                         .getRecentBookStatis(bookIds, userId, minReadSeconds, oldestDayTime);
@@ -260,8 +260,8 @@ public abstract class AbstractReadLogStatisTask {
                     if (BookUtil.hasFeature(book, BookUtil.NO_SHARE_READ)) {
                         continue;
                     }
-                    String message = String.format(simpleConfig.get("message"), book.getTitle());
-                    String pushMessage = String.format(simpleConfig.get("pushMessage"), book.getTitle());
+                    String message = simpleConfig.getFormatString("message", book.getTitle());
+                    String pushMessage = simpleConfig.getFormatString("pushMessage", book.getTitle());
                     User user = userService.getUser(userId);
                     for (int i = 0; i < 3; i++) {
                         try {
