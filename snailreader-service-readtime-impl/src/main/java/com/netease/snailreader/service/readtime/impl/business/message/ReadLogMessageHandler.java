@@ -140,9 +140,6 @@ public class ReadLogMessageHandler {
     }
 
     private void doUserCoinCalc(final long userId, ClientPlatform clientPlatform, String deviceId) {
-        String requestCountKey = keyMaker.make("requestCount", userId);
-        nkvService.incrCounter(requestCountKey, 1, 0);
-
         String leftReadTimesKey = keyMaker.make("leftReadTimes", userId);
         try {
             int secondsPerHundredCoin = DateConstants.SECONDS_PER_HOUR;
@@ -172,11 +169,9 @@ public class ReadLogMessageHandler {
             String relatedId = String.valueOf(consumeTimes);
             localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, gainWay, relatedId, deviceId);
         } finally {
-            if (nkvService.decrCounter(requestCountKey, 1, 1) == 0) {
-                for (int i = 0; i < 3; i++) {
-                    if (nkvService.remove(leftReadTimesKey)) {
-                        break;
-                    }
+            for (int i = 0; i < 3; i++) {
+                if (nkvService.remove(leftReadTimesKey)) {
+                    break;
                 }
             }
         }
