@@ -34,7 +34,7 @@ public class WeixinpayPayHelper implements PayHelper {
         String body = WeixinpayConstants.BODY;
         IWeixinpayConfig config = (IWeixinpayConfig) trade.getPayMethod().getPayConfig();
         if (config.getPayType() == IWeixinpayConfig.PayType.APP) {
-            return weixinpayPay.getAppPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+            return weixinpayPay.getAppRenewPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
         } else if (config.getPayType() == IWeixinpayConfig.PayType.JSAPI) {
             String openId = extraMap.remove("openId");
             return weixinpayPay.getJsapiParams(config, openId, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
