@@ -19,6 +19,11 @@ import org.springframework.stereotype.Service;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
+import com.netease.snailreader.common.component.adapter.ValueSupplier;
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.UserCoinService;
 import com.netease.snailreader.service.readtime.api.entity.pay.BookExchangeInfo;
@@ -45,6 +50,11 @@ import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivit
  */
 @Service
 public class UserCoinServiceImpl implements UserCoinService {
+
+    private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
+
+    @Autowired
+    private NkvService nkvService;
 
     @Autowired
     private TransactionSupport transactionSupport;
@@ -286,7 +296,7 @@ public class UserCoinServiceImpl implements UserCoinService {
     public CoinGood getGood(long goodId) throws ReadTimeServiceException {
         return coinGoodService.getGood(goodId);
     }
-    
+
     @Override
     public Map<Long, CoinGood> getGoodMap(Collection<Long> goodIds) {
         return coinGoodService.getGoodMap(goodIds);
@@ -317,12 +327,30 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     @Override
-    public void addShareReadUserCoin(long userId, long shareReadId, int gainCoins, String platform,
+    public void addShareReadUserCoin(final long userId, long shareReadId, int gainCoins, String platform,
                                      String deviceId) throws ReadTimeServiceException {
-        int type = UserCoinType.FREELY.getIntValue();
-        int gainWay = UserCoinGainWay.SHARE_READ_AWARD.getIntValue();
-        String relatedId = String.valueOf(shareReadId);
-        localUserCoinService.addUserCoins(userId, platform, type, gainCoins, gainWay, relatedId, deviceId);
+        String key = keyMaker.make("shareReadAwardLock", userId + "#" + shareReadId);
+        try {
+            int type = UserCoinType.FREELY.getIntValue();
+            final int gainWay = UserCoinGainWay.SHARE_READ_AWARD.getIntValue();
+            final String relatedId = String.valueOf(shareReadId);
+
+            int count = nkvService.incrCounter(key, 1, new ValueSupplier<Void, Integer>() {
+                @Override
+                public Integer get(Void key) {
+                    SqlQuery sqlQuery = new SqlQuery();
+                    sqlQuery.whereEquals("UserId", userId).andEquals("GainWay", gainWay)
+                            .andEquals("RelatedId", relatedId);
+                    return localUserCoinService.countRecord(sqlQuery);
+                }
+            });
+
+            if (count <= 1) {
+                localUserCoinService.addUserCoins(userId, platform, type, gainCoins, gainWay, relatedId, deviceId);
+            }
+        } finally {
+            nkvService.remove(key);
+        }
     }
 
     @Override
