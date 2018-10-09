@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserCoinMapper;
@@ -164,5 +165,9 @@ public class LocalUserCoinService {
             userCoinMap = new HashMap<>();
         }
         return userCoinMap;
+    }
+
+    public int countRecord(SqlQuery sqlQuery) {
+        return userCoinRecordMapper.count(sqlQuery);
     }
 }
