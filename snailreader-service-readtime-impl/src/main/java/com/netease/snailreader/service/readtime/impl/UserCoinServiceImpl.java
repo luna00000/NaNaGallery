@@ -345,10 +345,9 @@ public class UserCoinServiceImpl implements UserCoinService {
                 }
             });
 
-            if (count > 1) {
-                throw new IllegalStateException("awarding for user:" + userId + ", shareReadId:" + shareReadId);
+            if (count <= 1) {
+                localUserCoinService.addUserCoins(userId, platform, type, gainCoins, gainWay, relatedId, deviceId);
             }
-            localUserCoinService.addUserCoins(userId, platform, type, gainCoins, gainWay, relatedId, deviceId);
         } finally {
             nkvService.remove(key);
         }
