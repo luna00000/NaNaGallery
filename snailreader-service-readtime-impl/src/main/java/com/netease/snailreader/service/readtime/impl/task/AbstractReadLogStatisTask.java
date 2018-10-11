@@ -266,11 +266,12 @@ public abstract class AbstractReadLogStatisTask {
                         continue;
                     }
                     Properties properties = new Properties();
-                    properties.put("bookTitle", book.getTitle());
-                    String message = jsonNode.get("message").asText();
-                    message = helper.replacePlaceholders(message, properties);
+                    properties.setProperty("bookTitle", book.getTitle());
                     String pushMessage = jsonNode.get("pushMessage").asText();
                     pushMessage = helper.replacePlaceholders(pushMessage, properties);
+                    properties.setProperty("bookId", String.valueOf(book.getBookId()));
+                    String message = jsonNode.get("message").asText();
+                    message = helper.replacePlaceholders(message, properties);
                     User user = userService.getUser(userId);
                     for (int i = 0; i < 3; i++) {
                         try {
