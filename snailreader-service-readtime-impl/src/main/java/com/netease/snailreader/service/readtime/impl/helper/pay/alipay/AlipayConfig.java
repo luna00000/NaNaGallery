@@ -11,10 +11,7 @@ public enum AlipayConfig implements IAlipayConfig {
 
     WAP(PayType.WAP, AlipayConstants.APP_ID, AlipayConstants.PRIVATE_KEY),
 
-    APP(PayType.APP, AlipayConstants.APP_ID, AlipayConstants.PRIVATE_KEY),
-
-    APP_RENEW(PayType.APP_AUTO_RENEW, AlipayConstants.APP_ID, AlipayConstants.PRIVATE_KEY),
-    ;
+    APP(PayType.APP, AlipayConstants.APP_ID, AlipayConstants.PRIVATE_KEY);
 
     private AlipayConfig(PayType payType, String appId, String privateKey) {
         this.payType = payType;

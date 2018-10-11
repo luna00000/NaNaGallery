@@ -33,14 +33,8 @@ public class AlipayPayHelper implements PayHelper {
         int moneyInCents = trade.getTradeMoneyInCents();
         String goodsName = AlipayConstants.GOODS_NAME;
         IAlipayConfig config = (IAlipayConfig) trade.getPayMethod().getPayConfig();
-        // if (config.getPayType() == IAlipayConfig.PayType.APP_AUTO_RENEW) {
         return alipayPay
-                .getAppAutoRenewPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl,
-                                          extraMap);
-        // } else {
-        //     return alipayPay.getAppPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl,
-        //                                      extraMap);
-        // }
+                .getAppPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl, extraMap);
     }
 
     @Override

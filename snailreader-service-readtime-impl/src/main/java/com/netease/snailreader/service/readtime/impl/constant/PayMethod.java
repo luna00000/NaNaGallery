@@ -24,8 +24,6 @@ public enum PayMethod implements StringEnum {
 
     ALIPAY_SDK(PayPlatform.ALIPAY, "sdk", AlipayConfig.APP),
 
-    ALIPAY_SDK_RENEW(PayPlatform.ALIPAY, "sdk.renew", AlipayConfig.APP),
-
     ALIPAY_WAP(PayPlatform.ALIPAY, "wap", AlipayConfig.WAP),
 
     HUAWEI_IAP(PayPlatform.HUAWEI, "iap", HuaweipayConfig.IAP);
