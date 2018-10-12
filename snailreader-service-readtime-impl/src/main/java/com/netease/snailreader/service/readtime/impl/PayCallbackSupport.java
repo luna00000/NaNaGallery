@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
@@ -106,12 +107,21 @@ public class PayCallbackSupport extends PaySupport {
         return result.setSuccess(true).setReturnMsg(successMsg);
     }
 
-    private PayCallbackResult readTimeContractCallback(AbstractPayNotify notify, String successMsg) {
+    // @Transactional(rollbackFor = Exception.class)
+    PayCallbackResult readTimeContractCallback(AbstractPayNotify notify, String successMsg) {
         PayCallbackResult result = new PayCallbackResult();
         String contractAction = notify.getContractAction();
         if (contractAction.equals(PayContract.Action.ADD.getStringValue())) {
+            String wxPlanId = null;
+            if (notify instanceof WeixinpayNotify) {
+                wxPlanId = ((WeixinpayNotify) notify).getPlanId();
+            }
+            userWithholdContractService
+                    .updateSignContract(Integer.parseInt(notify.getInnerContractId()), notify.getContractId(),
+                                        wxPlanId);
+            return result.setReturnMsg(successMsg);
         } else if (contractAction.equals(PayContract.Action.DELETE.getStringValue())) {
-
+            userWithholdContractService.updateCancelContract(notify.getContractId());
         }
         return result;
         // 更新合约状态
