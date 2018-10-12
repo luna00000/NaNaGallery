@@ -13,6 +13,8 @@ import com.netease.snailreader.service.readtime.impl.business.facade.RechargeFac
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.RechargeTradeService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserWithholdContractService;
+import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
@@ -43,6 +45,9 @@ public class PayCallbackSupport extends PaySupport {
     @Autowired
     private ItunesService itunesService;
 
+    @Autowired
+    private UserWithholdContractService userWithholdContractService;
+
     @SuppressWarnings("unchecked")
     public PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException {
         AbstractPayNotify notify = null;
@@ -70,10 +75,14 @@ public class PayCallbackSupport extends PaySupport {
             return new PayCallbackResult(notify.getTradeNo()).setReturnMsg(successMsg);
         }
 
-        if (notify.getTradeNo().startsWith(ReadTimeTrade.TRADE_NO_PREFIX)) {
-            return readTimeTradeCallback(notify, successMsg);
-        } else if (notify.getTradeNo().startsWith(RechargeTrade.TRADE_NO_PREFIX)) {
-            return rechargeTradeCallback(notify, successMsg);
+        if (notify.getTradeNo() != null) {
+            if (notify.getTradeNo().startsWith(ReadTimeTrade.TRADE_NO_PREFIX)) {
+                return readTimeTradeCallback(notify, successMsg);
+            } else if (notify.getTradeNo().startsWith(RechargeTrade.TRADE_NO_PREFIX)) {
+                return rechargeTradeCallback(notify, successMsg);
+            }
+        } else if (notify.getContractId() != null) {
+            return readTimeContractCallback(notify, successMsg);
         }
         throw new IllegalStateException("trade of " + notify.getTradeNo() + " not support");
     }
@@ -95,6 +104,17 @@ public class PayCallbackSupport extends PaySupport {
         readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime());
 
         return result.setSuccess(true).setReturnMsg(successMsg);
+    }
+
+    private PayCallbackResult readTimeContractCallback(AbstractPayNotify notify, String successMsg) {
+        PayCallbackResult result = new PayCallbackResult();
+        String contractAction = notify.getContractAction();
+        if (contractAction.equals(PayContract.Action.ADD.getStringValue())) {
+        } else if (contractAction.equals(PayContract.Action.DELETE.getStringValue())) {
+
+        }
+        return result;
+        // 更新合约状态
     }
 
     private PayCallbackResult rechargeTradeCallback(AbstractPayNotify notify, String successMsg) {

@@ -2,8 +2,8 @@ package com.netease.snailreader.service.readtime.impl.entity;
 
 import java.io.Serializable;
 
-import com.netease.snailreader.service.readtime.impl.constant.ContractStatus;
-import com.netease.snailreader.service.readtime.impl.constant.ContractType;
+import com.netease.snailreader.common.ext.mybatis.annotation.KeyProperty;
+import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 
 /**
  * @author xuqiang
@@ -12,6 +12,7 @@ public class UserWithholdContract implements Serializable {
 
     private static final long serialVersionUID = -5400588849740066568L;
 
+    @KeyProperty
     private long id;
 
     private long userId;
@@ -22,7 +23,7 @@ public class UserWithholdContract implements Serializable {
 
     private String contractId;
 
-    private String wxPlan;
+    private String wxPlanId;
 
     private long createTime;
 
@@ -70,12 +71,12 @@ public class UserWithholdContract implements Serializable {
         this.contractId = contractId;
     }
 
-    public String getWxPlan() {
-        return wxPlan;
+    public String getWxPlanId() {
+        return wxPlanId;
     }
 
-    public void setWxPlan(String wxPlan) {
-        this.wxPlan = wxPlan;
+    public void setWxPlanId(String wxPlanId) {
+        this.wxPlanId = wxPlanId;
     }
 
     public long getCreateTime() {
@@ -102,11 +103,11 @@ public class UserWithholdContract implements Serializable {
         this.uncontractTime = uncontractTime;
     }
 
-    public static UserWithholdContract newInstance(long userId, ContractType type) {
+    public static UserWithholdContract newInstance(long userId, PayContract.Type type) {
         UserWithholdContract contract = new UserWithholdContract();
         contract.setUserId(userId);
         contract.setType(type.getIntValue());
-        contract.setStatus(ContractStatus.CREATE.getIntValue());
+        contract.setStatus(PayContract.Status.CREATE.getIntValue());
         contract.setCreateTime(System.currentTimeMillis());
         return contract;
     }

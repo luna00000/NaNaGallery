@@ -11,7 +11,7 @@ import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserWithholdContractService;
-import com.netease.snailreader.service.readtime.impl.constant.ContractType;
+import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
@@ -50,16 +50,16 @@ public class WeixinpayPayHelper implements PayHelper {
         if (config.getPayType() == IWeixinpayConfig.PayType.APP) {
             if (trade.isWithhold()) {
                 UserWithholdContract contract = UserWithholdContract
-                        .newInstance(trade.getUserId(), ContractType.WEIXIN);
-                long id = userWithholdContractService.addUserWithholdContract(contract);
+                        .newInstance(trade.getUserId(), PayContract.Type.WEIXIN);
+                userWithholdContractService.addUserWithholdContract(contract);
                 if (extraMap == null) {
                     extraMap = new HashMap<String, String>();
                 }
                 User user = userService.getUser(trade.getUserId());
                 extraMap.put("planId", WeixinpayConstants.PLAN_ID);
                 extraMap.put("username", user.getUserName());
-                extraMap.put("contractCode", String.valueOf(id));
-                extraMap.put("requestSerial", String.valueOf(id));
+                extraMap.put("contractCode", String.valueOf(contract.getId()));
+                extraMap.put("requestSerial", String.valueOf(contract.getId()));
                 return weixinpayPay
                         .getAppContractPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
             } else {
