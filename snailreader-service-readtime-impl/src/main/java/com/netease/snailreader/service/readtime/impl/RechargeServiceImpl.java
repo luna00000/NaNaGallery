@@ -51,7 +51,7 @@ public class RechargeServiceImpl extends PaySupport implements RechargeService {
     public RechargeGood getGood(long goodId) throws ReadTimeServiceException {
         return rechargeGoodService.getGood(goodId);
     }
-    
+
     @Override
     public Map<Long, RechargeGood> getGoodMap(Collection<Long> goodIds) {
         return rechargeGoodService.getGoodMap(goodIds);

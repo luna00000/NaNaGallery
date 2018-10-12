@@ -45,8 +45,10 @@ public class ReadTimeGood implements Serializable {
     private long startTime;
 
     private long endTime;
-    
+
     private String userGroupIds;
+
+    private boolean withhold;
 
     public long getGoodId() {
         return goodId;
@@ -177,9 +179,9 @@ public class ReadTimeGood implements Serializable {
     }
 
     public boolean isAutoRenewable() {
-        return getItunesId() != null && getItunesId().contains("_renewable");
+        return getItunesId() != null && getItunesId().contains("_renewable") || isWithhold();
     }
-    
+
     @JsonIgnore
     public Set<Long> getUserGroupIdsSet() {
         if (getUserGroupIds() == null) {
@@ -193,5 +195,13 @@ public class ReadTimeGood implements Serializable {
             }
         }
         return set;
+    }
+
+    public boolean isWithhold() {
+        return withhold;
+    }
+
+    public void setWithhold(boolean withhold) {
+        this.withhold = withhold;
     }
 }

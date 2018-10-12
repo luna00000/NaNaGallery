@@ -63,6 +63,7 @@ public class RechargeTrade implements Serializable, PayTrade {
         this.rechargeNo = rechargeNo;
     }
 
+    @Override
     public long getUserId() {
         return userId;
     }
@@ -87,6 +88,7 @@ public class RechargeTrade implements Serializable, PayTrade {
         this.tradeStatus = tradeStatus;
     }
 
+    @Override
     public PayMethod getPayMethod() {
         return payMethod;
     }
@@ -185,6 +187,11 @@ public class RechargeTrade implements Serializable, PayTrade {
     @Override
     public String getUserIp() {
         return getIp();
+    }
+
+    @Override
+    public boolean isWithhold() {
+        return false;
     }
 
     public static RechargeTrade newInstance(long userId, RechargeGood good, PayMethod payMethod, String platform,

@@ -42,7 +42,6 @@ import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.shareread.ShareReadRecord;
 import com.netease.snailreader.service.readtime.impl.util.BlockingExecutor;
 import com.netease.snailreader.service.readtime.impl.util.BookUtil;
-import com.netease.snailreader.service.readtime.impl.util.SimpleConfig;
 
 /**
  * @author baizhichao
