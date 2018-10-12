@@ -7,6 +7,8 @@ import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
  */
 public interface PayTrade {
 
+    long getUserId();
+
     String getPlatformTradeNo();
 
     long getTradeTime();
@@ -16,4 +18,6 @@ public interface PayTrade {
     PayMethod getPayMethod();
 
     String getUserIp();
+
+    boolean isWithhold();
 }

@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.impl.helper.pay.weixin;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,9 +9,14 @@ import org.springframework.stereotype.Service;
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
+import com.netease.snailreader.service.readtime.impl.business.service.UserService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserWithholdContractService;
+import com.netease.snailreader.service.readtime.impl.constant.ContractType;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
+import com.netease.snailreader.service.readtime.impl.entity.User;
+import com.netease.snailreader.service.readtime.impl.entity.UserWithholdContract;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
 /**
@@ -21,6 +27,12 @@ public class WeixinpayPayHelper implements PayHelper {
 
     @Autowired
     private WeixinpayPay weixinpayPay;
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private UserWithholdContractService userWithholdContractService;
 
     @Override
     public boolean support(PayMethod payMethod) {
@@ -36,7 +48,23 @@ public class WeixinpayPayHelper implements PayHelper {
         String body = WeixinpayConstants.BODY;
         IWeixinpayConfig config = (IWeixinpayConfig) trade.getPayMethod().getPayConfig();
         if (config.getPayType() == IWeixinpayConfig.PayType.APP) {
-            return weixinpayPay.getAppPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+            if (trade.isWithhold()) {
+                UserWithholdContract contract = UserWithholdContract
+                        .newInstance(trade.getUserId(), ContractType.WEIXIN);
+                long id = userWithholdContractService.addUserWithholdContract(contract);
+                if (extraMap == null) {
+                    extraMap = new HashMap<String, String>();
+                }
+                User user = userService.getUser(trade.getUserId());
+                extraMap.put("planId", WeixinpayConstants.PLAN_ID);
+                extraMap.put("username", user.getUserName());
+                extraMap.put("contractCode", String.valueOf(id));
+                extraMap.put("requestSerial", String.valueOf(id));
+                return weixinpayPay
+                        .getAppContractPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+            } else {
+                return weixinpayPay.getAppPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+            }
         } else if (config.getPayType() == IWeixinpayConfig.PayType.JSAPI) {
             String openId = extraMap.remove("openId");
             return weixinpayPay.getJsapiParams(config, openId, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);

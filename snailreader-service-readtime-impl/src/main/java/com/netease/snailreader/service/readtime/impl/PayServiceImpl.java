@@ -50,7 +50,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     public ReadTimeGood getGood(long goodId) throws ReadTimeServiceException {
         return readTimeGoodService.getGood(goodId);
     }
-    
+
     @Override
     public Map<Long, ReadTimeGood> getGoodMap(Collection<Long> goodIds) {
         return readTimeGoodService.getGoodMap(goodIds);
