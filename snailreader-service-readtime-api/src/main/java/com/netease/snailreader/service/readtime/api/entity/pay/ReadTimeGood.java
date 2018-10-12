@@ -48,6 +48,8 @@ public class ReadTimeGood implements Good, Serializable {
 
     private String userGroupIds;
 
+    private boolean withhold;
+
     @Override
     public String getItunesId() {
         return itunesId;
@@ -191,7 +193,7 @@ public class ReadTimeGood implements Good, Serializable {
     }
 
     public boolean isAutoRenewable() {
-        return getItunesId() != null && getItunesId().contains("_renewable");
+        return (getItunesId() != null && getItunesId().contains("_renewable")) || isWithhold();
     }
 
     public int getOriginalMoney() {
@@ -215,5 +217,13 @@ public class ReadTimeGood implements Good, Serializable {
             }
         }
         return set;
+    }
+
+    public boolean isWithhold() {
+        return withhold;
+    }
+
+    public void setWithhold(boolean withhold) {
+        this.withhold = withhold;
     }
 }
