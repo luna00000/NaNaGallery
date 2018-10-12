@@ -75,7 +75,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
                                   String deviceId, String channelId, String ip, String notifyUrl,
                                   Map<String, String> extraMap) throws ReadTimeServiceException {
         ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethod, clientPlatform, deviceId, channelId, ip);
-        return getPayParams(trade, notifyUrl, extraMap);
+        return getPayParams(trade, good, notifyUrl, extraMap);
     }
 
     @Override

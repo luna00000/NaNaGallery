@@ -62,7 +62,7 @@ public class RechargeServiceImpl extends PaySupport implements RechargeService {
                                 String deviceId, String channelId, String ip, String notifyUrl,
                                 Map<String, String> extraMap) throws ReadTimeServiceException {
         RechargeTrade trade = newRechargeTrade(userId, good, payMethod, clientPlatform, deviceId, channelId, ip);
-        return getPayParams(trade, notifyUrl, extraMap);
+        return getPayParams(trade, good, notifyUrl, extraMap);
     }
 
     @Override

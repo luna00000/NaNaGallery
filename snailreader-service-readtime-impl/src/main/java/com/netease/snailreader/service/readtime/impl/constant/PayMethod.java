@@ -28,7 +28,9 @@ public enum PayMethod implements StringEnum {
 
     ALIPAY_WAP(PayPlatform.ALIPAY, "wap", AlipayConfig.WAP),
 
-    HUAWEI_IAP(PayPlatform.HUAWEI, "iap", HuaweipayConfig.IAP);
+    HUAWEI_IAP(PayPlatform.HUAWEI, "iap", HuaweipayConfig.IAP),
+
+    HUAWEI_PRODUCT(PayPlatform.HUAWEI, "product", HuaweipayConfig.PRODUCT);
 
     private PayMethod(PayPlatform payPlatform, String type, Object payConfig) {
         this.payPlatform = payPlatform;
