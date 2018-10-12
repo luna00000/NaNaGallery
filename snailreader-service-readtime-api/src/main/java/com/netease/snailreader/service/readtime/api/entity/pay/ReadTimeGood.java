@@ -179,7 +179,7 @@ public class ReadTimeGood implements Serializable {
     }
 
     public boolean isAutoRenewable() {
-        return getItunesId() != null && getItunesId().contains("_renewable") || isWithhold();
+        return (getItunesId() != null && getItunesId().contains("_renewable")) || isWithhold();
     }
 
     @JsonIgnore
