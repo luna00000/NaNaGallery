@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
+import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
@@ -32,9 +33,10 @@ public interface PayService {
      * @return 商品信息
      */
     ReadTimeGood getGood(long goodId) throws ReadTimeServiceException;
-    
+
     /**
      * 批量获取一组商品
+     *
      * @param goodIds 商品id列表
      * @return 商品信息列表
      */
@@ -117,6 +119,15 @@ public interface PayService {
      * @return 返回给支付平台的结果
      */
     PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException;
+
+    /**
+     * 签约回调
+     *
+     * @param callback 签约回调参数，微信传的是xml，其他平台传map
+     * @param platform 签约平台
+     * @return 返回给支付平台的结果
+     */
+    ContractCallbackResult contractCallback(Object callback, String platform) throws ReadTimeServiceException;
 
     /**
      * 苹果iap回调验证

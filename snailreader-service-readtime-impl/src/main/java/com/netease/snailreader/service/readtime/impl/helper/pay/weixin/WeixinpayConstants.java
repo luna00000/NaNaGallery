@@ -14,4 +14,6 @@ public class WeixinpayConstants {
     public static final String CONTRACT_NOTIFY_URL =
             CommonConfig.DEV_MODE ? "https://testp.du.163.com/pay/callback/weixin/contract"
                                   : "https://p.du.163.com/pay/callback/weixin/contract";
+
+    public static final String SUCCESS_MSG = "<xml><return_code><![CDATA[SUCCESS]]></return_code><return_msg><![CDATA[OK]]></return_msg></xml>";
 }

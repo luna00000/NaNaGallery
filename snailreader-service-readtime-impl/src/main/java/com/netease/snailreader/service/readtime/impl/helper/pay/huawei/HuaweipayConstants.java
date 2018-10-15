@@ -21,4 +21,5 @@ public class HuaweipayConstants {
 
     public static final String PRODUCT_PUBLIC_KEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv2MBKijuJc11GjySlLcK7P7gBSqvV58tgPdn1supkEY4FHHcTmKTUDo/zymTPFOyhkxM927BGXQ66NJ1Luv+ID8v+hyDmKYWpK1JaqwWeyeh0zDu1vjc/0yo+sFgw/h2DZ7R6xaQlHFJW1him8kBJoBvRtu3GkadZJswJ3ifX8KjCL9gNqB5q2OwrBcRsFtt3UiWGoxgytMwEq7hT89ZJJJUpEKWkxKnBtKhmsyPQ7eBBRH3wt9KDtfC7MMbW3rdAPcPIwwWqhPsucRDOy/bXxhNH+wdwLyror3RLASxuMCeNrP5wM5Aj1CI1HWjveojvXArOKvPUm7UrlG/lyF2zQIDAQAB ";
 
+    public static final String SUCCESS_MSG = "{\"result\":0}";
 }

@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.service.readtime.api.PayService;
+import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
@@ -103,6 +104,11 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     @Override
     public PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException {
         return super.payCallback(callback, payPlatform);
+    }
+
+    @Override
+    public ContractCallbackResult contractCallback(Object callback, String platform) throws ReadTimeServiceException {
+        return super.contractCallback(callback, platform);
     }
 
     @Override
