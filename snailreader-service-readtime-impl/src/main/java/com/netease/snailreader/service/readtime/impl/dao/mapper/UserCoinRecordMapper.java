@@ -2,12 +2,15 @@ package com.netease.snailreader.service.readtime.impl.dao.mapper;
 
 import org.apache.ibatis.annotations.Param;
 
+import com.netease.snailreader.common.component.sql.mapper.SelectCommonMapper;
+import com.netease.snailreader.common.ext.mybatis.annotation.Table;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoinRecord;
 
 /**
  * @author baizhichao
  */
-public interface UserCoinRecordMapper {
+@Table("UserCoinRecord")
+public interface UserCoinRecordMapper extends SelectCommonMapper<UserCoinRecord> {
 
     int addRecord(UserCoinRecord record);
 

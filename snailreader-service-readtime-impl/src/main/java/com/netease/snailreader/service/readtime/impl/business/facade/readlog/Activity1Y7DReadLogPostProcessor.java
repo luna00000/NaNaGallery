@@ -36,7 +36,7 @@ import com.netease.snailreader.service.readtime.impl.util.SimpleConfig;
  * @author hzpengjunjian@corp.netease.com
  */
 @Service
-class Activity1Y7DReadLogPostProcessor implements ReadLogPostProcessor {
+class Activity1Y7DReadLogPostProcessor extends AbstractReadLogPostProcessor {
 
     private static final String CODE = "WN_201806_1Y7D";
 
