@@ -30,25 +30,30 @@ public class UserWithholdContractService {
         return userWithholdContractMapper.selectList(sqlPageQuery);
     }
 
-    public void addUserWithholdContract(UserWithholdContract contract) {
+    public UserWithholdContract getContractById(long id) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("id", id);
+        return userWithholdContractMapper.selectOne(sqlQuery);
+    }
+
+    public int addUserWithholdContract(UserWithholdContract contract) {
         SqlInsert sqlInsert = new SqlInsert()
                 .mappingAllFields(UserWithholdContract.class, "contractId", "wxPlanId", "contractTime",
                                   "uncontractTime").mappingLiteral("id", "seq");
-        userWithholdContractMapper.insertOne(sqlInsert, contract);
+        return userWithholdContractMapper.insertOne(sqlInsert, contract);
     }
 
-    public void updateSignContract(long id, String contractId, String wxPlanId) {
+    public int updateSignContract(long id, String contractId, String wxPlanId) {
         SqlUpdate sqlUpdate = new SqlUpdate();
         sqlUpdate.setLiteral("contractId", contractId).setLiteral("wxPlanId", wxPlanId)
                  .setLiteral("status", PayContract.Status.VALID.getIntValue())
                  .setLiteral("contractTime", System.currentTimeMillis()).whereEquals("id", id);
-        userWithholdContractMapper.update(sqlUpdate, null);
+        return userWithholdContractMapper.update(sqlUpdate, null);
     }
 
-    public void updateCancelContract(String contractId) {
+    public int updateCancelContract(String contractId) {
         SqlUpdate sqlUpdate = new SqlUpdate();
         sqlUpdate.setLiteral("status", PayContract.Status.INVALID.getIntValue())
                  .setLiteral("uncontractTime", System.currentTimeMillis()).whereEquals("contractId", contractId);
-        userWithholdContractMapper.update(sqlUpdate, null);
+        return userWithholdContractMapper.update(sqlUpdate, null);
     }
 }

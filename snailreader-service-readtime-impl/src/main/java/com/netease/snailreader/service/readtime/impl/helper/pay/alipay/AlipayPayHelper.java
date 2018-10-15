@@ -41,16 +41,17 @@ public class AlipayPayHelper implements PayHelper {
         int moneyInCents = trade.getTradeMoneyInCents();
         String goodsName = AlipayConstants.GOODS_NAME;
         IAlipayConfig config = (IAlipayConfig) trade.getPayMethod().getPayConfig();
-        // if (trade.isWithhold()) {
-        UserWithholdContract contract = UserWithholdContract.newInstance(trade.getUserId(), PayContract.Type.ALIPAY);
-        userWithholdContractService.addUserWithholdContract(contract);
-        return alipayPay
-                .getAppContractPayParams(config, goodsName, goodsName, tradeNo, contract.getId(), trade.getUserId(),
-                                         moneyInCents, notifyUrl);
-        // } else {
-        //     return alipayPay.getAppPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl,
-        //                                      extraMap);
-        // }
+        if (trade.isWithhold()) {
+            UserWithholdContract contract = UserWithholdContract
+                    .newInstance(trade.getUserId(), PayContract.Type.ALIPAY);
+            userWithholdContractService.addUserWithholdContract(contract);
+            return alipayPay
+                    .getAppContractPayParams(config, goodsName, goodsName, tradeNo, contract.getId(), trade.getUserId(),
+                                             moneyInCents, notifyUrl);
+        } else {
+            return alipayPay.getAppPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl,
+                                             extraMap);
+        }
     }
 
     @Override

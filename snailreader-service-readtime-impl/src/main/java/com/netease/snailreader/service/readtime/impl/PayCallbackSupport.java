@@ -15,6 +15,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.ItunesServ
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.RechargeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserWithholdContractService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserWithholdRecordService;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
@@ -22,6 +23,8 @@ import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
 import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.UserWithholdContract;
+import com.netease.snailreader.service.readtime.impl.entity.UserWithholdRecord;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.huawei.HuaweipayNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayNotify;
@@ -48,6 +51,9 @@ public class PayCallbackSupport extends PaySupport {
 
     @Autowired
     private UserWithholdContractService userWithholdContractService;
+
+    @Autowired
+    private UserWithholdRecordService userWithholdRecordService;
 
     @SuppressWarnings("unchecked")
     public PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException {
@@ -82,7 +88,7 @@ public class PayCallbackSupport extends PaySupport {
             } else if (notify.getTradeNo().startsWith(RechargeTrade.TRADE_NO_PREFIX)) {
                 return rechargeTradeCallback(notify, successMsg);
             }
-        } else if (notify.getContractId() != null) {
+        } else if (notify.getInnerContractId() != null && notify.getContractId() != null) {
             return readTimeContractCallback(notify, successMsg);
         }
         throw new IllegalStateException("trade of " + notify.getTradeNo() + " not support");
@@ -107,24 +113,32 @@ public class PayCallbackSupport extends PaySupport {
         return result.setSuccess(true).setReturnMsg(successMsg);
     }
 
-    // @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class)
     PayCallbackResult readTimeContractCallback(AbstractPayNotify notify, String successMsg) {
         PayCallbackResult result = new PayCallbackResult();
         String contractAction = notify.getContractAction();
+        long id = Integer.parseInt(notify.getInnerContractId());
+        UserWithholdContract contract = userWithholdContractService.getContractById(id);
+        if (contract == null) {
+            throw new IllegalStateException();
+        }
         if (contractAction.equals(PayContract.Action.ADD.getStringValue())) {
             String wxPlanId = null;
             if (notify instanceof WeixinpayNotify) {
                 wxPlanId = ((WeixinpayNotify) notify).getPlanId();
             }
-            userWithholdContractService
-                    .updateSignContract(Integer.parseInt(notify.getInnerContractId()), notify.getContractId(),
-                                        wxPlanId);
+            userWithholdContractService.updateSignContract(id, notify.getContractId(), wxPlanId);
+            UserWithholdRecord record = UserWithholdRecord
+                    .newInstance(id, contract.getUserId(), notify.getParams().toString());
+            userWithholdRecordService.addUserWithholdRecord(record);
             return result.setReturnMsg(successMsg);
         } else if (contractAction.equals(PayContract.Action.DELETE.getStringValue())) {
             userWithholdContractService.updateCancelContract(notify.getContractId());
+            userWithholdRecordService
+                    .updateCancelUserWithholdRecord(id, contract.getUserId(), notify.getParams().toString());
+            return result.setReturnMsg(successMsg);
         }
-        return result;
-        // 更新合约状态
+        return result.setSuccess(true).setReturnMsg(successMsg);
     }
 
     private PayCallbackResult rechargeTradeCallback(AbstractPayNotify notify, String successMsg) {

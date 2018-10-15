@@ -48,22 +48,23 @@ public class WeixinpayPayHelper implements PayHelper {
         String body = WeixinpayConstants.BODY;
         IWeixinpayConfig config = (IWeixinpayConfig) trade.getPayMethod().getPayConfig();
         if (config.getPayType() == IWeixinpayConfig.PayType.APP) {
-            // if (trade.isWithhold()) {
-            UserWithholdContract contract = UserWithholdContract
-                    .newInstance(trade.getUserId(), PayContract.Type.WEIXIN);
-            userWithholdContractService.addUserWithholdContract(contract);
-            if (extraMap == null) {
-                extraMap = new HashMap<String, String>();
+            if (trade.isWithhold()) {
+                UserWithholdContract contract = UserWithholdContract
+                        .newInstance(trade.getUserId(), PayContract.Type.WEIXIN);
+                userWithholdContractService.addUserWithholdContract(contract);
+                if (extraMap == null) {
+                    extraMap = new HashMap<String, String>();
+                }
+                User user = userService.getUser(trade.getUserId());
+                extraMap.put("planId", WeixinpayConstants.PLAN_ID);
+                extraMap.put("username", user.getUserName());
+                extraMap.put("contractCode", String.valueOf(contract.getId()));
+                extraMap.put("requestSerial", String.valueOf(contract.getId()));
+                return weixinpayPay.getAppContractPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl,
+                                                            WeixinpayConstants.CONTRACT_NOTIFY_URL, extraMap);
+            } else {
+                return weixinpayPay.getAppPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
             }
-            User user = userService.getUser(trade.getUserId());
-            extraMap.put("planId", WeixinpayConstants.PLAN_ID);
-            extraMap.put("username", user.getUserName());
-            extraMap.put("contractCode", String.valueOf(contract.getId()));
-            extraMap.put("requestSerial", String.valueOf(contract.getId()));
-            return weixinpayPay.getAppContractPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
-            // } else {
-            //     return weixinpayPay.getAppPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
-            // }
         } else if (config.getPayType() == IWeixinpayConfig.PayType.JSAPI) {
             String openId = extraMap.remove("openId");
             return weixinpayPay.getJsapiParams(config, openId, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);

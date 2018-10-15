@@ -50,4 +50,12 @@ public class UserWithholdRecord implements Serializable {
     public void setUncontractText(String uncontractText) {
         this.uncontractText = uncontractText;
     }
+
+    public static UserWithholdRecord newInstance(long id, long userId, String contractText) {
+        UserWithholdRecord record = new UserWithholdRecord();
+        record.setContractId(id);
+        record.setUserId(userId);
+        record.setContractText(contractText);
+        return record;
+    }
 }
