@@ -17,7 +17,7 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
 import com.netease.snailreader.service.readtime.impl.entity.free.FreeLocationStatis;
 
 @Service
-public class FreeLocationReadLogPostProcessor implements ReadLogPostProcessor {
+public class FreeLocationReadLogPostProcessor extends AbstractReadLogPostProcessor {
 
     @Autowired
     private FreeLocationStatisService freeLocationStatisService;

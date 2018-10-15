@@ -14,4 +14,6 @@ public interface ReadLogPostProcessor {
     boolean isAsync();
 
     void process(long userId, ImmutableList<ReadLog> readLogs, ClientInfo clientInfo);
+
+    void processWeb(long userId, ImmutableList<ReadLog> readLogs);
 }
