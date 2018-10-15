@@ -43,11 +43,15 @@ public class UserWithholdContractService {
     }
 
     public int updateSignContract(long id, String contractId, String wxPlanId) {
-        SqlUpdate sqlUpdate = new SqlUpdate();
-        sqlUpdate.setLiteral("contractId", contractId).setLiteral("wxPlanId", wxPlanId)
-                 .setLiteral("status", PayContract.Status.VALID.getIntValue())
-                 .setLiteral("contractTime", System.currentTimeMillis()).whereEquals("id", id);
-        return userWithholdContractMapper.update(sqlUpdate, null);
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields("contractId", "wxPlanId", "status", "contractTime")
+                                             .whereEquals("id", id);
+        UserWithholdContract contract = new UserWithholdContract();
+        contract.setId(id);
+        contract.setContractId(contractId);
+        contract.setWxPlanId(wxPlanId);
+        contract.setStatus(PayContract.Status.VALID.getIntValue());
+        contract.setContractTime(System.currentTimeMillis());
+        return userWithholdContractMapper.update(sqlUpdate, contract);
     }
 
     public int updateCancelContract(String contractId) {
