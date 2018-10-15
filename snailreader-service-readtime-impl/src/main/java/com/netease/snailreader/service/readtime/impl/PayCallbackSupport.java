@@ -100,6 +100,7 @@ public class PayCallbackSupport extends PaySupport {
 
     @SuppressWarnings("unchecked")
     public ContractCallbackResult contractCallback(Object callback, String platform) throws ReadTimeServiceException {
+        logger.info("handle {} contract callback: {}", platform, callback);
         AbstractContractNotify notify;
         String successMsg;
         if (PayPlatform.WEIXINPAY.is(platform)) {
@@ -116,10 +117,12 @@ public class PayCallbackSupport extends PaySupport {
             logger.error("{} validate sign error, contractId: {}", className, notify.getInnerContractId());
             return new ContractCallbackResult().setReturnMsg(successMsg);
         }
+        logger.info("valid sign successfully");
         if (!notify.isSuccess()) {
             logger.error("{} callback non success, contractId: {}", className, notify.getInnerContractId());
             return new ContractCallbackResult().setReturnMsg(successMsg);
         }
+        logger.info("valid success successfully");
         return readTimeContractCallback(notify, successMsg);
     }
 
@@ -158,6 +161,7 @@ public class PayCallbackSupport extends PaySupport {
             return result.setReturnMsg(successMsg);
         }
         if (contractAction.equals(PayContract.Action.ADD.getStringValue())) {
+            logger.info("ADD");
             String wxPlanId = null;
             if (notify instanceof WeixinContractNotify) {
                 wxPlanId = ((WeixinContractNotify) notify).getPlanId();
@@ -166,8 +170,9 @@ public class PayCallbackSupport extends PaySupport {
             UserWithholdRecord record = UserWithholdRecord.newInstance(id, contract.getUserId(), notify.toJsonString());
             userWithholdRecordService.addUserWithholdRecord(record);
         } else if (contractAction.equals(PayContract.Action.DELETE.getStringValue())) {
+            logger.info("DELETE");
             userWithholdContractService.updateCancelContract(notify.getContractId());
-            userWithholdRecordService.updateCancelUserWithholdRecord(id, contract.getUserId(), notify.toJsonString());
+            userWithholdRecordService.updateCancelUserWithholdRecord(id, notify.toJsonString());
         }
         return result.setSuccess(true).setReturnMsg(successMsg);
     }

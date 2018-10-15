@@ -22,9 +22,9 @@ public class UserWithholdRecordService {
         return userWithholdRecordMapper.insertOne(sqlInsert, record);
     }
 
-    public int updateCancelUserWithholdRecord(long id, long userId, String uncontractText) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("uncontractText", uncontractText).whereEquals("contractId", id)
-                                             .andEquals("userId", userId);
+    public int updateCancelUserWithholdRecord(long id, String uncontractText) {
+        SqlUpdate sqlUpdate = new SqlUpdate();
+        sqlUpdate.setLiteral("uncontractText", uncontractText).whereEquals("contractId", id);
         return userWithholdRecordMapper.update(sqlUpdate, null);
     }
 }
