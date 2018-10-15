@@ -23,8 +23,10 @@ public class UserWithholdRecordService {
     }
 
     public int updateCancelUserWithholdRecord(long id, String uncontractText) {
-        SqlUpdate sqlUpdate = new SqlUpdate();
-        sqlUpdate.setLiteral("uncontractText", uncontractText).whereEquals("contractId", id);
-        return userWithholdRecordMapper.update(sqlUpdate, null);
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields("uncontractText").whereEquals("contractId", id);
+        UserWithholdRecord withholdRecord = new UserWithholdRecord();
+        withholdRecord.setContractId(id);
+        withholdRecord.setUncontractText(uncontractText);
+        return userWithholdRecordMapper.update(sqlUpdate, withholdRecord);
     }
 }
