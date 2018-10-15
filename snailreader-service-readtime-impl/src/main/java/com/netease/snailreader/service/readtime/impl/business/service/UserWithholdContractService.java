@@ -1,9 +1,15 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
+import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.common.component.sql.SqlUpdate;
+import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserWithholdContractMapper;
 import com.netease.snailreader.service.readtime.impl.entity.UserWithholdContract;
 
@@ -16,10 +22,38 @@ public class UserWithholdContractService {
     @Autowired
     private UserWithholdContractMapper userWithholdContractMapper;
 
-    public void addUserWithholdContract(UserWithholdContract contract) {
+    public long count(SqlQuery sqlQuery) {
+        return userWithholdContractMapper.count(sqlQuery);
+    }
+
+    public List<UserWithholdContract> getContracts(SqlPageQuery sqlPageQuery) {
+        return userWithholdContractMapper.selectList(sqlPageQuery);
+    }
+
+    public UserWithholdContract getContractById(long id) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("id", id);
+        return userWithholdContractMapper.selectOne(sqlQuery);
+    }
+
+    public int addUserWithholdContract(UserWithholdContract contract) {
         SqlInsert sqlInsert = new SqlInsert()
                 .mappingAllFields(UserWithholdContract.class, "contractId", "wxPlanId", "contractTime",
                                   "uncontractTime").mappingLiteral("id", "seq");
-        userWithholdContractMapper.insertOne(sqlInsert, contract);
+        return userWithholdContractMapper.insertOne(sqlInsert, contract);
+    }
+
+    public int updateSignContract(long id, String contractId, String wxPlanId) {
+        SqlUpdate sqlUpdate = new SqlUpdate();
+        sqlUpdate.setLiteral("contractId", contractId).setLiteral("wxPlanId", wxPlanId)
+                 .setLiteral("status", PayContract.Status.VALID.getIntValue())
+                 .setLiteral("contractTime", System.currentTimeMillis()).whereEquals("id", id);
+        return userWithholdContractMapper.update(sqlUpdate, null);
+    }
+
+    public int updateCancelContract(String contractId) {
+        SqlUpdate sqlUpdate = new SqlUpdate();
+        sqlUpdate.setLiteral("status", PayContract.Status.INVALID.getIntValue())
+                 .setLiteral("uncontractTime", System.currentTimeMillis()).whereEquals("contractId", contractId);
+        return userWithholdContractMapper.update(sqlUpdate, null);
     }
 }

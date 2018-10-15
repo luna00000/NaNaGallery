@@ -60,8 +60,8 @@ public class WeixinpayPayHelper implements PayHelper {
                 extraMap.put("username", user.getUserName());
                 extraMap.put("contractCode", String.valueOf(contract.getId()));
                 extraMap.put("requestSerial", String.valueOf(contract.getId()));
-                return weixinpayPay
-                        .getAppContractPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+                return weixinpayPay.getAppContractPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl,
+                                                            WeixinpayConstants.CONTRACT_NOTIFY_URL, extraMap);
             } else {
                 return weixinpayPay.getAppPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
             }
