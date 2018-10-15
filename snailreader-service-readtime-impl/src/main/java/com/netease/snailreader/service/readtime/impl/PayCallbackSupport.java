@@ -163,13 +163,11 @@ public class PayCallbackSupport extends PaySupport {
                 wxPlanId = ((WeixinContractNotify) notify).getPlanId();
             }
             userWithholdContractService.updateSignContract(id, notify.getContractId(), wxPlanId);
-            UserWithholdRecord record = UserWithholdRecord
-                    .newInstance(id, contract.getUserId(), notify.getParams().toString());
+            UserWithholdRecord record = UserWithholdRecord.newInstance(id, contract.getUserId(), notify.toJsonString());
             userWithholdRecordService.addUserWithholdRecord(record);
         } else if (contractAction.equals(PayContract.Action.DELETE.getStringValue())) {
             userWithholdContractService.updateCancelContract(notify.getContractId());
-            userWithholdRecordService
-                    .updateCancelUserWithholdRecord(id, contract.getUserId(), notify.getParams().toString());
+            userWithholdRecordService.updateCancelUserWithholdRecord(id, contract.getUserId(), notify.toJsonString());
         }
         return result.setSuccess(true).setReturnMsg(successMsg);
     }
