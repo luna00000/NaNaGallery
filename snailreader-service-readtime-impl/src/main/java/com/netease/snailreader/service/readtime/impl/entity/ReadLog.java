@@ -243,6 +243,6 @@ public class ReadLog implements Serializable {
             long time = System.currentTimeMillis();
             result = getStartTime() < time && getEndTime() < time && getStartTime() <= getEndTime();
         }
-        return true;
+        return result;
     }
 }
