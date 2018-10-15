@@ -57,7 +57,7 @@ public class ReadLog implements Serializable {
 
     @JsonIgnore
     private ReadFreeType free = ReadFreeType.NON_FREE;
-    
+
     @SqlIgnore
     @JsonIgnore
     private long freeLocationId;
@@ -214,7 +214,7 @@ public class ReadLog implements Serializable {
     public void setFree(ReadFreeType free) {
         this.free = free;
     }
-    
+
     public long getFreeLocationId() {
         return freeLocationId;
     }
@@ -236,13 +236,13 @@ public class ReadLog implements Serializable {
 
     public boolean validate() {
         boolean result = getBookId() > 0 && getReadTimes() >= 0 && getReadWords() >= 0 && getFree() != null;
-        if (!result) {
-            return false;
+        if (result) {
+            result = getEffectiveReadTimes() == null || getEffectiveReadTimes() >= 0;
         }
-
-        if (getEffectiveReadTimes() != null && getEffectiveReadTimes() < 0) {
-            return false;
+        if (result) {
+            long time = System.currentTimeMillis();
+            result = getStartTime() < time && getEndTime() < time && getStartTime() <= getEndTime();
         }
-        return true;
+        return result;
     }
 }

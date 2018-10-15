@@ -27,7 +27,7 @@ class ClearCacheReadLogPostProcessor extends AbstractReadLogPostProcessor {
 
     @Override
     public boolean isAsync() {
-        return true;
+        return false;
     }
 
     @Override
@@ -74,10 +74,10 @@ class ClearCacheReadLogPostProcessor extends AbstractReadLogPostProcessor {
         }
 
         if (addDayReadWords > 0) {
-            readDataAdapter.removeDayReadWordsCache(userId, time);
+            webReadDataAdapter.removeDayReadWordsCache(userId, time);
         }
         if (addDayReadTimes > 0) {
-            readDataAdapter.removeDayReadTimesCache(userId, time);
+            webReadDataAdapter.removeDayReadTimesCache(userId, time);
         }
     }
 }

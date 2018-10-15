@@ -30,7 +30,13 @@ public enum PayMethod implements StringEnum {
 
     HUAWEI_IAP(PayPlatform.HUAWEI, "iap", HuaweipayConfig.IAP),
 
-    HUAWEI_PRODUCT(PayPlatform.HUAWEI, "product", HuaweipayConfig.PRODUCT);
+    HUAWEI_PRODUCT(PayPlatform.HUAWEI, "product", HuaweipayConfig.PRODUCT) {
+        //华为海外支付，因为涉及不同币种，不做金额校验，以数据库商品配置价格为准
+        @Override
+        public boolean needCheckMoney() {
+            return false;
+        }
+    };
 
     private PayMethod(PayPlatform payPlatform, String type, Object payConfig) {
         this.payPlatform = payPlatform;
@@ -65,6 +71,10 @@ public enum PayMethod implements StringEnum {
     @Override
     public boolean isNull() {
         return false;
+    }
+
+    public boolean needCheckMoney() {
+        return true;
     }
 
     public boolean is(String stringValue) {

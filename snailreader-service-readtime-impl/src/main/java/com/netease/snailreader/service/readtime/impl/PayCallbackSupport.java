@@ -19,6 +19,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.RechargeTr
 import com.netease.snailreader.service.readtime.impl.business.service.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserWithholdRecordService;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
+import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
@@ -128,10 +129,15 @@ public class PayCallbackSupport extends PaySupport {
         if (trade == null) {
             logger.error("can not find trade of tradeNo:{}", notify.getTradeNo());
             return result;
-        } else if (trade.getMoney() != notify.getMoneyInCents()) {
+        }
+
+        PayMethod payMethod = trade.getPayMethod();
+        if (payMethod.needCheckMoney() && trade.getMoney() != notify.getMoneyInCents()) {
             logger.error("trade money mismatch, tradeNo:{}", notify.getTradeNo());
             return result;
-        } else if (trade.getTradeStatus() != TradeStatus.UNPAID) {
+        }
+
+        if (trade.getTradeStatus() != TradeStatus.UNPAID) {
             return result.setReturnMsg(successMsg);
         }
 
@@ -174,10 +180,15 @@ public class PayCallbackSupport extends PaySupport {
         if (trade == null) {
             logger.error("can not find recharge of rechargeNo:{}", notify.getTradeNo());
             return result;
-        } else if (trade.getMoney() != notify.getMoneyInCents()) {
+        }
+
+        PayMethod payMethod = trade.getPayMethod();
+        if (payMethod.needCheckMoney() && trade.getMoney() != notify.getMoneyInCents()) {
             logger.error("recharge money mismatch, rechargeNo:{}", notify.getTradeNo());
             return result;
-        } else if (trade.getTradeStatus() != TradeStatus.UNPAID) {
+        }
+
+        if (trade.getTradeStatus() != TradeStatus.UNPAID) {
             return result.setReturnMsg(successMsg);
         }
 

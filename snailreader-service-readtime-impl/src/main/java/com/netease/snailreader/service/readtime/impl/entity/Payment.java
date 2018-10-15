@@ -151,7 +151,7 @@ public class Payment implements Serializable {
         }
         payment.setPayPlatform(((PayPlatformSource) notify).getPayPlatform());
 
-        payment.setMoney(notify.getMoneyInCents());
+        payment.setMoney(trade.getMoney());
         long time = System.currentTimeMillis();
         payment.setCreateTime(time);
         payment.setUpdateTime(time);
