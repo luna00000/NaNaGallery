@@ -239,10 +239,6 @@ public class ReadLog implements Serializable {
         if (result) {
             result = getEffectiveReadTimes() == null || getEffectiveReadTimes() >= 0;
         }
-        if (result) {
-            long time = System.currentTimeMillis();
-            result = getStartTime() < time && getEndTime() < time && getStartTime() <= getEndTime();
-        }
         return result;
     }
 }
