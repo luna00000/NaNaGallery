@@ -8,5 +8,5 @@ import com.netease.snailreader.service.readtime.impl.entity.UserWithholdContract
 /**
  * @author xuqiang
  */
-public interface UserWithholdContractMapper extends SelectCommonMapper<UserWithholdContract>, InsertCommonMapper<UserWithholdContract>, UpdateCommonMapper<UserWithholdContractMapper> {
+public interface UserWithholdContractMapper extends SelectCommonMapper<UserWithholdContract>, InsertCommonMapper<UserWithholdContract>, UpdateCommonMapper<UserWithholdContract> {
 }
