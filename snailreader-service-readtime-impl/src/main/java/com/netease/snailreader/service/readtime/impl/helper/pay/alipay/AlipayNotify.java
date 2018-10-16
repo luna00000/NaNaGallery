@@ -21,6 +21,11 @@ public class AlipayNotify extends AbstractAlipayNotify implements PayPlatformSou
     }
 
     @Override
+    protected String getPublicKey2() {
+        return AlipayConstants.ALIPAY_PUBLIC_KEY2;
+    }
+
+    @Override
     public PayPlatform getPayPlatform() {
         return PayPlatform.ALIPAY;
     }

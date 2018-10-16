@@ -9,6 +9,7 @@ import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
+import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserWithholdContractMapper;
 import com.netease.snailreader.service.readtime.impl.entity.UserWithholdContract;
@@ -32,6 +33,11 @@ public class UserWithholdContractService {
 
     public UserWithholdContract getContractById(long id) {
         SqlQuery sqlQuery = new SqlQuery().whereEquals("id", id);
+        return userWithholdContractMapper.selectOne(sqlQuery);
+    }
+
+    public UserWithholdContract getUserContract(long userId) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("status", PayContract.Status.VALID);
         return userWithholdContractMapper.selectOne(sqlQuery);
     }
 
