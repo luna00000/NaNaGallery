@@ -5,16 +5,45 @@
 
     <insert id="addReadTimeTrade" useGeneratedKeys="true" keyProperty="tradeId">
         <![CDATA[
-            insert into ReadTimeTrade
-            (TradeId, TradeNo, UserId, Days, Money, TradeStatus, PayMethod, Platform, DeviceId, ChannelId, Ip, CreateTime, UpdateTime, Status, GoodId, Withhold)
-            values
-            (seq, #{tradeNo}, #{userId}, #{days}, #{money}, #{tradeStatus}, #{payMethod}, #{platform}, #{deviceId}, #{channelId}, #{ip}, #{createTime}, #{updateTime}, #{status}, #{goodId}, #{withhold})
+            insert into ReadTimeTrade(TradeId,
+                                      TradeNo,
+                                      UserId,
+                                      Days,
+                                      Money,
+                                      TradeStatus,
+                                      PayMethod,
+                                      Platform,
+                                      DeviceId,
+                                      ChannelId,
+                                      Ip,
+                                      CreateTime,
+                                      UpdateTime,
+                                      Status,
+                                      GoodId,
+                                      Withhold)
+            values (seq,
+                    #{tradeNo},
+                    #{userId},
+                    #{days},
+                    #{money},
+                    #{tradeStatus},
+                    #{payMethod},
+                    #{platform},
+                    #{deviceId},
+                    #{channelId},
+                    #{ip},
+                    #{createTime},
+                    #{updateTime},
+                    #{status},
+                    #{goodId},
+                    #{withhold})
         ]]>
     </insert>
 
     <select id="getTradeByTradeNo" parameterType="map" resultType="ReadTimeTrade">
         <![CDATA[
-            select * from ReadTimeTrade
+            select *
+            from ReadTimeTrade
             where TradeNo = #{tradeNo}
         ]]>
     </select>
@@ -22,7 +51,7 @@
     <update id="updateReadTimeTradeAsPaid" parameterType="map">
         <![CDATA[
             update ReadTimeTrade
-            set TradeStatus = 10, PayTime = #{payTime}, UpdateTime = unix_timestamp()*1000
+            set TradeStatus = 10, PayTime = #{payTime}, UpdateTime = unix_timestamp() * 1000
             where TradeId = #{tradeId} and TradeStatus = 0
         ]]>
     </update>
@@ -41,8 +70,18 @@
     <update id="updateTradeAsClosed" parameterType="map">
         <![CDATA[
             update ReadTimeTrade
-            set TradeStatus = 20, UpdateTime = unix_timestamp()*1000
+            set TradeStatus = 20, UpdateTime = unix_timestamp() * 1000
             where TradeId = #{tradeId} and TradeStatus = 0
         ]]>
     </update>
+
+    <select id="getLastWithholdTrade" resultType="ReadTimeTrade">
+        <![CDATA[
+            select *
+            from ReadTimeTrade
+            where TradeStatus = 10 and UserId = #{userId} and Withhold = 1
+            order by PayTime desc
+            limit 1;
+        ]]>
+    </select>
 </mapper>

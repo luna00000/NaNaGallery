@@ -15,12 +15,15 @@ import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
+import com.netease.snailreader.service.readtime.impl.business.facade.UserWithholdFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 
@@ -41,6 +44,9 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
 
     @Autowired
     private ItunesService itunesService;
+
+    @Autowired
+    private UserWithholdFacade userWithholdFacade;
 
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
@@ -187,6 +193,17 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
             return 0;
         }
         return iapBinds.get(0).getExpireTime();
+    }
+
+    @Override
+    public WithholdInfo getWithholdInfo(long userId) throws ReadTimeServiceException {
+        return userWithholdFacade.getWithholdInfo(userId);
+    }
+
+    @Override
+    public boolean getContractTradeStatus(String tradeNo) throws ReadTimeServiceException {
+        ReadTimeTrade trade = readTimeTradeService.getTradeByTradeNo(tradeNo);
+        return trade != null && trade.getTradeStatus() == TradeStatus.PAID;
     }
 
     private IapReceiptInfo toIapReceiptInfo(String receipt, ItunesService.ReceiptInfo receiptInfo) {

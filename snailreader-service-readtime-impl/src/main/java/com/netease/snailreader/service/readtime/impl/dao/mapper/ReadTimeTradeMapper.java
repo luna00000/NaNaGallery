@@ -21,4 +21,6 @@ public interface ReadTimeTradeMapper {
     List<ReadTimeTrade> getByPageQuery(SqlPageQuery sqlPageQuery);
 
     int updateTradeAsClosed(@Param("tradeId") long tradeId);
+
+    ReadTimeTrade getLastWithholdTrade(@Param("userId") long userid);
 }

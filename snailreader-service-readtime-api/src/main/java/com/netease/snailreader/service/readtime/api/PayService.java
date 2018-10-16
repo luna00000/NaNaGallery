@@ -11,6 +11,7 @@ import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
 /**
@@ -197,4 +198,18 @@ public interface PayService {
      * @param userId 用户id
      */
     long getAppleIapExpireTime(long userId) throws ReadTimeServiceException;
+
+    /**
+     * 获取安卓自动续费信息
+     *
+     * @param userId 用户id
+     */
+    WithholdInfo getWithholdInfo(long userId) throws ReadTimeServiceException;
+
+    /**
+     * 获取支付中签约的订单信息
+     *
+     * @param tradeNo 订单号
+     */
+    boolean getContractTradeStatus(String tradeNo) throws ReadTimeServiceException;
 }

@@ -9,7 +9,9 @@ import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeTradeMapper;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
@@ -58,5 +60,9 @@ public class ReadTimeTradeService {
 
     public int updateTradeAsClosed(long tradeId) {
         return readTimeTradeMapper.updateTradeAsClosed(tradeId);
+    }
+
+    public ReadTimeTrade getLastWithholdTrade(long userId) {
+        return readTimeTradeMapper.getLastWithholdTrade(userId);
     }
 }
