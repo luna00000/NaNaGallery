@@ -33,7 +33,7 @@ import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivit
 @Service
 public class UserBalanceServiceImpl implements UserBalanceService {
 
-    private static final Logger logger = LoggerFactory.getLogger(UserBalanceServiceImpl.class);
+    private final Logger logger = LoggerFactory.getLogger(getClass());
 
     @Autowired
     private TransactionSupport transactionSupport;

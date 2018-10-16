@@ -45,7 +45,11 @@ public enum PropertyName implements StringEnum {
     SEND_SHARE_READ_INVITE_MESSAGE("SEND_SHARE_READ_INVITE_MESSAGE"),
 
     //余额迁移
-    TRANSFER_BALANCE("TRANSFER_BALANCE");
+    TRANSFER_BALANCE("TRANSFER_BALANCE"),
+
+    //蜗牛壳迁移
+    TRANSFER_COIN("TRANSFER_COIN"),
+    ;
 
     private PropertyName(String stringValue) {
         this.stringValue = stringValue;
