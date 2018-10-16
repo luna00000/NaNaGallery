@@ -16,8 +16,9 @@ import com.netease.snailreader.service.readtime.impl.business.facade.RechargeFac
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.RechargeTradeService;
-import com.netease.snailreader.service.readtime.impl.business.service.UserWithholdContractService;
-import com.netease.snailreader.service.readtime.impl.business.service.UserWithholdRecordService;
+import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
+import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
+import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdRecordService;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
@@ -26,8 +27,8 @@ import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
 import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
-import com.netease.snailreader.service.readtime.impl.entity.UserWithholdContract;
-import com.netease.snailreader.service.readtime.impl.entity.UserWithholdRecord;
+import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
+import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdRecord;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayConstants;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayContractNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayNotify;
@@ -62,6 +63,9 @@ public class PayCallbackSupport extends PaySupport {
 
     @Autowired
     private UserWithholdRecordService userWithholdRecordService;
+
+    @Autowired
+    private UserWithholdGoodService userWithholdGoodService;
 
     @SuppressWarnings("unchecked")
     public PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException {
@@ -169,10 +173,12 @@ public class PayCallbackSupport extends PaySupport {
             userWithholdContractService.updateSignContract(id, notify.getContractId(), wxPlanId);
             UserWithholdRecord record = UserWithholdRecord.newInstance(id, contract.getUserId(), notify.toJsonString());
             userWithholdRecordService.addUserWithholdRecord(record);
+            userWithholdGoodService.updateContractGood(contract.getUserId(), contract.getId());
         } else if (contractAction.equals(PayContract.Action.DELETE.getStringValue())) {
             logger.info("DELETE");
             userWithholdContractService.updateCancelContract(notify.getContractId());
             userWithholdRecordService.updateCancelUserWithholdRecord(id, notify.toJsonString());
+            userWithholdGoodService.updateContractCancel(contract.getUserId(), contract.getId());
         }
         return result.setSuccess(true).setReturnMsg(successMsg);
     }

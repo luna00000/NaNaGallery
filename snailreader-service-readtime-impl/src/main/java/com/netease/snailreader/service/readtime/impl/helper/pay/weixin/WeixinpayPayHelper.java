@@ -9,14 +9,17 @@ import org.springframework.stereotype.Service;
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
+import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.business.service.UserService;
-import com.netease.snailreader.service.readtime.impl.business.service.UserWithholdContractService;
+import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
+import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.entity.User;
-import com.netease.snailreader.service.readtime.impl.entity.UserWithholdContract;
+import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
+import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
 /**
@@ -33,6 +36,9 @@ public class WeixinpayPayHelper implements PayHelper {
 
     @Autowired
     private UserWithholdContractService userWithholdContractService;
+
+    @Autowired
+    private UserWithholdGoodService userWithholdGoodService;
 
     @Override
     public boolean support(PayMethod payMethod) {
@@ -52,6 +58,9 @@ public class WeixinpayPayHelper implements PayHelper {
                 UserWithholdContract contract = UserWithholdContract
                         .newInstance(trade.getUserId(), PayContract.Type.WEIXIN);
                 userWithholdContractService.addUserWithholdContract(contract);
+                UserWithholdGood userWithholdGood = UserWithholdGood
+                        .newInstance(contract.getId(), trade.getUserId(), ((ReadTimeGood) good).getGoodId());
+                userWithholdGoodService.addUserWithholdGood(userWithholdGood);
                 if (extraMap == null) {
                     extraMap = new HashMap<String, String>();
                 }

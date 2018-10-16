@@ -7,9 +7,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.netease.snailreader.common.component.page.SqlPageQuery;
-import com.netease.snailreader.service.readtime.impl.business.service.UserWithholdContractService;
+import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
-import com.netease.snailreader.service.readtime.impl.entity.UserWithholdContract;
+import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 
 /**
  * @author xuqiang
