@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
-import com.netease.snailreader.service.readtime.api.entity.pay.ContractStatus;
 import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
@@ -198,11 +197,6 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     @Override
     public WithholdInfo getWithholdInfo(long userId) throws ReadTimeServiceException {
         return contractFacade.getWithholdInfo(userId);
-    }
-
-    @Override
-    public ContractStatus getContractStatus(long userId, String tradeNo) throws ReadTimeServiceException {
-        return contractFacade.getContractStatus(userId, tradeNo);
     }
 
     private IapReceiptInfo toIapReceiptInfo(String receipt, ItunesService.ReceiptInfo receiptInfo) {
