@@ -134,9 +134,10 @@ public interface UserCoinService {
      * @return 商品信息
      */
     CoinGood getGood(long goodId) throws ReadTimeServiceException;
-    
+
     /**
      * 获取商品列表
+     *
      * @param goodIds 商品id列表
      * @return 商品信息列表
      */
@@ -173,5 +174,14 @@ public interface UserCoinService {
      * @param platform    平台
      * @param deviceId    设备id
      */
-    void addShareReadFreeBook(long userId, long shareReadId, long bookId, String platform, String deviceId);
+    void addShareReadFreeBook(long userId, long shareReadId, long bookId, String platform,
+                              String deviceId) throws ReadTimeServiceException;
+
+    /**
+     * 用户蜗牛壳迁移
+     *
+     * @param fromUserId 迁出的用户id
+     * @param toUserId   迁入的用户id
+     */
+    void transferCoin(long fromUserId, long toUserId) throws ReadTimeServiceException;
 }

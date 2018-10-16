@@ -132,8 +132,12 @@ public class LocalUserCoinService {
         return delegate.getConvertedTimes(userId);
     }
 
+    public Map<String, Map<Integer, UserCoin>> getUserCoinMap(long userId, boolean useCache) {
+        return delegate.getUserCoinMapByPlatformType(userId, useCache);
+    }
+
     public Map<String, Integer> getPlatformCoinMap(long userId, boolean useCache) {
-        Map<String, Map<Integer, UserCoin>> map = delegate.getUserCoinMapByPlatformType(userId, useCache);
+        Map<String, Map<Integer, UserCoin>> map = getUserCoinMap(userId, useCache);
         Map<String, Integer> result = new HashMap<>();
         for (Map.Entry<String, Map<Integer, UserCoin>> entry : map.entrySet()) {
             result.put(entry.getKey(), sumCoins(entry.getValue()));
@@ -160,7 +164,7 @@ public class LocalUserCoinService {
         }
         platform = PlatformUtil.toTradePlatform(platform);
 
-        Map<Integer, UserCoin> userCoinMap = delegate.getUserCoinMapByPlatformType(userId, useCache).get(platform);
+        Map<Integer, UserCoin> userCoinMap = getUserCoinMap(userId, useCache).get(platform);
         if (userCoinMap == null) {
             userCoinMap = new HashMap<>();
         }
