@@ -39,6 +39,34 @@ public interface PayContract {
         }
     }
 
+    enum GoodStatus implements IntEnum {
+
+        // 已创建，未确认
+        CREATE(-1),
+
+        // 无效
+        INVALID(0),
+
+        // 有效
+        VALID(1);
+
+        private int intValue;
+
+        GoodStatus(int intValue) {
+            this.intValue = intValue;
+        }
+
+        @Override
+        public int getIntValue() {
+            return intValue;
+        }
+
+        @Override
+        public boolean isNull() {
+            return false;
+        }
+    }
+
     enum Type implements IntEnum {
 
         // 微信

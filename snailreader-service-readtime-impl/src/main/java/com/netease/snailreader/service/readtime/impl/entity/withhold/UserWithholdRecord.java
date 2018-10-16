@@ -1,4 +1,4 @@
-package com.netease.snailreader.service.readtime.impl.entity;
+package com.netease.snailreader.service.readtime.impl.entity.withhold;
 
 import java.io.Serializable;
 

@@ -1,4 +1,4 @@
-package com.netease.snailreader.service.readtime.impl.business.service;
+package com.netease.snailreader.service.readtime.impl.business.service.withhold;
 
 import java.util.List;
 
@@ -9,10 +9,9 @@ import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
-import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
-import com.netease.snailreader.service.readtime.impl.dao.mapper.UserWithholdContractMapper;
-import com.netease.snailreader.service.readtime.impl.entity.UserWithholdContract;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.withhold.UserWithholdContractMapper;
+import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 
 /**
  * @author xuqiang
