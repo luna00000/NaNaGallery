@@ -39,7 +39,7 @@ public class UserWithholdGoodService {
         SqlUpdate sqlUpdate1 = new SqlUpdate().setLiteral("status", PayContract.GoodStatus.VALID.getIntValue())
                                               .whereEquals("id", contractId).andEquals("userId", userId)
                                               .andEquals("status", PayContract.GoodStatus.CREATE.getIntValue());
-        return userWithholdGoodMapper.update(sqlUpdate, null);
+        return userWithholdGoodMapper.update(sqlUpdate1, null);
     }
 
     @Transactional(rollbackFor = Exception.class)

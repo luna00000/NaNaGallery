@@ -7,7 +7,6 @@ import java.util.Set;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
-import com.netease.snailreader.service.readtime.api.entity.pay.ContractStatus;
 import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
@@ -206,12 +205,4 @@ public interface PayService {
      * @param userId 用户id
      */
     WithholdInfo getWithholdInfo(long userId) throws ReadTimeServiceException;
-
-    /**
-     * 获取支付中签约的订单信息
-     *
-     * @param userId  用户id
-     * @param tradeNo 订单号
-     */
-    ContractStatus getContractStatus(long userId, String tradeNo) throws ReadTimeServiceException;
 }
