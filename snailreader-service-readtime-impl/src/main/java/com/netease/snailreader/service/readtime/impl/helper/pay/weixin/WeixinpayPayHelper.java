@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
@@ -47,6 +48,7 @@ public class WeixinpayPayHelper implements PayHelper {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Object getPayParams(PayTrade trade, Good good, String notifyUrl,
                                Map<String, String> extraMap) throws Exception {
         String tradeNo = trade.getPlatformTradeNo();
@@ -69,7 +71,7 @@ public class WeixinpayPayHelper implements PayHelper {
                         .newInstance(contract.getId(), trade.getUserId(), goodId);
                 userWithholdGoodService.addUserWithholdGood(userWithholdGood);
                 if (extraMap == null) {
-                    extraMap = new HashMap<String, String>();
+                    extraMap = new HashMap<>();
                 }
                 User user = userService.getUser(trade.getUserId());
                 extraMap.put("planId", WeixinpayConstants.PLAN_ID);

@@ -11,6 +11,8 @@ public class AlipayConstants {
 
     public static final String APP_ID = "2016102902398343";
 
+    public static final String PARTNER_ID = "2088521154473884";
+
     /**
      * 商户的私钥信息
      */
