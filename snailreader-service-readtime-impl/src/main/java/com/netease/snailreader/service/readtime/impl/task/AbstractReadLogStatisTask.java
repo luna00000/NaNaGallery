@@ -239,7 +239,6 @@ public abstract class AbstractReadLogStatisTask {
             getReadLogStatisService().addStatis(statises);
 
             boolean hasSend = propertiesService.getBoolean(userId, PropertyName.SEND_SHARE_READ_INVITE_MESSAGE, false);
-            logger.info("debugger {}, {}", userId, hasSend);
             if (!hasSend) {
                 String key = keyMaker.make("sendShareReadInviteMessageLock", userId);
                 if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
@@ -249,7 +248,6 @@ public abstract class AbstractReadLogStatisTask {
                 JsonNode jsonNode = JacksonUtil.readTree(config);
                 int minReadSeconds = jsonNode.get("minReadSeconds").asInt(3600);
                 int recentDays = jsonNode.get("recentDays").asInt(10);
-                logger.info("debugger {}, {}", minReadSeconds, recentDays);
                 int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(recentDays).withMillisOfDay(0).getMillis());
                 List<ReadLogStatis> readLogStatis = getReadLogStatisService()
                         .getRecentBookStatis(bookIds, userId, minReadSeconds, oldestDayTime);
@@ -274,7 +272,6 @@ public abstract class AbstractReadLogStatisTask {
                     String message = jsonNode.get("message").asText();
                     message = helper.replacePlaceholders(message, properties);
                     User user = userService.getUser(userId);
-                    logger.info("debugger {} {}", pushMessage, message);
                     for (int i = 0; i < 3; i++) {
                         try {
                             yunXinService
