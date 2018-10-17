@@ -1,5 +1,12 @@
 package com.netease.snailreader.service.readtime.impl.business.service.withhold;
 
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,11 +49,24 @@ public class UserWithholdGoodService {
         return userWithholdGoodMapper.update(sqlUpdate1, null);
     }
 
-    @Transactional(rollbackFor = Exception.class)
     public int updateContractCancel(long userId, long contractId) {
         SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("status", PayContract.GoodStatus.INVALID.getIntValue())
                                              .whereEquals("id", contractId).andEquals("userId", userId)
                                              .andEquals("status", PayContract.GoodStatus.VALID.getIntValue());
         return userWithholdGoodMapper.update(sqlUpdate, null);
+    }
+
+    public Map<Long, Long> getUserWithholdGoodMap(Collection<Long> userIds) {
+        if (CollectionUtils.isEmpty(userIds)) {
+            return Collections.emptyMap();
+        }
+        SqlQuery sqlQuery = new SqlQuery().whereIn("userId", userIds)
+                                          .andEquals("status", PayContract.GoodStatus.VALID.getIntValue());
+        List<UserWithholdGood> userWithholdGoods = userWithholdGoodMapper.selectListNoLimit(sqlQuery);
+        Map<Long, Long> userWithholdGoodMap = new HashMap<>(userWithholdGoods.size());
+        for (UserWithholdGood userWithholdGood : userWithholdGoods) {
+            userWithholdGoodMap.put(userWithholdGood.getUserId(), userWithholdGood.getGoodId());
+        }
+        return userWithholdGoodMap;
     }
 }

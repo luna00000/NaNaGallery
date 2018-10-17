@@ -69,8 +69,8 @@ public class PayCallbackSupport extends PaySupport {
 
     @SuppressWarnings("unchecked")
     public PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException {
-        AbstractPayNotify notify = null;
-        String successMsg = null;
+        AbstractPayNotify notify;
+        String successMsg;
         if (PayPlatform.WEIXINPAY.is(payPlatform)) {
             notify = new WeixinpayNotify((String) callback);
             successMsg = WeixinpayConstants.SUCCESS_MSG;
@@ -104,7 +104,6 @@ public class PayCallbackSupport extends PaySupport {
 
     @SuppressWarnings("unchecked")
     public ContractCallbackResult contractCallback(Object callback, String platform) throws ReadTimeServiceException {
-        logger.info("handle {} contract callback: {}", platform, callback);
         AbstractContractNotify notify;
         String successMsg;
         if (PayPlatform.WEIXINPAY.is(platform)) {
@@ -121,12 +120,10 @@ public class PayCallbackSupport extends PaySupport {
             logger.error("{} validate sign error, contractId: {}", className, notify.getInnerContractId());
             return new ContractCallbackResult().setReturnMsg(successMsg);
         }
-        logger.info("valid sign successfully");
         if (!notify.isSuccess()) {
             logger.error("{} callback non success, contractId: {}", className, notify.getInnerContractId());
             return new ContractCallbackResult().setReturnMsg(successMsg);
         }
-        logger.info("valid success successfully");
         return readTimeContractCallback(notify, successMsg);
     }
 
@@ -165,17 +162,18 @@ public class PayCallbackSupport extends PaySupport {
             return result.setReturnMsg(successMsg);
         }
         if (contractAction.equals(PayContract.Action.ADD.getStringValue())) {
-            logger.info("ADD");
             String wxPlanId = null;
+            String alipayId = null;
             if (notify instanceof WeixinContractNotify) {
                 wxPlanId = ((WeixinContractNotify) notify).getPlanId();
+            } else if (notify instanceof AlipayContractNotify) {
+                alipayId = ((AlipayContractNotify) notify).getAlipayUserId();
             }
-            userWithholdContractService.updateSignContract(id, notify.getContractId(), wxPlanId);
+            userWithholdContractService.updateSignContract(id, notify.getContractId(), wxPlanId, alipayId);
             UserWithholdRecord record = UserWithholdRecord.newInstance(id, contract.getUserId(), notify.toJsonString());
             userWithholdRecordService.addUserWithholdRecord(record);
             userWithholdGoodService.updateContractGood(contract.getUserId(), contract.getId());
         } else if (contractAction.equals(PayContract.Action.DELETE.getStringValue())) {
-            logger.info("DELETE");
             userWithholdContractService.updateCancelContract(notify.getContractId());
             userWithholdRecordService.updateCancelUserWithholdRecord(id, notify.toJsonString());
             userWithholdGoodService.updateContractCancel(contract.getUserId(), contract.getId());

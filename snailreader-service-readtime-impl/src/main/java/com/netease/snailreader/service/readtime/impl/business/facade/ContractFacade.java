@@ -37,7 +37,7 @@ public class ContractFacade {
             withholdInfo.setWithhold(true);
             withholdInfo.setContractTime(contract.getContractTime());
             withholdInfo.setContractType(contract.getType());
-            ReadTimeTrade trade = readTimeTradeService.getLastWithholdTrade(userId);
+            ReadTimeTrade trade = readTimeTradeService.getLastPaidWithholdTrade(userId);
             if (trade != null) {
                 withholdInfo.setLastWithholdTime(trade.getPayTime());
             }
