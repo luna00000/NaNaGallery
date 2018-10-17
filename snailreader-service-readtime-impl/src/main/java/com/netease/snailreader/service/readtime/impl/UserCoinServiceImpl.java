@@ -18,12 +18,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.google.common.base.Function;
+import com.google.common.collect.FluentIterable;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.netease.snailreader.common.component.adapter.ValueSupplier;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.UserCoinService;
@@ -417,5 +420,49 @@ public class UserCoinServiceImpl implements UserCoinService {
                 return totalCoin;
             }
         });
+    }
+
+    @Override
+    public void copyExchange(long fromUserId, long toUserId, String platform) throws ReadTimeServiceException {
+        if (fromUserId == toUserId) {
+            throw new IllegalArgumentException("fromUserId = toUserId");
+        }
+
+        if (propertiesService.get(fromUserId, PropertyName.TRANSFER_BOOK_EXCHANGE) != null) {
+            return;
+        }
+
+        long anchor = 0;
+        for (; ; ) {
+            SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
+            sqlPageQuery.whereEquals("UserId", fromUserId).andEquals("Status", 0).andGreaterThan("Id", anchor)
+                        .orderAsc("Id");
+            List<BookExchangeRecord> records = bookExchangeService.getRecords(sqlPageQuery);
+            if (records.isEmpty()) {
+                break;
+            }
+
+            anchor = records.get(records.size() - 1).getId();
+
+            List<BookExchangeInfo> infos = FluentIterable.from(records).transform(
+                    new Function<BookExchangeRecord, BookExchangeInfo>() {
+                        @Override
+                        public BookExchangeInfo apply(BookExchangeRecord input) {
+                            BookExchangeInfo info = new BookExchangeInfo();
+                            info.setBookId(input.getBookId());
+                            info.setOriginalUseCoins(input.getOriginalUseCoins());
+                            info.setFinalUseCoins(0);
+                            return info;
+                        }
+                    }).toList();
+            int exchangeType = BookExchangeType.TRANSFER_COPY.getIntValue();
+            exchangeBook(toUserId, infos, platform, null, exchangeType);
+
+            if (records.size() < 1000) {
+                break;
+            }
+        }
+
+        propertiesService.set(fromUserId, PropertyName.TRANSFER_BOOK_EXCHANGE, "true");
     }
 }
