@@ -49,6 +49,9 @@ public enum PropertyName implements StringEnum {
 
     //蜗牛壳迁移
     TRANSFER_COIN("TRANSFER_COIN"),
+
+    //兑换书籍迁移
+    TRANSFER_BOOK_EXCHANGE("TRANSFER_BOOK_EXCHANGE"),
     ;
 
     private PropertyName(String stringValue) {
