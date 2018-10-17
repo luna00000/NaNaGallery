@@ -60,7 +60,7 @@ public class WithholdPayTask {
     private WeixinpayPay weixinpayPay;
 
     // @Scheduled(cron = "0 0 */1 * * ?")
-    @PostConstruct
+    // @PostConstruct
     public void execute() {
         long userId = 50003532L;
         UserWithholdContract contract = userWithholdContractService.getUserContract(userId);
