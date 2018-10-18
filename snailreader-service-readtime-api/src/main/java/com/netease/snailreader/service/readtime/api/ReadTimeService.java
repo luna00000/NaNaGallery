@@ -112,6 +112,22 @@ public interface ReadTimeService {
     int getTotalReadTimes(long userId) throws ReadTimeServiceException;
 
     /**
+     * 获取用户APP所有产生的阅读时长（非有效阅读时长）
+     *
+     * @param userId 用户id
+     * @return 用户的阅读时长（秒）
+     */
+    int getTotalReadTimesWithLegacy(long userId) throws ReadTimeServiceException;
+
+    /**
+     * 用户阅读历史复制（只复制总的阅读时间）
+     *
+     * @param fromUserId 迁出的用户id
+     * @param toUserId   迁入的用户id
+     */
+    void copyLegacyReadTimes(long fromUserId, long toUserId) throws ReadTimeServiceException;
+
+    /**
      * 余额购买时长
      *
      * @param userId   用户id

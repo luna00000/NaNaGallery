@@ -11,6 +11,7 @@ import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadLogLegacyService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.ReadFreeType;
@@ -26,6 +27,9 @@ public class ReadDataAdapter {
 
     @Autowired
     private ExpireReadTimeService expireReadTimeService;
+
+    @Autowired
+    private ReadLogLegacyService readLogLegacyService;
 
     @Autowired
     private Delegate delegate;
@@ -44,6 +48,9 @@ public class ReadDataAdapter {
 
         @Autowired
         private ReadLogStatisService readLogStatisService;
+
+        @Autowired
+        private ReadLogLegacyService readLogLegacyService;
 
         public long getDayZeroTime(long time) {
             return DateUtil.getDayZeroTime(time).getMillis();
@@ -117,6 +124,11 @@ public class ReadDataAdapter {
             SqlQuery sqlQuery = new SqlQuery();
             sqlQuery.whereEquals("UserId", userId).andLessThan("DayTime", dayTime);
             return readLogStatisService.sumReadTimes(sqlQuery);
+        }
+
+        @SingleCache(namespace = "readTimesLegacy", key = "#userId", expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
+        public int getTotalLegacyReadTimes(long userId) {
+            return readLogLegacyService.getTotalReadTimes(userId);
         }
     }
 
@@ -201,10 +213,25 @@ public class ReadDataAdapter {
     }
 
     /**
-     * 获取用户所有的阅读时长
+     * 获取用户所有的阅读时长（不包含复制的）
      */
     public int getTotalReadTimes(long userId) {
         long time = System.currentTimeMillis();
         return getTotalReadTimesBefore(userId, time) + getDayReadTimes(userId, time);
+    }
+
+    /**
+     * 获取用户所有的阅读时长（包括复制的）
+     */
+    public int getTotalReadTimesWithLegacy(long userId) {
+        return getTotalReadTimes(userId) + delegate.getTotalLegacyReadTimes(userId);
+    }
+
+    /**
+     * 用户阅读历史复制（只复制总的阅读时间）
+     */
+    public void copyLegacyReadTimes(long fromUserId, long toUserId) {
+        int totalReadTimes = getTotalReadTimes(fromUserId);
+        readLogLegacyService.add(toUserId, totalReadTimes, fromUserId);
     }
 }

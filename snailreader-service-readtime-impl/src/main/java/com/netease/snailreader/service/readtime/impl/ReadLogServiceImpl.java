@@ -36,11 +36,12 @@ public class ReadLogServiceImpl implements ReadLogService {
     @Override
     public void addReadLogV2(long userId, String readLogs,
                              Map<String, Object> extraMap) throws ReadTimeServiceException {
-    	this.addReadLogV3(userId, readLogs, extraMap);
+        this.addReadLogV3(userId, readLogs, extraMap);
     }
-    
-	@Override
-	public ReadLogResult addReadLogV3(long userId, String readLogs,Map<String, Object> extraMap) throws ReadTimeServiceException {
+
+    @Override
+    public ReadLogResult addReadLogV3(long userId, String readLogs,
+                                      Map<String, Object> extraMap) throws ReadTimeServiceException {
         if (extraMap == null) {
             extraMap = new HashMap<>();
         }
@@ -53,7 +54,7 @@ public class ReadLogServiceImpl implements ReadLogService {
 
         List<ReadLog> readLogList = new LinkedList<>(Arrays.asList(JacksonUtil.readValue(readLogs, ReadLog[].class)));
         return readLogFacade.addReadLog(userId, readLogList, clientInfo);
-	}
+    }
 
     @Override
     public long getLastReadTime(long bookId, long userId) throws ReadTimeServiceException {
@@ -64,5 +65,4 @@ public class ReadLogServiceImpl implements ReadLogService {
     public Map<Long, Long> getLastReadTime(long bookId, Collection<Long> userIds) throws ReadTimeServiceException {
         return readLogFacade.getLastReadTime(bookId, userIds);
     }
-
 }
