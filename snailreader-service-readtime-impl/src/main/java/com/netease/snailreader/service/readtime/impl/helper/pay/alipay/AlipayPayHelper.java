@@ -66,7 +66,7 @@ public class AlipayPayHelper implements PayHelper {
             userWithholdGoodService.addUserWithholdGood(userWithholdGood);
             return alipayPay
                     .getAppContractPayParams(config, goodsName, goodsName, tradeNo, contract.getId(), trade.getUserId(),
-                                             moneyInCents, notifyUrl);
+                                             moneyInCents, notifyUrl, AlipayConstants.CONTRACT_NOTIFY_URL);
         } else {
             return alipayPay.getAppPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl,
                                              extraMap);

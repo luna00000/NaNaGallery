@@ -4,18 +4,18 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.annotation.PostConstruct;
-
-import org.apache.commons.lang3.StringUtils;
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.network.NetworkUtil;
+import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayPay;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
@@ -25,6 +25,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTr
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
@@ -39,11 +40,15 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.Weixinpay
  * <p>
  * 支付宝 微信自动续费任务
  */
-// @Component
-@Service
+@Component
 public class WithholdPayTask {
 
     protected static final Logger logger = LoggerFactory.getLogger("PAY");
+
+    protected final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
+
+    @Autowired
+    private NkvService nkvService;
 
     @Autowired
     private UserWithholdContractService userWithholdContractService;
@@ -64,8 +69,11 @@ public class WithholdPayTask {
     private WeixinpayPay weixinpayPay;
 
     // @Scheduled(cron = "0 0 */1 * * ?")
-    @PostConstruct
     public void execute() {
+        String lockKey = keyMaker.make("witholdPayTask");
+        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_TEN_MINUTES)) {
+            return;
+        }
         long id = -1;
         while (true) {
             SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 500)
@@ -117,9 +125,15 @@ public class WithholdPayTask {
                 doWithhold(contract, readTimeGood);
             }
         }
+        for (int i = 0; i < 3; i++) {
+            if (nkvService.unlock(lockKey)) {
+                break;
+            }
+        }
     }
 
-    private void doWithhold(UserWithholdContract contract, ReadTimeGood readTimeGood) {
+    @Transactional(rollbackFor = Exception.class)
+    public void doWithhold(UserWithholdContract contract, ReadTimeGood readTimeGood) {
         try {
             if (PayContract.Type.ALIPAY.getIntValue() == contract.getType()) {
                 ReadTimeTrade trade = ReadTimeTrade
@@ -130,10 +144,25 @@ public class WithholdPayTask {
                 int moneyInCents = trade.getTradeMoneyInCents();
                 String goodsName = AlipayConstants.GOODS_NAME;
                 readTimeTradeService.addReadTimeTrade(trade);
-                alipayPay.withhold(AlipayConfig.APP_WITHHOLD, goodsName, goodsName, tradeNo, contract.getContractId(),
-                                   moneyInCents, contract.getAlipayId(), AlipayConstants.PAY_NOTIFY_URL);
-                logger.info("success withhold user: {}, contract: {} good: {} with alipay", contract.getUserId(),
-                            contract.getId(), readTimeGood.getGoodId());
+                Map<String, String> result = alipayPay
+                        .withhold(AlipayConfig.APP_WITHHOLD, goodsName, goodsName, tradeNo, contract.getContractId(),
+                                  moneyInCents, contract.getAlipayId(), AlipayConstants.PAY_NOTIFY_URL);
+                if ("T".equals(result.get("alipay.is_success"))) {
+                    String orderCode = result.get("alipay.response.alipay.result_code");
+                    if ("ORDER_SUCCESS_PAY_SUCCESS".equals(orderCode)) {
+                        logger.info("success withhold user: {}, contract: {} good: {} with alipay",
+                                    contract.getUserId(), contract.getId(), readTimeGood.getGoodId());
+                        return;
+                    } else if ("ORDER_FAIL".equals(orderCode)) {
+                        String detailErrorCode = result.get("alipay.response.alipay.detail_error_code");
+                        // 处理用户已解约或合约过期且后台未更新的情况
+                        if ("AGREEMENT_NOT_EXIST".equals(detailErrorCode)) {
+                            userWithholdContractService.updateCancelContract(contract.getContractId());
+                        }
+                    }
+                }
+                readTimeTradeService.updateTradeAsClosed(trade.getTradeId());
+                logger.error("{} withhold error: {}, pay closed", contract.getId(), result.toString());
             } else if (PayContract.Type.WEIXIN.getIntValue() == contract.getType()) {
                 ReadTimeTrade trade = ReadTimeTrade
                         .newInstance(contract.getUserId(), readTimeGood, PayMethod.WEIXINPAY_SDK,
@@ -147,21 +176,22 @@ public class WithholdPayTask {
                 Map<String, String> result = weixinpayPay
                         .withhold(WeixinpayConfig.PAP, contract.getContractId(), tradeNo, moneyInCents, body, ip,
                                   WeixinpayConstants.PAY_NOTIFY_URL, null);
-                if (StringUtils.equals(result.get("return_code"), "SUCCESS") &&
-                    StringUtils.equals(result.get("result_code"), "SUCCESS")) {
+                if ("SUCCESS".equals(result.get("return_code")) && "SUCCESS".equals(result.get("result_code"))) {
                     logger.info("success withhold user: {}, contract: {} good: {} with weixinpay", contract.getUserId(),
                                 contract.getId(), readTimeGood.getGoodId());
-                } else if (StringUtils.equals(result.get("return_code"), "SUCCESS") &&
-                           StringUtils.equals(result.get("result_code"), "FAIL")) {
+                    return;
+                } else if ("SUCCESS".equals(result.get("return_code")) && "FAIL".equals(result.get("result_code"))) {
                     // 处理用户已解约或合约过期且后台未更新的情况
-                    if (StringUtils.equals(result.get("err_code"), "CONTRACT_NOT_EXIST")) {
+                    if ("CONTRACT_NOT_EXIST".equals(result.get("err_code"))) {
                         userWithholdContractService.updateCancelContract(contract.getContractId());
                     }
                 }
-                logger.error("{} withhold error: {}", contract.getId(), result.toString());
+                readTimeTradeService.updateTradeAsClosed(trade.getTradeId());
+                logger.error("{} withhold error: {}, pay closed.", contract.getId(), result.toString());
             }
         } catch (Exception e) {
             logger.error("{} withhold error: {}", contract.getId(), e.getMessage());
+            throw new RuntimeException(e);
         }
     }
 

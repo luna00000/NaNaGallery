@@ -32,4 +32,8 @@ public class AlipayConstants {
 
     public static final String PAY_NOTIFY_URL = CommonConfig.DEV_MODE ? "https://testp.du.163.com/pay/callback/alipay"
                                                                       : "https://p.du.163.com/pay/callback/alipay";
+
+    public static final String CONTRACT_NOTIFY_URL =
+            CommonConfig.DEV_MODE ? "https://testp.du.163.com/pay/callback/alipay/contract"
+                                  : "https://p.du.163.com/pay/callback/alipay/contract";
 }
