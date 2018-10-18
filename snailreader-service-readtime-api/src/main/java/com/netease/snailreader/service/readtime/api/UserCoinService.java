@@ -186,7 +186,7 @@ public interface UserCoinService {
     void transferCoin(long fromUserId, long toUserId) throws ReadTimeServiceException;
 
     /**
-     * 用户兑换书籍迁移
+     * 用户兑换书籍复制
      *
      * @param fromUserId 迁出的用户id
      * @param toUserId   迁入的用户id
