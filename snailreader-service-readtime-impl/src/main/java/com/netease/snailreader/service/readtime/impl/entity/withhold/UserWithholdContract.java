@@ -31,6 +31,8 @@ public class UserWithholdContract implements Serializable {
 
     private long uncontractTime;
 
+    private String alipayId;
+
     public long getId() {
         return id;
     }
@@ -101,6 +103,14 @@ public class UserWithholdContract implements Serializable {
 
     public void setUncontractTime(long uncontractTime) {
         this.uncontractTime = uncontractTime;
+    }
+
+    public String getAlipayId() {
+        return alipayId;
+    }
+
+    public void setAlipayId(String alipayId) {
+        this.alipayId = alipayId;
     }
 
     public static UserWithholdContract newInstance(long userId, PayContract.Type type) {

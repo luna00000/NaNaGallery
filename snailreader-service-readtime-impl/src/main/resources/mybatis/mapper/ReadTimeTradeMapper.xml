@@ -5,38 +5,8 @@
 
     <insert id="addReadTimeTrade" useGeneratedKeys="true" keyProperty="tradeId">
         <![CDATA[
-            insert into ReadTimeTrade(TradeId,
-                                      TradeNo,
-                                      UserId,
-                                      Days,
-                                      Money,
-                                      TradeStatus,
-                                      PayMethod,
-                                      Platform,
-                                      DeviceId,
-                                      ChannelId,
-                                      Ip,
-                                      CreateTime,
-                                      UpdateTime,
-                                      Status,
-                                      GoodId,
-                                      Withhold)
-            values (seq,
-                    #{tradeNo},
-                    #{userId},
-                    #{days},
-                    #{money},
-                    #{tradeStatus},
-                    #{payMethod},
-                    #{platform},
-                    #{deviceId},
-                    #{channelId},
-                    #{ip},
-                    #{createTime},
-                    #{updateTime},
-                    #{status},
-                    #{goodId},
-                    #{withhold})
+            insert into ReadTimeTrade(TradeId, TradeNo, UserId, Days, Money, TradeStatus, PayMethod, Platform, DeviceId, ChannelId, Ip, CreateTime, UpdateTime, Status, GoodId, Withhold)
+            values (seq, #{tradeNo}, #{userId}, #{days}, #{money}, #{tradeStatus}, #{payMethod}, #{platform}, #{deviceId}, #{channelId}, #{ip}, #{createTime}, #{updateTime}, #{status}, #{goodId}, #{withhold})
         ]]>
     </insert>
 
@@ -75,7 +45,7 @@
         ]]>
     </update>
 
-    <select id="getLastWithholdTrade" resultType="ReadTimeTrade">
+    <select id="getLastPaidWithholdTrade" resultType="ReadTimeTrade">
         <![CDATA[
             select *
             from ReadTimeTrade

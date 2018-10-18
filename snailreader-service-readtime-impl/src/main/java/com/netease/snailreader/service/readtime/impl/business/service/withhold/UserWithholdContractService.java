@@ -1,6 +1,8 @@
 package com.netease.snailreader.service.readtime.impl.business.service.withhold;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -26,8 +28,13 @@ public class UserWithholdContractService {
         return userWithholdContractMapper.count(sqlQuery);
     }
 
-    public List<UserWithholdContract> getContracts(SqlPageQuery sqlPageQuery) {
-        return userWithholdContractMapper.selectList(sqlPageQuery);
+    public Map<Long, UserWithholdContract> getContractMap(SqlPageQuery sqlPageQuery) {
+        List<UserWithholdContract> contracts = userWithholdContractMapper.selectList(sqlPageQuery);
+        Map<Long, UserWithholdContract> contractMap = new HashMap<>(contracts.size());
+        for (UserWithholdContract contract : contracts) {
+            contractMap.put(contract.getUserId(), contract);
+        }
+        return contractMap;
     }
 
     public UserWithholdContract getContractById(long id) {
@@ -47,13 +54,14 @@ public class UserWithholdContractService {
         return userWithholdContractMapper.insertOne(sqlInsert, contract);
     }
 
-    public int updateSignContract(long id, String contractId, String wxPlanId) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setFields("contractId", "wxPlanId", "status", "contractTime")
+    public int updateSignContract(long id, String contractId, String wxPlanId, String alipayId) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields("contractId", "wxPlanId", "status", "contractTime", "alipayId")
                                              .whereEquals("id", id);
         UserWithholdContract contract = new UserWithholdContract();
         contract.setId(id);
         contract.setContractId(contractId);
         contract.setWxPlanId(wxPlanId);
+        contract.setAlipayId(alipayId);
         contract.setStatus(PayContract.Status.VALID.getIntValue());
         contract.setContractTime(System.currentTimeMillis());
         return userWithholdContractMapper.update(sqlUpdate, contract);

@@ -1,7 +1,12 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -62,7 +67,37 @@ public class ReadTimeTradeService {
         return readTimeTradeMapper.updateTradeAsClosed(tradeId);
     }
 
-    public ReadTimeTrade getLastWithholdTrade(long userId) {
-        return readTimeTradeMapper.getLastWithholdTrade(userId);
+    public ReadTimeTrade getLastPaidWithholdTrade(long userId) {
+        return readTimeTradeMapper.getLastPaidWithholdTrade(userId);
+    }
+
+    public Map<Long, ReadTimeTrade> getLastPaidWithholdTradeMap(Collection<Long> userIds) {
+        if (CollectionUtils.isEmpty(userIds)) {
+            return Collections.emptyMap();
+        }
+        SqlQuery sqlQuery = new SqlQuery().columns("UserId", "max(PayTime)")
+                                          .whereEquals("TradeStatus", TradeStatus.PAID.getIntValue())
+                                          .andEquals("Withhold", 1).andIn("UserId", userIds).groupBy("UserId");
+        List<ReadTimeTrade> readTimeTrades = readTimeTradeMapper.selectListNoLimit(sqlQuery);
+        Map<Long, ReadTimeTrade> readTimeTradeMap = new HashMap<>(readTimeTrades.size());
+        for (ReadTimeTrade readTimeTrade : readTimeTrades) {
+            readTimeTradeMap.put(readTimeTrade.getUserId(), readTimeTrade);
+        }
+        return readTimeTradeMap;
+    }
+
+    public Map<Long, ReadTimeTrade> getUnconfirmedWithholdTradeMap(Collection<Long> userIds) {
+        if (CollectionUtils.isEmpty(userIds)) {
+            return Collections.emptyMap();
+        }
+        SqlQuery sqlQuery = new SqlQuery().columns("UserId", "max(CreateTime)")
+                                          .whereEquals("TradeStatus", TradeStatus.UNPAID.getIntValue())
+                                          .andEquals("Withhold", 1).andIn("UserId", userIds).groupBy("UserId");
+        List<ReadTimeTrade> readTimeTrades = readTimeTradeMapper.selectListNoLimit(sqlQuery);
+        Map<Long, ReadTimeTrade> readTimeTradeMap = new HashMap<>(readTimeTrades.size());
+        for (ReadTimeTrade readTimeTrade : readTimeTrades) {
+            readTimeTradeMap.put(readTimeTrade.getUserId(), readTimeTrade);
+        }
+        return readTimeTradeMap;
     }
 }
