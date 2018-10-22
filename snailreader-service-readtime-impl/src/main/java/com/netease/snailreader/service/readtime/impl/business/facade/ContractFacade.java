@@ -5,10 +5,8 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
-import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
 
@@ -17,9 +15,6 @@ import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithhol
  */
 @Service
 public class ContractFacade {
-
-    @Autowired
-    private ReadTimeTradeService readTimeTradeService;
 
     @Autowired
     private ReadTimeGoodService readTimeGoodService;
@@ -37,11 +32,8 @@ public class ContractFacade {
             withholdInfo.setWithhold(true);
             withholdInfo.setContractTime(contract.getContractTime());
             withholdInfo.setContractType(contract.getType());
-            ReadTimeTrade trade = readTimeTradeService.getLastPaidWithholdTrade(userId);
-            if (trade != null) {
-                withholdInfo.setLastWithholdTime(trade.getPayTime());
-            }
             UserWithholdGood withholdGood = userWithholdGoodService.getUserWithholdGood(userId);
+            withholdInfo.setNextWithholdTime(withholdGood.getNextWithholdTime());
             withholdInfo.setWithholdGood(readTimeGoodService.getGood(withholdGood.getGoodId()));
         } else {
             withholdInfo.setWithhold(false);

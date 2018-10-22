@@ -2,7 +2,9 @@ package com.netease.snailreader.service.readtime.impl.task;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
@@ -30,6 +32,7 @@ import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
+import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayConfig;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayConstants;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayConfig;
@@ -68,7 +71,7 @@ public class WithholdPayTask {
     @Autowired
     private WeixinpayPay weixinpayPay;
 
-    @Scheduled(cron = "0 0 */1 * * ?")
+    // @Scheduled(cron = "0 0 */1 * * ?")
     public void execute() {
         String lockKey = keyMaker.make("witholdPayTask");
         if (!nkvService.getLock(lockKey, DateConstants.SECONDS_TEN_MINUTES)) {
@@ -85,35 +88,26 @@ public class WithholdPayTask {
             }
             id = getMaxId(validContractMap.values());
 
-            // 获取上次成功自动扣费时间
-            Map<Long, ReadTimeTrade> lastPaidWithholdTradeMap = readTimeTradeService
-                    .getLastPaidWithholdTradeMap(validContractMap.keySet());
-            // 获取用户的自动续费商品信息
-            Map<Long, Long> userWithholdGoodMap = userWithholdGoodService
-                    .getUserWithholdGoodMap(validContractMap.keySet());
-            Map<Long, ReadTimeGood> readTimeGoodMap = readTimeGoodService.getGoodMap(userWithholdGoodMap.values());
+            long rechargeTime = new DateTime().plusDays(1).getMillis();
+            Map<Long, UserWithholdGood> userWithholdGoodMap = userWithholdGoodService
+                    .getRechargeableGoodMap(validContractMap.keySet(), rechargeTime);
+            Set<Long> goodIds = new HashSet<>();
+            for (UserWithholdGood value : userWithholdGoodMap.values()) {
+                goodIds.add(value.getGoodId());
+            }
+            Map<Long, ReadTimeGood> readTimeGoodMap = readTimeGoodService.getGoodMap(goodIds);
             Map<Long, ReadTimeGood> userReadTimeGoodMap = new HashMap<>(readTimeGoodMap.size());
-            for (Map.Entry<Long, Long> entry : userWithholdGoodMap.entrySet()) {
-                userReadTimeGoodMap.put(entry.getKey(), readTimeGoodMap.get(entry.getValue()));
+            for (Map.Entry<Long, UserWithholdGood> entry : userWithholdGoodMap.entrySet()) {
+                userReadTimeGoodMap.put(entry.getKey(), readTimeGoodMap.get(entry.getValue().getGoodId()));
             }
-            // 过滤未到扣费时间的签约
-            for (ReadTimeTrade readTimeTrade : lastPaidWithholdTradeMap.values()) {
-                long userId = readTimeTrade.getUserId();
-                ReadTimeGood readTimeGood = userReadTimeGoodMap.get(userId);
-                long withholdTime = new DateTime(readTimeTrade.getPayTime()).plusDays(readTimeGood.getDays() - 1)
-                                                                            .getMillis();
-                if (withholdTime > System.currentTimeMillis()) {
-                    validContractMap.remove(userId);
-                }
-            }
-
-            // 过滤已发起但未确认订单的签约，避免重复扣费
+            // 过滤已发起但未确认状态的订单，避免重复扣费
             Map<Long, ReadTimeTrade> unconfirmedWithholdTradeMap = readTimeTradeService
                     .getUnconfirmedWithholdTradeMap(validContractMap.keySet());
             for (ReadTimeTrade readTimeTrade : unconfirmedWithholdTradeMap.values()) {
                 long userId = readTimeTrade.getUserId();
                 ReadTimeGood readTimeGood = userReadTimeGoodMap.get(userId);
-                long lastWithholdTime = new DateTime().minusDays(readTimeGood.getDays() - 1).getMillis();
+                long lastWithholdTime = new DateTime(userWithholdGoodMap.get(userId).getNextWithholdTime())
+                        .minusDays(readTimeGood.getDays()).getMillis();
                 if (readTimeTrade.getCreateTime() > lastWithholdTime) {
                     validContractMap.remove(userId);
                 }
@@ -161,7 +155,6 @@ public class WithholdPayTask {
                         }
                     }
                 }
-                readTimeTradeService.updateTradeAsClosed(trade.getTradeId());
                 logger.error("{} withhold error: {}, pay closed", contract.getId(), result.toString());
             } else if (PayContract.Type.WEIXIN.getIntValue() == contract.getType()) {
                 ReadTimeTrade trade = ReadTimeTrade
@@ -186,7 +179,6 @@ public class WithholdPayTask {
                         userWithholdContractService.updateCancelContract(contract.getContractId());
                     }
                 }
-                readTimeTradeService.updateTradeAsClosed(trade.getTradeId());
                 logger.error("{} withhold error: {}, pay closed.", contract.getId(), result.toString());
             }
         } catch (Exception e) {

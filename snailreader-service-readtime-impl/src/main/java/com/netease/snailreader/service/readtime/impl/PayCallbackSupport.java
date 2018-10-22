@@ -3,6 +3,7 @@ package com.netease.snailreader.service.readtime.impl;
 import java.util.Map;
 import java.util.Set;
 
+import org.joda.time.DateTime;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,7 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
 import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
+import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdRecord;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayConstants;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayContractNotify;
@@ -127,7 +129,8 @@ public class PayCallbackSupport extends PaySupport {
         return readTimeContractCallback(notify, successMsg);
     }
 
-    private PayCallbackResult readTimeTradeCallback(AbstractPayNotify notify, String successMsg) {
+    @Transactional(rollbackFor = Exception.class)
+    public PayCallbackResult readTimeTradeCallback(AbstractPayNotify notify, String successMsg) {
         PayCallbackResult result = new PayCallbackResult(notify.getTradeNo());
         ReadTimeTrade trade = readTimeTradeService.getTradeByTradeNo(notify.getTradeNo());
         if (trade == null) {
@@ -147,6 +150,9 @@ public class PayCallbackSupport extends PaySupport {
 
         Payment payment = Payment.newInstance(trade, notify);
         readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime());
+        if (trade.isWithhold()) {
+            userWithholdGoodService.updateNextWithholdTime(trade.getUserId(), notify.getPayTime());
+        }
 
         return result.setSuccess(true).setReturnMsg(successMsg);
     }
@@ -155,7 +161,7 @@ public class PayCallbackSupport extends PaySupport {
     ContractCallbackResult readTimeContractCallback(AbstractContractNotify notify, String successMsg) {
         ContractCallbackResult result = new ContractCallbackResult();
         String contractAction = notify.getContractAction();
-        long id = Integer.parseInt(notify.getInnerContractId());
+        long id = Long.parseLong(notify.getInnerContractId());
         UserWithholdContract contract = userWithholdContractService.getContractById(id);
         if (contract == null) {
             logger.error("can not find contract of contract:{}", notify.getInnerContractId());

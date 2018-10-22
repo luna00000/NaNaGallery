@@ -11,7 +11,7 @@ public class WithholdInfo implements Serializable {
 
     private boolean withhold;
 
-    private long lastWithholdTime;
+    private long nextWithholdTime;
 
     private int contractType;
 
@@ -27,12 +27,12 @@ public class WithholdInfo implements Serializable {
         this.withhold = withhold;
     }
 
-    public long getLastWithholdTime() {
-        return lastWithholdTime;
+    public long getNextWithholdTime() {
+        return nextWithholdTime;
     }
 
-    public void setLastWithholdTime(long lastWithholdTime) {
-        this.lastWithholdTime = lastWithholdTime;
+    public void setNextWithholdTime(long nextWithholdTime) {
+        this.nextWithholdTime = nextWithholdTime;
     }
 
     public int getContractType() {
