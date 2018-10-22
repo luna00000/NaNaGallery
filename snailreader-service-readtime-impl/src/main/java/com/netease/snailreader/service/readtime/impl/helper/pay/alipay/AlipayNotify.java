@@ -24,7 +24,8 @@ public class AlipayNotify extends AbstractAlipayNotify implements PayPlatformSou
         boolean valid = AlipayCore.validateSign(map, sign, getPublicKey());
         if (!valid) {
             String signType = map.remove("sign_type");
-            return signType.equalsIgnoreCase("RSA") && AlipayCore.validateSign(map, sign, getPublicKeyV1());
+            System.out.println("1");
+            return "RSA".equals(signType) && AlipayCore.validateSign(map, sign, getPublicKeyV1());
         } else {
             return true;
         }

@@ -14,11 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.network.NetworkUtil;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayPay;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
+import com.netease.snailreader.common.util.NetworkUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
@@ -68,7 +68,7 @@ public class WithholdPayTask {
     @Autowired
     private WeixinpayPay weixinpayPay;
 
-    // @Scheduled(cron = "0 0 */1 * * ?")
+    @Scheduled(cron = "0 0 */1 * * ?")
     public void execute() {
         String lockKey = keyMaker.make("witholdPayTask");
         if (!nkvService.getLock(lockKey, DateConstants.SECONDS_TEN_MINUTES)) {
