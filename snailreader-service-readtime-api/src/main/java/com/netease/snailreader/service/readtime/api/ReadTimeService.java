@@ -136,6 +136,14 @@ public interface ReadTimeService {
     void copyLegacyReadTimes(long fromUserId, long toUserId) throws ReadTimeServiceException;
 
     /**
+     * 用户可用阅读时长迁移
+     *
+     * @param fromUserId 迁出的用户id
+     * @param toUserId   迁入的用户id
+     */
+    void transferExpireReadTimes(long fromUserId, long toUserId) throws ReadTimeServiceException;
+
+    /**
      * 余额购买时长
      *
      * @param userId   用户id
