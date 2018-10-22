@@ -152,6 +152,11 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     }
 
     @Override
+    public void transferExpireReadTimes(long fromUserId, long toUserId) throws ReadTimeServiceException {
+        readTimeFacade.transferExpireReadTimes(fromUserId, toUserId);
+    }
+
+    @Override
     public void buy(final long userId, final ReadTimeGood good, final String platform, final String deviceId,
                     final boolean isUnlock, final boolean autoBuy) throws ReadTimeServiceException {
         ReadTimeGainWay readTimeGainWay = ReadTimeGainWay.BALANCE_BUY;

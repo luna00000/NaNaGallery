@@ -446,4 +446,42 @@ public class ReadTimeFacade {
         addDeadLineReadTime(deviceUserId, platform, deviceId, time, gainWay, relatedId, startTime, endTime,
                             deviceExpireReadTime);
     }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void transferExpireReadTimes(long fromUserId, long toUserId) {
+        List<IapBind> iapBinds = iapBindService.getIapBinds(fromUserId);
+        for (IapBind iapBind : iapBinds) {
+            iapBindService.unbindUserId(iapBind.getTransactionId());
+            iapBindService.bindUserId(iapBind.getTransactionId(), toUserId, iapBind.getExpireTime());
+        }
+
+        Set<Long> userIds = CollectionUtil.createSet(fromUserId, toUserId);
+        Map<Long, ExpireReadTime> expireReadTimeMap = expireReadTimeService.getExpireReadTimes(userIds);
+
+        long time = System.currentTimeMillis();
+        ExpireReadTime fromExpireReadTime = expireReadTimeMap.get(fromUserId);
+        long fromExpireTime = fromExpireReadTime == null ? 0 : fromExpireReadTime.getExpireTime();
+        if (fromExpireTime < time) {
+            return;
+        }
+
+        ExpireReadTime toExpireReadTime = expireReadTimeMap.get(toUserId);
+        long toExpireTime = toExpireReadTime == null ? 0 : toExpireReadTime.getExpireTime();
+        if (fromExpireTime <= toExpireTime) {
+            return;
+        }
+
+        long startTime = fromExpireTime;
+        long endTime = new DateTime(time).plusDays(1).withMillisOfDay(0).getMillis();
+        String platform = ClientPlatform.CLIENT.getStringValue();
+        String relatedId = String.valueOf(toUserId);
+        addDeadLineReadTime(fromUserId, platform, null, time, ReadTimeGainWay.TRANSFER_OUT.getIntValue(), relatedId,
+                            startTime, endTime, fromExpireReadTime);
+
+        startTime = toExpireTime;
+        endTime = fromExpireTime;
+        relatedId = String.valueOf(fromUserId);
+        addDeadLineReadTime(toUserId, platform, null, time, ReadTimeGainWay.TRANSFER_IN.getIntValue(), relatedId,
+                            startTime, endTime, toExpireReadTime);
+    }
 }
