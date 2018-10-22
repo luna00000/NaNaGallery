@@ -90,11 +90,11 @@ public class ReadTimeServiceImpl implements ReadTimeService {
                     readTimeGrantService.addGrant(grant);
 
                     String relatedId = String.valueOf(grant.getId());
-                    if(days > 0) {
+                    if (days > 0) {
                         readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, null);
-                    }
-                    else {
-                        readTimeFacade.takeBackDeadLineReadTime(userId, -days, gainWay, nowTime, relatedId, platform, null);
+                    } else {
+                        readTimeFacade
+                                .takeBackDeadLineReadTime(userId, -days, gainWay, nowTime, relatedId, platform, null);
                     }
                 }
             }
@@ -134,6 +134,16 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     @Override
     public int getTotalReadTimes(long userId) throws ReadTimeServiceException {
         return readDataAdapter.getTotalReadTimes(userId);
+    }
+
+    @Override
+    public int getTotalReadTimesWithLegacy(long userId) throws ReadTimeServiceException {
+        return readDataAdapter.getTotalReadTimesWithLegacy(userId);
+    }
+
+    @Override
+    public void copyLegacyReadTimes(long fromUserId, long toUserId) throws ReadTimeServiceException {
+        readDataAdapter.copyLegacyReadTimes(fromUserId, toUserId);
     }
 
     @Override
