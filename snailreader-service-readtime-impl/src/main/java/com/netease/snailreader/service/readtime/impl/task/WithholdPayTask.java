@@ -6,8 +6,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-import javax.annotation.PostConstruct;
-
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,55 +71,56 @@ public class WithholdPayTask {
     @Autowired
     private WeixinpayPay weixinpayPay;
 
-    // @Scheduled(cron = "0 0 */1 * * ?")
-    // @PostConstruct
+    @Scheduled(cron = "0 0 */1 * * ?")
     public void execute() {
         String lockKey = keyMaker.make("witholdPayTask");
         if (!nkvService.getLock(lockKey, DateConstants.SECONDS_TEN_MINUTES)) {
             return;
         }
         long id = -1;
+        long rechargeTime = new DateTime().plusDays(1).getMillis();
         while (true) {
             SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 500)
-                    .whereEquals("status", PayContract.Status.VALID.getIntValue()).andGreaterThan("id", id)
-                    .orderAsc("id");
-            Map<Long, UserWithholdContract> validContractMap = userWithholdContractService.getContractMap(sqlPageQuery);
-            if (validContractMap.size() <= 0) {
+                    .whereEquals("status", PayContract.GoodStatus.VALID.getIntValue())
+                    .andLessThan("nextWithholdTime", rechargeTime).andGreaterThan("id", id);
+            // contractId - UserWithholdGood
+            Map<Long, UserWithholdGood> withholds = userWithholdGoodService.getRechargeableGoodMap(sqlPageQuery);
+            if (withholds.size() <= 0) {
                 break;
             }
-            id = getMaxId(validContractMap.values());
+            id = getMaxId(withholds.values());
 
-            long rechargeTime = new DateTime().plusDays(1).getMillis();
-            Map<Long, UserWithholdGood> userWithholdGoodMap = userWithholdGoodService
-                    .getRechargeableGoodMap(validContractMap.keySet(), rechargeTime);
+            Map<Long, UserWithholdContract> contractMap = userWithholdContractService
+                    .getValidContracts(withholds.keySet());
+            // userId - UserWithholdGood
+            Map<Long, UserWithholdGood> validWithholds = new HashMap<>();
             Set<Long> goodIds = new HashSet<>();
-            for (UserWithholdGood value : userWithholdGoodMap.values()) {
-                goodIds.add(value.getGoodId());
-            }
-            Map<Long, ReadTimeGood> readTimeGoodMap = readTimeGoodService.getGoodMap(goodIds);
-            Map<Long, ReadTimeGood> userReadTimeGoodMap = new HashMap<>(readTimeGoodMap.size());
-            for (Map.Entry<Long, UserWithholdGood> entry : userWithholdGoodMap.entrySet()) {
-                userReadTimeGoodMap.put(entry.getKey(), readTimeGoodMap.get(entry.getValue().getGoodId()));
+            for (Long contractId : contractMap.keySet()) {
+                UserWithholdGood good = withholds.get(contractId);
+                validWithholds.put(good.getUserId(), good);
+                goodIds.add(good.getGoodId());
             }
             // 过滤已发起但未确认状态的订单，避免重复扣费
             Map<Long, ReadTimeTrade> unconfirmedWithholdTradeMap = readTimeTradeService
-                    .getUnconfirmedWithholdTradeMap(validContractMap.keySet());
+                    .getUnconfirmedWithholdTradeMap(validWithholds.keySet());
             for (ReadTimeTrade readTimeTrade : unconfirmedWithholdTradeMap.values()) {
                 long userId = readTimeTrade.getUserId();
-                ReadTimeGood readTimeGood = userReadTimeGoodMap.get(userId);
-                long lastWithholdTime = new DateTime(userWithholdGoodMap.get(userId).getNextWithholdTime())
-                        .minusDays(readTimeGood.getDays()).getMillis();
+                UserWithholdGood good = validWithholds.get(userId);
+                long lastWithholdTime = new DateTime(good.getNextWithholdTime()).minusDays(1).getMillis();
                 if (readTimeTrade.getCreateTime() > lastWithholdTime) {
-                    validContractMap.remove(userId);
+                    validWithholds.remove(userId);
                 }
             }
 
+            Map<Long, ReadTimeGood> readTimeGoodMap = readTimeGoodService.getGoodMap(goodIds);
             // 授权扣款
-            for (UserWithholdContract contract : validContractMap.values()) {
-                ReadTimeGood readTimeGood = userReadTimeGoodMap.get(contract.getUserId());
+            for (UserWithholdGood withhold : validWithholds.values()) {
+                ReadTimeGood readTimeGood = readTimeGoodMap.get(withhold.getGoodId());
+                UserWithholdContract contract = contractMap.get(withhold.getContractId());
                 doWithhold(contract, readTimeGood);
             }
         }
+
         for (int i = 0; i < 3; i++) {
             if (nkvService.unlock(lockKey)) {
                 break;
@@ -190,11 +189,11 @@ public class WithholdPayTask {
         }
     }
 
-    private long getMaxId(Collection<UserWithholdContract> contracts) {
+    private long getMaxId(Collection<UserWithholdGood> goods) {
         long maxId = Integer.MIN_VALUE;
-        for (UserWithholdContract contract : contracts) {
-            if (contract.getId() > maxId) {
-                maxId = contract.getId();
+        for (UserWithholdGood good : goods) {
+            if (good.getId() > maxId) {
+                maxId = good.getId();
             }
         }
         return maxId;

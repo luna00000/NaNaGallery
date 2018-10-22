@@ -1,16 +1,14 @@
 package com.netease.snailreader.service.readtime.impl.business.service.withhold;
 
-import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
@@ -33,17 +31,11 @@ public class UserWithholdGoodService {
         return userWithholdGoodMapper.selectOne(sqlQuery);
     }
 
-    public Map<Long, UserWithholdGood> getRechargeableGoodMap(Collection<Long> userIds, long rechargeableTime) {
-        if (CollectionUtils.isEmpty(userIds)) {
-            return Collections.emptyMap();
-        }
-        SqlQuery sqlQuery = new SqlQuery().whereIn("userId", userIds)
-                                          .andEquals("status", PayContract.GoodStatus.VALID.getIntValue())
-                                          .andLessThan("nextWithholdTime", rechargeableTime);
-        List<UserWithholdGood> userWithholdGoods = userWithholdGoodMapper.selectListNoLimit(sqlQuery);
+    public Map<Long, UserWithholdGood> getRechargeableGoodMap(SqlPageQuery sqlPageQuery) {
+        List<UserWithholdGood> userWithholdGoods = userWithholdGoodMapper.selectList(sqlPageQuery);
         Map<Long, UserWithholdGood> userWithholdGoodMap = new HashMap<>(userWithholdGoods.size());
         for (UserWithholdGood userWithholdGood : userWithholdGoods) {
-            userWithholdGoodMap.put(userWithholdGood.getUserId(), userWithholdGood);
+            userWithholdGoodMap.put(userWithholdGood.getContractId(), userWithholdGood);
         }
         return userWithholdGoodMap;
     }

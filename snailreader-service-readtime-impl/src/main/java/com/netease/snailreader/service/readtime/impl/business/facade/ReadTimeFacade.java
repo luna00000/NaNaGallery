@@ -449,6 +449,7 @@ public class ReadTimeFacade {
 
     @Transactional(rollbackFor = Exception.class)
     public void transferExpireReadTimes(long fromUserId, long toUserId) {
+        //todo 重复迁移
         List<IapBind> iapBinds = iapBindService.getIapBinds(fromUserId);
         for (IapBind iapBind : iapBinds) {
             iapBindService.unbindUserId(iapBind.getTransactionId());
