@@ -13,11 +13,17 @@ public class UserWithholdGood implements Serializable {
 
     private long id;
 
+    private long contractId;
+
     private long userId;
 
     private long goodId;
 
     private int status;
+
+    private int days;
+
+    private long nextWithholdTime;
 
     private long createTime;
 
@@ -61,11 +67,36 @@ public class UserWithholdGood implements Serializable {
         this.createTime = createTime;
     }
 
-    public static UserWithholdGood newInstance(long id, long userId, long goodId) {
+    public long getContractId() {
+        return contractId;
+    }
+
+    public void setContractId(long contractId) {
+        this.contractId = contractId;
+    }
+
+    public int getDays() {
+        return days;
+    }
+
+    public void setDays(int days) {
+        this.days = days;
+    }
+
+    public long getNextWithholdTime() {
+        return nextWithholdTime;
+    }
+
+    public void setNextWithholdTime(long nextWithholdTime) {
+        this.nextWithholdTime = nextWithholdTime;
+    }
+
+    public static UserWithholdGood newInstance(long contractId, long userId, long goodId, int days) {
         UserWithholdGood good = new UserWithholdGood();
-        good.setId(id);
+        good.setContractId(contractId);
         good.setGoodId(goodId);
         good.setUserId(userId);
+        good.setDays(days);
         good.setStatus(PayContract.GoodStatus.CREATE.getIntValue());
         good.setCreateTime(System.currentTimeMillis());
         return good;

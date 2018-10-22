@@ -28,12 +28,29 @@ public class UserWithholdGoodService {
     private UserWithholdGoodMapper userWithholdGoodMapper;
 
     public UserWithholdGood getUserWithholdGood(long userId) {
-        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("status", 1);
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId)
+                                          .andEquals("status", PayContract.GoodStatus.VALID.getIntValue());
         return userWithholdGoodMapper.selectOne(sqlQuery);
     }
 
+    public Map<Long, UserWithholdGood> getRechargeableGoodMap(Collection<Long> userIds, long rechargeableTime) {
+        if (CollectionUtils.isEmpty(userIds)) {
+            return Collections.emptyMap();
+        }
+        SqlQuery sqlQuery = new SqlQuery().whereIn("userId", userIds)
+                                          .andEquals("status", PayContract.GoodStatus.VALID.getIntValue())
+                                          .andLessThan("nextWithholdTime", rechargeableTime);
+        List<UserWithholdGood> userWithholdGoods = userWithholdGoodMapper.selectListNoLimit(sqlQuery);
+        Map<Long, UserWithholdGood> userWithholdGoodMap = new HashMap<>(userWithholdGoods.size());
+        for (UserWithholdGood userWithholdGood : userWithholdGoods) {
+            userWithholdGoodMap.put(userWithholdGood.getUserId(), userWithholdGood);
+        }
+        return userWithholdGoodMap;
+    }
+
     public int addUserWithholdGood(UserWithholdGood good) {
-        SqlInsert sqlInsert = new SqlInsert().mappingAllFields(UserWithholdGood.class);
+        SqlInsert sqlInsert = new SqlInsert().mappingAllFields(UserWithholdGood.class, "nextWithholdTime")
+                                             .mappingLiteral("id", "seq");
         return userWithholdGoodMapper.insertOne(sqlInsert, good);
     }
 
@@ -44,29 +61,22 @@ public class UserWithholdGoodService {
                                              .andEquals("status", PayContract.GoodStatus.VALID.getIntValue());
         userWithholdGoodMapper.update(sqlUpdate, null);
         SqlUpdate sqlUpdate1 = new SqlUpdate().setLiteral("status", PayContract.GoodStatus.VALID.getIntValue())
-                                              .whereEquals("id", contractId).andEquals("userId", userId)
+                                              .whereEquals("contractId", contractId).andEquals("userId", userId)
                                               .andEquals("status", PayContract.GoodStatus.CREATE.getIntValue());
         return userWithholdGoodMapper.update(sqlUpdate1, null);
     }
 
-    public int updateContractCancel(long userId, long contractId) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("status", PayContract.GoodStatus.INVALID.getIntValue())
-                                             .whereEquals("id", contractId).andEquals("userId", userId)
-                                             .andEquals("status", PayContract.GoodStatus.VALID.getIntValue());
+    public int updateNextWithholdTime(long userId, long payTime) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("nextWithholdTime", "days * 3600 * 1000 + " + payTime)
+                                             .whereEquals("userId", userId)
+                                             .andNotEquals("status", PayContract.GoodStatus.INVALID.getIntValue());
         return userWithholdGoodMapper.update(sqlUpdate, null);
     }
 
-    public Map<Long, Long> getUserWithholdGoodMap(Collection<Long> userIds) {
-        if (CollectionUtils.isEmpty(userIds)) {
-            return Collections.emptyMap();
-        }
-        SqlQuery sqlQuery = new SqlQuery().whereIn("userId", userIds)
-                                          .andEquals("status", PayContract.GoodStatus.VALID.getIntValue());
-        List<UserWithholdGood> userWithholdGoods = userWithholdGoodMapper.selectListNoLimit(sqlQuery);
-        Map<Long, Long> userWithholdGoodMap = new HashMap<>(userWithholdGoods.size());
-        for (UserWithholdGood userWithholdGood : userWithholdGoods) {
-            userWithholdGoodMap.put(userWithholdGood.getUserId(), userWithholdGood.getGoodId());
-        }
-        return userWithholdGoodMap;
+    public int updateContractCancel(long userId, long contractId) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("status", PayContract.GoodStatus.INVALID.getIntValue())
+                                             .whereEquals("contractId", contractId).andEquals("userId", userId)
+                                             .andEquals("status", PayContract.GoodStatus.VALID.getIntValue());
+        return userWithholdGoodMapper.update(sqlUpdate, null);
     }
 }

@@ -19,6 +19,7 @@ import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
+import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
@@ -61,14 +62,10 @@ public class WeixinpayPayHelper implements PayHelper {
                 UserWithholdContract contract = UserWithholdContract
                         .newInstance(trade.getUserId(), PayContract.Type.WEIXIN);
                 userWithholdContractService.addUserWithholdContract(contract);
-                long goodId;
-                if (good instanceof ReadTimeGood) {
-                    goodId = ((ReadTimeGood) good).getGoodId();
-                } else {
-                    goodId = ((RechargeGood) good).getRechargeGoodId();
-                }
+                long goodId = ((ReadTimeGood) good).getGoodId();
+                int days = ((ReadTimeGood) good).getDays();
                 UserWithholdGood userWithholdGood = UserWithholdGood
-                        .newInstance(contract.getId(), trade.getUserId(), goodId);
+                        .newInstance(contract.getId(), trade.getUserId(), goodId, days);
                 userWithholdGoodService.addUserWithholdGood(userWithholdGood);
                 if (extraMap == null) {
                     extraMap = new HashMap<>();

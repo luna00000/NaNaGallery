@@ -17,6 +17,7 @@ import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
+import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
@@ -55,14 +56,10 @@ public class AlipayPayHelper implements PayHelper {
             UserWithholdContract contract = UserWithholdContract
                     .newInstance(trade.getUserId(), PayContract.Type.ALIPAY);
             userWithholdContractService.addUserWithholdContract(contract);
-            long goodId;
-            if (good instanceof ReadTimeGood) {
-                goodId = ((ReadTimeGood) good).getGoodId();
-            } else {
-                goodId = ((RechargeGood) good).getRechargeGoodId();
-            }
+            long goodId = ((ReadTimeGood) good).getGoodId();
+            int days = ((ReadTimeGood) good).getDays();
             UserWithholdGood userWithholdGood = UserWithholdGood
-                    .newInstance(contract.getId(), trade.getUserId(), goodId);
+                    .newInstance(contract.getId(), trade.getUserId(), goodId, days);
             userWithholdGoodService.addUserWithholdGood(userWithholdGood);
             return alipayPay
                     .getAppContractPayParams(config, goodsName, goodsName, tradeNo, contract.getId(), trade.getUserId(),
