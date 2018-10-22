@@ -137,6 +137,11 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     }
 
     @Override
+    public int getTotalLegacyReadTimes(long userId) throws ReadTimeServiceException {
+        return readDataAdapter.getTotalLegacyReadTimes(userId);
+    }
+
+    @Override
     public int getTotalReadTimesWithLegacy(long userId) throws ReadTimeServiceException {
         return readDataAdapter.getTotalReadTimesWithLegacy(userId);
     }
