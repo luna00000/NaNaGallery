@@ -49,8 +49,7 @@ public class UserWithholdGoodService {
     }
 
     public int addUserWithholdGood(UserWithholdGood good) {
-        SqlInsert sqlInsert = new SqlInsert().mappingAllFields(UserWithholdGood.class, "nextWithholdTime")
-                                             .mappingLiteral("id", "seq");
+        SqlInsert sqlInsert = new SqlInsert().mappingAllFields(UserWithholdGood.class).mappingLiteral("id", "seq");
         return userWithholdGoodMapper.insertOne(sqlInsert, good);
     }
 

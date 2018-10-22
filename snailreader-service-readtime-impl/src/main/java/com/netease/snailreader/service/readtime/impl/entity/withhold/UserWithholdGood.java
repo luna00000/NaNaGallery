@@ -99,6 +99,7 @@ public class UserWithholdGood implements Serializable {
         good.setDays(days);
         good.setStatus(PayContract.GoodStatus.CREATE.getIntValue());
         good.setCreateTime(System.currentTimeMillis());
+        good.setNextWithholdTime(0L);
         return good;
     }
 }
