@@ -238,7 +238,14 @@ public class ReadDataAdapter {
      * 用户阅读历史复制（只复制总的阅读时间）
      */
     public void copyLegacyReadTimes(long fromUserId, long toUserId) {
-        int totalReadTimes = getTotalReadTimes(fromUserId);
-        readLogLegacyService.add(toUserId, totalReadTimes, fromUserId);
+        if (fromUserId == toUserId) {
+            throw new IllegalArgumentException("fromUserId = toUserId");
+        }
+
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("FromUserId", fromUserId);
+        if (readLogLegacyService.count(sqlQuery) <= 0) {
+            int totalReadTimes = getTotalReadTimes(fromUserId);
+            readLogLegacyService.add(toUserId, totalReadTimes, fromUserId);
+        }
     }
 }
