@@ -65,11 +65,18 @@ public class UserWithholdGoodService {
         return userWithholdGoodMapper.update(sqlUpdate1, null);
     }
 
-    public int updateNextWithholdTime(long userId, long payTime) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("nextWithholdTime", "days * 86400000 + " + payTime)
-                                             .whereEquals("userId", userId)
-                                             .andNotEquals("status", PayContract.GoodStatus.INVALID.getIntValue());
-        return userWithholdGoodMapper.update(sqlUpdate, null);
+    public void updateNextWithholdTime(long userId, long payTime) {
+        // 签约时支付对应的sql更新
+        SqlUpdate sqlUpdate1 = new SqlUpdate().setLiteral("nextWithholdTime", "days * 86400000 + " + payTime)
+                                              .whereEquals("userId", userId).andEquals("nextWithholdTime", 0)
+                                              .andNotEquals("status", PayContract.GoodStatus.INVALID.getIntValue());
+        userWithholdGoodMapper.update(sqlUpdate1, null);
+        // 后续自动续费的sql更新
+        SqlUpdate sqlUpdate2 = new SqlUpdate().setLiteral("nextWithholdTime", "nextWithholdTime + days * 86400000")
+                                              .whereEquals("userId", userId)
+                                              .andNotEquals("status", PayContract.GoodStatus.INVALID.getIntValue())
+                                              .andNotEquals("nextWithhold", 0);
+        userWithholdGoodMapper.update(sqlUpdate2, null);
     }
 
     public int updateContractCancel(long userId, long contractId) {
