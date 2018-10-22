@@ -104,7 +104,7 @@ public interface ReadTimeService {
     int getDayReadTimes(long userId, long nowTime) throws ReadTimeServiceException;
 
     /**
-     * 获取用户APP所有产生的阅读时长（非有效阅读时长）
+     * 获取用户APP所有产生的阅读时长（非有效阅读时长，不包含复制的时长）
      *
      * @param userId 用户id
      * @return 用户的阅读时长（秒）
@@ -112,7 +112,15 @@ public interface ReadTimeService {
     int getTotalReadTimes(long userId) throws ReadTimeServiceException;
 
     /**
-     * 获取用户APP所有产生的阅读时长（非有效阅读时长）
+     * 获取用户所有复制的阅读时长（非有效阅读时长）
+     *
+     * @param userId 用户id
+     * @return 用户的阅读时长（秒）
+     */
+    int getTotalLegacyReadTimes(long userId) throws ReadTimeServiceException;
+
+    /**
+     * 获取用户APP所有产生的阅读时长（非有效阅读时长，包含复制的时长）
      *
      * @param userId 用户id
      * @return 用户的阅读时长（秒）

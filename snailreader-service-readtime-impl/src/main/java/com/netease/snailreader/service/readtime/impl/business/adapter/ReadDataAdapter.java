@@ -221,10 +221,17 @@ public class ReadDataAdapter {
     }
 
     /**
+     * 获取用户所有复制的阅读时长
+     */
+    public int getTotalLegacyReadTimes(long userId) {
+        return delegate.getTotalLegacyReadTimes(userId);
+    }
+
+    /**
      * 获取用户所有的阅读时长（包括复制的）
      */
     public int getTotalReadTimesWithLegacy(long userId) {
-        return getTotalReadTimes(userId) + delegate.getTotalLegacyReadTimes(userId);
+        return getTotalReadTimes(userId) + getTotalLegacyReadTimes(userId);
     }
 
     /**
