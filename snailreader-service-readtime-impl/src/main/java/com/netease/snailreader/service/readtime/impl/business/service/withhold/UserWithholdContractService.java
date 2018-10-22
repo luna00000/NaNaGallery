@@ -1,9 +1,12 @@
 package com.netease.snailreader.service.readtime.impl.business.service.withhold;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -33,6 +36,20 @@ public class UserWithholdContractService {
         Map<Long, UserWithholdContract> contractMap = new HashMap<>(contracts.size());
         for (UserWithholdContract contract : contracts) {
             contractMap.put(contract.getUserId(), contract);
+        }
+        return contractMap;
+    }
+
+    public Map<Long, UserWithholdContract> getValidContracts(Collection<Long> contractIds) {
+        if (CollectionUtils.isEmpty(contractIds)) {
+            return Collections.emptyMap();
+        }
+        SqlQuery sqlQuery = new SqlQuery().whereIn("id", contractIds)
+                                          .andEquals("status", PayContract.Status.VALID.getIntValue());
+        List<UserWithholdContract> userWithholdContracts = userWithholdContractMapper.selectListNoLimit(sqlQuery);
+        Map<Long, UserWithholdContract> contractMap = new HashMap<>(userWithholdContracts.size());
+        for (UserWithholdContract contract : userWithholdContracts) {
+            contractMap.put(contract.getId(), contract);
         }
         return contractMap;
     }
