@@ -66,7 +66,7 @@ public class UserWithholdGoodService {
     }
 
     public int updateNextWithholdTime(long userId, long payTime) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("nextWithholdTime", "days * 3600 * 1000 + " + payTime)
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("nextWithholdTime", "days * 86400000 + " + payTime)
                                              .whereEquals("userId", userId)
                                              .andNotEquals("status", PayContract.GoodStatus.INVALID.getIntValue());
         return userWithholdGoodMapper.update(sqlUpdate, null);
