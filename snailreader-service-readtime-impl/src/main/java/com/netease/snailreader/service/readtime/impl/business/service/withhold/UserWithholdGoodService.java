@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,8 @@ import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithhol
  */
 @Service
 public class UserWithholdGoodService {
+
+    protected static final Logger logger = LoggerFactory.getLogger("PAY");
 
     @Autowired
     private UserWithholdGoodMapper userWithholdGoodMapper;
@@ -58,6 +62,13 @@ public class UserWithholdGoodService {
     }
 
     public void updateNextWithholdTime(long userId, long payTime) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("nextWithholdTime", 0)
+                                          .andNotEquals("status", PayContract.GoodStatus.INVALID.getIntValue());
+        List<UserWithholdGood> userWithholdGoods = userWithholdGoodMapper.selectListNoLimit(sqlQuery);
+        for (UserWithholdGood userWithholdGood : userWithholdGoods) {
+            logger.info("userId: {}, payTime: {}, days: {}, nextWithholdTime: {}", userId, payTime,
+                        userWithholdGood.getDays(), userWithholdGood.getNextWithholdTime());
+        }
         // 签约时支付对应的sql更新
         SqlUpdate sqlUpdate1 = new SqlUpdate().setLiteral("nextWithholdTime", "days * 86400000 + " + payTime)
                                               .whereEquals("userId", userId).andEquals("nextWithholdTime", 0)
