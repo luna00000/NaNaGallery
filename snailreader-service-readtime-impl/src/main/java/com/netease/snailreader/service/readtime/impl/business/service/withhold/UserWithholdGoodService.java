@@ -61,25 +61,21 @@ public class UserWithholdGoodService {
         return userWithholdGoodMapper.update(sqlUpdate1, null);
     }
 
-    public void updateNextWithholdTime(long userId, long payTime) {
-        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("nextWithholdTime", 0)
-                                          .andNotEquals("status", PayContract.GoodStatus.INVALID.getIntValue());
-        List<UserWithholdGood> userWithholdGoods = userWithholdGoodMapper.selectListNoLimit(sqlQuery);
-        for (UserWithholdGood userWithholdGood : userWithholdGoods) {
-            logger.info("userId: {}, payTime: {}, days: {}, nextWithholdTime: {}", userId, payTime,
-                        userWithholdGood.getDays(), userWithholdGood.getNextWithholdTime());
-        }
+    public int updateNextWithholdTime(long userId, long payTime) {
         // 签约时支付对应的sql更新
         SqlUpdate sqlUpdate1 = new SqlUpdate().setLiteral("nextWithholdTime", "days * 86400000 + " + payTime)
                                               .whereEquals("userId", userId).andEquals("nextWithholdTime", 0)
                                               .andNotEquals("status", PayContract.GoodStatus.INVALID.getIntValue());
-        userWithholdGoodMapper.update(sqlUpdate1, null);
+        int updateCount = userWithholdGoodMapper.update(sqlUpdate1, null);
+        if (updateCount > 0) {
+            return updateCount;
+        }
         // 后续自动续费的sql更新
         SqlUpdate sqlUpdate2 = new SqlUpdate().setLiteral("nextWithholdTime", "nextWithholdTime + days * 86400000")
                                               .whereEquals("userId", userId)
                                               .andNotEquals("status", PayContract.GoodStatus.INVALID.getIntValue())
                                               .andNotEquals("nextWithholdTime", 0);
-        userWithholdGoodMapper.update(sqlUpdate2, null);
+        return userWithholdGoodMapper.update(sqlUpdate2, null);
     }
 
     public int updateContractCancel(long userId, long contractId) {
