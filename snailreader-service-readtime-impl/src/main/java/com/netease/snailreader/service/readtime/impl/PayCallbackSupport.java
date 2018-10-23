@@ -3,7 +3,6 @@ package com.netease.snailreader.service.readtime.impl;
 import java.util.Map;
 import java.util.Set;
 
-import org.joda.time.DateTime;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +28,6 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
 import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
-import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdRecord;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayConstants;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayContractNotify;
