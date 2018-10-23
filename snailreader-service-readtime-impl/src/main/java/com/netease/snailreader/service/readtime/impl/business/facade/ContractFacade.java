@@ -33,6 +33,9 @@ public class ContractFacade {
             withholdInfo.setContractTime(contract.getContractTime());
             withholdInfo.setContractType(contract.getType());
             UserWithholdGood withholdGood = userWithholdGoodService.getUserWithholdGood(userId);
+            if (withholdGood == null) {
+                throw new IllegalStateException("userWithholdGood status not meet userWithholdContract");
+            }
             withholdInfo.setNextWithholdTime(withholdGood.getNextWithholdTime());
             withholdInfo.setWithholdGood(readTimeGoodService.getGood(withholdGood.getGoodId()));
         } else {
