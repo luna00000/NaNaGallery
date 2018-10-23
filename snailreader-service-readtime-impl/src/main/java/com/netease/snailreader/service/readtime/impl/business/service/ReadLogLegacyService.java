@@ -36,4 +36,8 @@ public class ReadLogLegacyService {
         ReadLogLegacy readLogLegacy = readLoglegacyMapper.selectOne(sqlQuery);
         return readLogLegacy == null ? 0 : (int) readLogLegacy.getTotalReadTimes();
     }
+
+    public int count(SqlQuery sqlQuery) {
+        return readLoglegacyMapper.count(sqlQuery);
+    }
 }

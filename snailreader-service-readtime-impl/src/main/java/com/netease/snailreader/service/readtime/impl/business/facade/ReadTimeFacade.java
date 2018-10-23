@@ -32,6 +32,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.ItunesServ
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
+import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserAccountService;
@@ -40,6 +41,7 @@ import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
@@ -86,6 +88,9 @@ public class ReadTimeFacade {
 
     @Autowired
     private LocalUserBalanceService localUserBalanceService;
+
+    @Autowired
+    private PropertiesService propertiesService;
 
     /**
      * 构造购买时长成功时发送的消息，用于发送通知消息
@@ -449,7 +454,14 @@ public class ReadTimeFacade {
 
     @Transactional(rollbackFor = Exception.class)
     public void transferExpireReadTimes(long fromUserId, long toUserId) {
-        //todo 重复迁移
+        if (fromUserId == toUserId) {
+            throw new IllegalArgumentException("fromUserId = toUserId");
+        }
+
+        if (propertiesService.get(fromUserId, PropertyName.TRANSFER_EXPIRE_READ_TIME) != null) {
+            return;
+        }
+
         List<IapBind> iapBinds = iapBindService.getIapBinds(fromUserId);
         for (IapBind iapBind : iapBinds) {
             iapBindService.unbindUserId(iapBind.getTransactionId());
@@ -463,12 +475,14 @@ public class ReadTimeFacade {
         ExpireReadTime fromExpireReadTime = expireReadTimeMap.get(fromUserId);
         long fromExpireTime = fromExpireReadTime == null ? 0 : fromExpireReadTime.getExpireTime();
         if (fromExpireTime < time) {
+            propertiesService.set(fromUserId, PropertyName.TRANSFER_EXPIRE_READ_TIME, "true");
             return;
         }
 
         ExpireReadTime toExpireReadTime = expireReadTimeMap.get(toUserId);
         long toExpireTime = toExpireReadTime == null ? 0 : toExpireReadTime.getExpireTime();
         if (fromExpireTime <= toExpireTime) {
+            propertiesService.set(fromUserId, PropertyName.TRANSFER_EXPIRE_READ_TIME, "true");
             return;
         }
 
@@ -484,5 +498,7 @@ public class ReadTimeFacade {
         relatedId = String.valueOf(fromUserId);
         addDeadLineReadTime(toUserId, platform, null, time, ReadTimeGainWay.TRANSFER_IN.getIntValue(), relatedId,
                             startTime, endTime, toExpireReadTime);
+
+        propertiesService.set(fromUserId, PropertyName.TRANSFER_EXPIRE_READ_TIME, "true");
     }
 }

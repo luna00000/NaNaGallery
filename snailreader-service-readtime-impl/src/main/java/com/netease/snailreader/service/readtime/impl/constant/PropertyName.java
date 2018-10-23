@@ -52,6 +52,9 @@ public enum PropertyName implements StringEnum {
 
     //兑换书籍迁移
     TRANSFER_BOOK_EXCHANGE("TRANSFER_BOOK_EXCHANGE"),
+
+    //可用阅读时长
+    TRANSFER_EXPIRE_READ_TIME("TRANSFER_EXPIRE_READ_TIME"),
     ;
 
     private PropertyName(String stringValue) {
