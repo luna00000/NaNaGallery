@@ -135,7 +135,8 @@ public class ReadTimeFacade {
         if (trade.getPayMethod().getPayPlatform() == PayPlatform.APPLE) {
             balancePlatform = ClientPlatform.IPHONE.getStringValue();
         }
-        UserBalanceGainWay balanceGainWay = UserBalanceGainWay.PAY_READ_TIME;
+        UserBalanceGainWay balanceGainWay =
+                trade.isWithhold() ? UserBalanceGainWay.PAY_READ_TIME_WITHHOLD : UserBalanceGainWay.PAY_READ_TIME;
         long goodId = trade.getGoodId();
         localUserBalanceService.addUserBalance(userId, trade.getMoney(), balanceGainWay.getIntValue(), relatedId,
                                                balanceGainWay.getDescription(), balancePlatform, deviceId, goodId);

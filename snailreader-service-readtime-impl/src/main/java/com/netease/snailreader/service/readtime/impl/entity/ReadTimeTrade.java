@@ -65,6 +65,9 @@ public class ReadTimeTrade implements Serializable, PayTrade {
     @JsonIgnore
     private boolean withhold;
 
+    @JsonIgnore
+    private String relatedId;
+
     public long getTradeId() {
         return tradeId;
     }
@@ -202,6 +205,14 @@ public class ReadTimeTrade implements Serializable, PayTrade {
 
     public void setWithhold(boolean withhold) {
         this.withhold = withhold;
+    }
+
+    public String getRelatedId() {
+        return relatedId;
+    }
+
+    public void setRelatedId(String relatedId) {
+        this.relatedId = relatedId;
     }
 
     @Override
