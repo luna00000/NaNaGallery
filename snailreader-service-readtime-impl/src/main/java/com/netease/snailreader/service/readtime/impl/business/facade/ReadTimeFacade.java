@@ -350,11 +350,11 @@ public class ReadTimeFacade {
                     iapBindService.updateExpireTime(iapBind, purchaseInfo.getExpireTime());
                 }
             } else {
-                //如果还未绑定过，则绑定到当前设备账号
-                userId = 0;
-                if (StringUtils.isNotBlank(deviceId)) {
-                    userId = userAccountService.getDeviceUserId(deviceId);
-                }
+                //如果还未绑定过，则绑定到当前设备账号(客户端1.7.5版本开始直接绑定在提交的账号)
+                // userId = 0;
+                // if (StringUtils.isNotBlank(deviceId)) {
+                //     userId = userAccountService.getDeviceUserId(deviceId);
+                // }
                 if (userId <= 0) {
                     logger.warn("device user not exists, purchaseInfo:{}, deviceId:{}", purchaseInfo.toJsonString(),
                                 deviceId);
