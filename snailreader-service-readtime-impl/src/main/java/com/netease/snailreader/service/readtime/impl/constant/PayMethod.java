@@ -12,6 +12,8 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.Weixinpay
  * @author baizhichao
  */
 public enum PayMethod implements StringEnum {
+    APP_BALANCE(PayPlatform.APP, "balance", null),
+
     APPLE_IAP(PayPlatform.APPLE, "iap", null),
 
     APPLE_IAP_SANDBOX(PayPlatform.APPLE, "iap.sandbox", null),
