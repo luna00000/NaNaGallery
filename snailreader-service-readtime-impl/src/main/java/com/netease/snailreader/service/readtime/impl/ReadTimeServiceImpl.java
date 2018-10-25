@@ -19,14 +19,17 @@ import com.netease.snailreader.service.readtime.impl.business.service.ExpireRead
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGrantService;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeGrant;
+import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 
 /**
  * @author baizhichao
@@ -90,11 +93,11 @@ public class ReadTimeServiceImpl implements ReadTimeService {
                     readTimeGrantService.addGrant(grant);
 
                     String relatedId = String.valueOf(grant.getId());
-                    if(days > 0) {
+                    if (days > 0) {
                         readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, null);
-                    }
-                    else {
-                        readTimeFacade.takeBackDeadLineReadTime(userId, -days, gainWay, nowTime, relatedId, platform, null);
+                    } else {
+                        readTimeFacade
+                                .takeBackDeadLineReadTime(userId, -days, gainWay, nowTime, relatedId, platform, null);
                     }
                 }
             }
@@ -137,6 +140,26 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     }
 
     @Override
+    public int getTotalLegacyReadTimes(long userId) throws ReadTimeServiceException {
+        return readDataAdapter.getTotalLegacyReadTimes(userId);
+    }
+
+    @Override
+    public int getTotalReadTimesWithLegacy(long userId) throws ReadTimeServiceException {
+        return readDataAdapter.getTotalReadTimesWithLegacy(userId);
+    }
+
+    @Override
+    public void copyLegacyReadTimes(long fromUserId, long toUserId) throws ReadTimeServiceException {
+        readDataAdapter.copyLegacyReadTimes(fromUserId, toUserId);
+    }
+
+    @Override
+    public void transferExpireReadTimes(long fromUserId, long toUserId) throws ReadTimeServiceException {
+        readTimeFacade.transferExpireReadTimes(fromUserId, toUserId);
+    }
+
+    @Override
     public void buy(final long userId, final ReadTimeGood good, final String platform, final String deviceId,
                     final boolean isUnlock, final boolean autoBuy) throws ReadTimeServiceException {
         ReadTimeGainWay readTimeGainWay = ReadTimeGainWay.BALANCE_BUY;
@@ -159,27 +182,35 @@ public class ReadTimeServiceImpl implements ReadTimeService {
         @Autowired
         private LocalUserBalanceService localUserBalanceService;
 
+        @Autowired
+        private ReadTimeTradeService readTimeTradeService;
+
+        @SuppressWarnings("deprecation")
         @Transactional(rollbackFor = Exception.class)
         @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "readtime.buy", body = "#returnValue")
         public Map<String, Object> buyReadTime(long userId, ReadTimeGood good, String platform, String deviceId,
                                                ReadTimeGainWay readTimeGainWay, UserBalanceGainWay balanceGainWay) {
             String relatedId = UUID.randomUUID().toString() + "#" + good.getGoodId();
-
             int days = good.getDays();
-            long time = System.currentTimeMillis();
-            readTimeFacade.addDeadLineReadTime(userId, days, readTimeGainWay.getIntValue(), time, relatedId, platform,
-                                               deviceId);
-
             int gainMoney = -good.getMoney();
-
             int gainWay = balanceGainWay.getIntValue();
             String description = balanceGainWay.getDescription();
             if (balanceGainWay == UserBalanceGainWay.BUY_READ_TIME) {
-                description = "购买" + days + "天时长";
+                description = String.format("购买%s天时长", days);
             }
             localUserBalanceService
                     .addUserBalance(userId, gainMoney, gainWay, relatedId, description, platform, deviceId,
                                     good.getGoodId());
+
+            long time = System.currentTimeMillis();
+            PayMethod payMethod = PayMethod.APP_BALANCE;
+            ReadTimeTrade trade = ReadTimeTrade.newInstance(userId, good, payMethod, platform, deviceId, null, null);
+            trade.setRelatedId(relatedId);
+            readTimeTradeService.addReadTimeTrade(trade);
+            readTimeTradeService.updateReadTimeTradeAsPaid(trade.getTradeId(), time);
+            readTimeFacade.addDeadLineReadTime(userId, days, readTimeGainWay.getIntValue(), time, relatedId, platform,
+                                               deviceId);
+
             Map<String, Object> map = new HashMap<>();
             map.put("userId", userId);
             map.put("relatedId", relatedId);

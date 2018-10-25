@@ -16,6 +16,10 @@ public class WeixinpayNotify extends AbstractWeixinpayNotify implements PayPlatf
     @Override
     protected String getApiKey(String tradeType) {
         WeixinpayConfig config = WeixinpayConfig.parse(tradeType);
+        // 兼容微信自动扣款回调
+        if (config == null && get("contract_id") != null) {
+            config = WeixinpayConfig.PAP;
+        }
         assert config != null;
         return config.getApiKey();
     }

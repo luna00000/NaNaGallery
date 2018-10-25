@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,5 +43,13 @@ public abstract class AbstractReadLogStatisService {
         sqlQuery.columns("sum(ReadTimes)");
         Integer result = getReadLogStatisIntegerMapper().partiallySelectOne(sqlQuery);
         return result == null ? 0 : result;
+    }
+
+    public List<ReadLogStatis> getRecentBookStatis(Set<Long> bookIds, long userId, int readTimes, int dayTime) {
+        SqlQuery sqlQuery = new SqlQuery().columns("BookId", "sum(ReadTimes) as ReadTimes", "max(DayTime) as DayTime");
+        sqlQuery.whereEquals("UserId", userId).andIn("BookId", bookIds, true).groupBy("BookId").having()
+                .whereGreaterThanEquals("ReadTimes", readTimes).andGreaterThanEquals("DayTime", dayTime)
+                .orderDesc("DayTime");
+        return getReadLogStatisMapper().partiallySelectListNoLimit(sqlQuery);
     }
 }

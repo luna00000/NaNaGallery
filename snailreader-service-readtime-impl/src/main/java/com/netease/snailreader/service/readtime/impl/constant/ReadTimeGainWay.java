@@ -8,6 +8,12 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  */
 public enum ReadTimeGainWay implements IntEnum {
 
+    //时长迁移
+    TRANSFER_IN(-51, ReadTimeType.DEAD_LINE),
+
+    //时长迁移
+    TRANSFER_OUT(-50, ReadTimeType.DEAD_LINE),
+
     //购买时长回收，不退款
     BUY_TAKE_BACK(-6, ReadTimeType.DEAD_LINE),
 

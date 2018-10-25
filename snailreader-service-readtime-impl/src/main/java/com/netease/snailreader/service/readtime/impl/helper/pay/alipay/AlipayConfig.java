@@ -9,19 +9,26 @@ import com.netease.snailreader.common.component.pay.alipay2.IAlipayConfig;
  */
 public enum AlipayConfig implements IAlipayConfig {
 
-    WAP(PayType.WAP, AlipayConstants.APP_ID, AlipayConstants.PRIVATE_KEY),
+    WAP(PayType.WAP, AlipayConstants.APP_ID, AlipayConstants.PARTNER_ID, AlipayConstants.PRIVATE_KEY),
 
-    APP(PayType.APP, AlipayConstants.APP_ID, AlipayConstants.PRIVATE_KEY);
+    APP(PayType.APP, AlipayConstants.APP_ID, AlipayConstants.PARTNER_ID, AlipayConstants.PRIVATE_KEY),
 
-    private AlipayConfig(PayType payType, String appId, String privateKey) {
+    APP_CONTRACT(PayType.APP_CONTRACT, AlipayConstants.APP_ID, AlipayConstants.PARTNER_ID, AlipayConstants.PRIVATE_KEY),
+
+    APP_WITHHOLD(PayType.APP_WITHHOLD, AlipayConstants.APP_ID, AlipayConstants.PARTNER_ID, AlipayConstants.PRIVATE_KEY);
+
+    private AlipayConfig(PayType payType, String appId, String partnerId, String privateKey) {
         this.payType = payType;
         this.appId = appId;
+        this.partnerId = partnerId;
         this.privateKey = privateKey;
     }
 
     private PayType payType;
 
     private String appId;
+
+    private String partnerId;
 
     private String privateKey;
 
@@ -33,6 +40,11 @@ public enum AlipayConfig implements IAlipayConfig {
     @Override
     public String getAppId() {
         return appId;
+    }
+
+    @Override
+    public String getPartnerId() {
+        return partnerId;
     }
 
     @Override

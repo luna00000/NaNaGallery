@@ -10,11 +10,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.service.readtime.api.PayService;
+import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
+import com.netease.snailreader.service.readtime.impl.business.facade.ContractFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
@@ -41,6 +44,9 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     @Autowired
     private ItunesService itunesService;
 
+    @Autowired
+    private ContractFacade contractFacade;
+
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
         return readTimeGoodService.getAvailableGoods();
@@ -50,7 +56,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     public ReadTimeGood getGood(long goodId) throws ReadTimeServiceException {
         return readTimeGoodService.getGood(goodId);
     }
-    
+
     @Override
     public Map<Long, ReadTimeGood> getGoodMap(Collection<Long> goodIds) {
         return readTimeGoodService.getGoodMap(goodIds);
@@ -103,6 +109,11 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     @Override
     public PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException {
         return super.payCallback(callback, payPlatform);
+    }
+
+    @Override
+    public ContractCallbackResult contractCallback(Object callback, String platform) throws ReadTimeServiceException {
+        return super.contractCallback(callback, platform);
     }
 
     @Override
@@ -181,6 +192,11 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
             return 0;
         }
         return iapBinds.get(0).getExpireTime();
+    }
+
+    @Override
+    public WithholdInfo getWithholdInfo(long userId) throws ReadTimeServiceException {
+        return contractFacade.getWithholdInfo(userId);
     }
 
     private IapReceiptInfo toIapReceiptInfo(String receipt, ItunesService.ReceiptInfo receiptInfo) {

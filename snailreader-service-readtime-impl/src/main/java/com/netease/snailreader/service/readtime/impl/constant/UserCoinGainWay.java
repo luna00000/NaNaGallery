@@ -7,6 +7,12 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  */
 public enum UserCoinGainWay implements IntEnum {
 
+    //账号余额迁移
+    TRANSFER_IN(-2),
+
+    //账号余额迁移
+    TRANSFER_OUT(-1),
+
     //阅读时长转化
     READ_TIME_CONVERT(1),
 

@@ -1,9 +1,11 @@
 package com.netease.snailreader.service.readtime.impl.task;
 
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
@@ -13,20 +15,33 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.util.PropertyPlaceholderHelper;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.impl.business.service.AbstractBookReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.business.service.AbstractReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.AbstractReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.business.service.BookService;
+import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserService;
+import com.netease.snailreader.service.readtime.impl.business.service.shareread.ShareReadRecordService;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
+import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.entity.Book;
 import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
+import com.netease.snailreader.service.readtime.impl.entity.User;
+import com.netease.snailreader.service.readtime.impl.entity.shareread.ShareReadRecord;
 import com.netease.snailreader.service.readtime.impl.util.BlockingExecutor;
+import com.netease.snailreader.service.readtime.impl.util.BookUtil;
 
 /**
  * @author baizhichao
@@ -36,11 +51,25 @@ public abstract class AbstractReadLogStatisTask {
 
     protected final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
 
+    private final PropertyPlaceholderHelper helper = new PropertyPlaceholderHelper("${", "}");
+
     @Autowired
     protected NkvService nkvService;
 
     @Autowired
     protected BookService bookService;
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private PropertiesService propertiesService;
+
+    @Autowired
+    private ShareReadRecordService shareReadRecordService;
+
+    @Autowired
+    private YunXinService yunXinService;
 
     @Autowired
     @Qualifier("sharedExecutorService")
@@ -208,6 +237,54 @@ public abstract class AbstractReadLogStatisTask {
                 statis.setCategoryId(book == null ? 0 : book.getCategoryId());
             }
             getReadLogStatisService().addStatis(statises);
+
+            boolean hasSend = propertiesService.getBoolean(userId, PropertyName.SEND_SHARE_READ_INVITE_MESSAGE, false);
+            if (!hasSend) {
+                String key = keyMaker.make("sendShareReadInviteMessageLock", userId);
+                if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+                    return;
+                }
+                String config = propertiesService.get(PropertyName.SEND_SHARE_READ_INVITE_MESSAGE_CONFIG);
+                JsonNode jsonNode = JacksonUtil.readTree(config);
+                int minReadSeconds = jsonNode.get("minReadSeconds").asInt(3600);
+                int recentDays = jsonNode.get("recentDays").asInt(10);
+                int oldestDayTime = DateUtil.getIntDate(dateTime.minusDays(recentDays).withMillisOfDay(0).getMillis());
+                List<ReadLogStatis> readLogStatis = getReadLogStatisService()
+                        .getRecentBookStatis(bookIds, userId, minReadSeconds, oldestDayTime);
+                Map<Long, ShareReadRecord> shareReadRecords = shareReadRecordService
+                        .getEffectiveRecordMap(userId, bookIds);
+                for (ReadLogStatis statis : readLogStatis) {
+                    long bookId = statis.getBookId();
+                    // 过滤正在共读的书籍
+                    if (shareReadRecords.get(bookId) != null) {
+                        continue;
+                    }
+                    Book book = bookMap.get(bookId);
+                    // 过滤不参与共读的书籍
+                    if (BookUtil.hasFeature(book, BookUtil.NO_SHARE_READ)) {
+                        continue;
+                    }
+                    Properties properties = new Properties();
+                    properties.setProperty("bookTitle", book.getTitle());
+                    String pushMessage = jsonNode.get("pushMessage").asText();
+                    pushMessage = helper.replacePlaceholders(pushMessage, properties);
+                    properties.setProperty("bookId", String.valueOf(book.getBookId()));
+                    String message = jsonNode.get("message").asText();
+                    message = helper.replacePlaceholders(message, properties);
+                    User user = userService.getUser(userId);
+                    for (int i = 0; i < 3; i++) {
+                        try {
+                            yunXinService
+                                    .sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message, pushMessage);
+                            propertiesService.set(userId, PropertyName.SEND_SHARE_READ_INVITE_MESSAGE, true);
+                            logger.info("successfully send {} to {}", message, userId);
+                            break;
+                        } catch (IOException ignore) {
+                        }
+                    }
+                    break;
+                }
+            }
         }
     }
 
