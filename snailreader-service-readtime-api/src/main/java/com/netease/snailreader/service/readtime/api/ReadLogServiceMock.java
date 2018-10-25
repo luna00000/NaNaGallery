@@ -23,12 +23,12 @@ public class ReadLogServiceMock implements ReadLogService {
                              Map<String, Object> extraMap) throws ReadTimeServiceException {
         throw new ReadTimeServiceException("service down!");
     }
-    
-	@Override
-	public ReadLogResult addReadLogV3(long userId, String readLogs,
-			Map<String, Object> extraMap) throws ReadTimeServiceException {
+
+    @Override
+    public ReadLogResult addReadLogV3(long userId, String readLogs,
+                                      Map<String, Object> extraMap) throws ReadTimeServiceException {
         throw new ReadTimeServiceException("service down!");
-	}
+    }
 
     @Override
     public long getLastReadTime(long bookId, long userId) throws ReadTimeServiceException {
@@ -43,5 +43,4 @@ public class ReadLogServiceMock implements ReadLogService {
         }
         return result;
     }
-
 }

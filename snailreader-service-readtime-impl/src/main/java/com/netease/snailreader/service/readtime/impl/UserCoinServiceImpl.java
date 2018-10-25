@@ -10,19 +10,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-
-import javax.annotation.Resource;
+import java.util.concurrent.Callable;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.google.common.base.Function;
+import com.google.common.collect.FluentIterable;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.netease.snailreader.common.component.adapter.ValueSupplier;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.UserCoinService;
@@ -34,9 +38,11 @@ import com.netease.snailreader.service.readtime.impl.business.service.BookServic
 import com.netease.snailreader.service.readtime.impl.business.service.CoinGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
+import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.business.service.activity.UserActivityRecordService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.BookExchangeType;
+import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
@@ -50,6 +56,7 @@ import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivit
  */
 @Service
 public class UserCoinServiceImpl implements UserCoinService {
+    private final Logger logger = LoggerFactory.getLogger(getClass());
 
     private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
 
@@ -58,6 +65,9 @@ public class UserCoinServiceImpl implements UserCoinService {
 
     @Autowired
     private TransactionSupport transactionSupport;
+
+    @Autowired
+    private PropertiesService propertiesService;
 
     @Autowired
     private LocalUserCoinService localUserCoinService;
@@ -71,10 +81,10 @@ public class UserCoinServiceImpl implements UserCoinService {
     @Autowired
     private LocalUserBalanceService localUserBalanceService;
 
-    @Resource
+    @Autowired
     private BookService bookService;
 
-    @Resource
+    @Autowired
     private UserActivityRecordService userActivityRecordService;
 
     private Comparator<UserCoin> userCoinComparator = new Comparator<UserCoin>() {
@@ -354,7 +364,8 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     @Override
-    public void addShareReadFreeBook(long userId, long shareReadId, long bookId, String platform, String deviceId) {
+    public void addShareReadFreeBook(long userId, long shareReadId, long bookId, String platform,
+                                     String deviceId) throws ReadTimeServiceException {
         Collection<Long> notExchangedBookIds = getNotExchangedBookIds(userId, Collections.singletonList(bookId));
         if (notExchangedBookIds.isEmpty()) {
             return;
@@ -363,5 +374,95 @@ public class UserCoinServiceImpl implements UserCoinService {
         BookExchangeInfo exchangeInfo = new BookExchangeInfo(bookId, book.getCostCoins(), 0);
         int exchangeType = BookExchangeType.SHARE_READ_AWARD.getIntValue();
         exchangeBookInternal(userId, exchangeInfo, platform, deviceId, exchangeType);
+    }
+
+    @Override
+    public void transferCoin(final long fromUserId, final long toUserId) throws ReadTimeServiceException {
+        if (fromUserId == toUserId) {
+            throw new IllegalArgumentException("fromUserId = toUserId");
+        }
+
+        if (propertiesService.get(fromUserId, PropertyName.TRANSFER_COIN) != null) {
+            return;
+        }
+
+        logger.info("transfer coin from:{} to:{}", fromUserId, toUserId);
+
+        transactionSupport.doWithTransaction(new Callable<Integer>() {
+            @Override
+            public Integer call() {
+                int totalCoin = 0;
+                Map<String, Map<Integer, UserCoin>> userCoinMap = localUserCoinService
+                        .getUserCoinMap(fromUserId, false);
+                for (String platform : userCoinMap.keySet()) {
+                    Map<Integer, UserCoin> coinMap = userCoinMap.get(platform);
+                    if (coinMap.isEmpty()) {
+                        continue;
+                    }
+
+                    for (Integer coinType : coinMap.keySet()) {
+                        int coin = coinMap.get(coinType).getCoins();
+                        if (coin <= 0) {
+                            continue;
+                        }
+                        totalCoin += coin;
+
+                        UserCoinGainWay gainWay = UserCoinGainWay.TRANSFER_OUT;
+                        localUserCoinService.addUserCoins(fromUserId, platform, coinType, -coin, gainWay.getIntValue(),
+                                                          String.valueOf(toUserId), null);
+
+                        gainWay = UserCoinGainWay.TRANSFER_IN;
+                        localUserCoinService.addUserCoins(toUserId, platform, coinType, coin, gainWay.getIntValue(),
+                                                          String.valueOf(fromUserId), null);
+                    }
+                }
+                propertiesService.set(fromUserId, PropertyName.TRANSFER_COIN, "true");
+                return totalCoin;
+            }
+        });
+    }
+
+    @Override
+    public void copyExchange(long fromUserId, long toUserId, String platform) throws ReadTimeServiceException {
+        if (fromUserId == toUserId) {
+            throw new IllegalArgumentException("fromUserId = toUserId");
+        }
+
+        if (propertiesService.get(fromUserId, PropertyName.TRANSFER_BOOK_EXCHANGE) != null) {
+            return;
+        }
+
+        long anchor = 0;
+        for (; ; ) {
+            SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
+            sqlPageQuery.whereEquals("UserId", fromUserId).andEquals("Status", 0).andGreaterThan("Id", anchor)
+                        .orderAsc("Id");
+            List<BookExchangeRecord> records = bookExchangeService.getRecords(sqlPageQuery);
+            if (records.isEmpty()) {
+                break;
+            }
+
+            anchor = records.get(records.size() - 1).getId();
+
+            List<BookExchangeInfo> infos = FluentIterable.from(records).transform(
+                    new Function<BookExchangeRecord, BookExchangeInfo>() {
+                        @Override
+                        public BookExchangeInfo apply(BookExchangeRecord input) {
+                            BookExchangeInfo info = new BookExchangeInfo();
+                            info.setBookId(input.getBookId());
+                            info.setOriginalUseCoins(input.getOriginalUseCoins());
+                            info.setFinalUseCoins(0);
+                            return info;
+                        }
+                    }).toList();
+            int exchangeType = BookExchangeType.TRANSFER_COPY.getIntValue();
+            exchangeBook(toUserId, infos, platform, null, exchangeType);
+
+            if (records.size() < 1000) {
+                break;
+            }
+        }
+
+        propertiesService.set(fromUserId, PropertyName.TRANSFER_BOOK_EXCHANGE, "true");
     }
 }

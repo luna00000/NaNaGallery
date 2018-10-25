@@ -32,6 +32,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.ItunesServ
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
+import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserAccountService;
@@ -40,6 +41,7 @@ import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
@@ -87,6 +89,9 @@ public class ReadTimeFacade {
     @Autowired
     private LocalUserBalanceService localUserBalanceService;
 
+    @Autowired
+    private PropertiesService propertiesService;
+
     /**
      * 构造购买时长成功时发送的消息，用于发送通知消息
      */
@@ -130,7 +135,8 @@ public class ReadTimeFacade {
         if (trade.getPayMethod().getPayPlatform() == PayPlatform.APPLE) {
             balancePlatform = ClientPlatform.IPHONE.getStringValue();
         }
-        UserBalanceGainWay balanceGainWay = UserBalanceGainWay.PAY_READ_TIME;
+        UserBalanceGainWay balanceGainWay =
+                trade.isWithhold() ? UserBalanceGainWay.PAY_READ_TIME_WITHHOLD : UserBalanceGainWay.PAY_READ_TIME;
         long goodId = trade.getGoodId();
         localUserBalanceService.addUserBalance(userId, trade.getMoney(), balanceGainWay.getIntValue(), relatedId,
                                                balanceGainWay.getDescription(), balancePlatform, deviceId, goodId);
@@ -344,14 +350,13 @@ public class ReadTimeFacade {
                     iapBindService.updateExpireTime(iapBind, purchaseInfo.getExpireTime());
                 }
             } else {
-                //如果还未绑定过，则绑定到当前设备账号
-                userId = 0;
-                if (StringUtils.isNotBlank(deviceId)) {
-                    userId = userAccountService.getDeviceUserId(deviceId);
-                }
+                //如果还未绑定过，则绑定到当前设备账号(客户端1.7.5版本开始直接绑定在提交的账号)
+                // userId = 0;
+                // if (StringUtils.isNotBlank(deviceId)) {
+                //     userId = userAccountService.getDeviceUserId(deviceId);
+                // }
                 if (userId <= 0) {
-                    logger.warn("device user not exists, purchaseInfo:{}, deviceId:{}", purchaseInfo.toJsonString(),
-                                deviceId);
+                    logger.warn("userId <= 0, purchaseInfo:{}, deviceId:{}", purchaseInfo.toJsonString(), deviceId);
                     return false;
                 }
                 iapBindService.bindUserId(originalTransactionId, userId, purchaseInfo.getExpireTime());
@@ -445,5 +450,55 @@ public class ReadTimeFacade {
         String relatedId = originalTransactionId;
         addDeadLineReadTime(deviceUserId, platform, deviceId, time, gainWay, relatedId, startTime, endTime,
                             deviceExpireReadTime);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void transferExpireReadTimes(long fromUserId, long toUserId) {
+        if (fromUserId == toUserId) {
+            throw new IllegalArgumentException("fromUserId = toUserId");
+        }
+
+        if (propertiesService.get(fromUserId, PropertyName.TRANSFER_EXPIRE_READ_TIME) != null) {
+            return;
+        }
+
+        List<IapBind> iapBinds = iapBindService.getIapBinds(fromUserId);
+        for (IapBind iapBind : iapBinds) {
+            iapBindService.unbindUserId(iapBind.getTransactionId());
+            iapBindService.bindUserId(iapBind.getTransactionId(), toUserId, iapBind.getExpireTime());
+        }
+
+        Set<Long> userIds = CollectionUtil.createSet(fromUserId, toUserId);
+        Map<Long, ExpireReadTime> expireReadTimeMap = expireReadTimeService.getExpireReadTimes(userIds);
+
+        long time = System.currentTimeMillis();
+        ExpireReadTime fromExpireReadTime = expireReadTimeMap.get(fromUserId);
+        long fromExpireTime = fromExpireReadTime == null ? 0 : fromExpireReadTime.getExpireTime();
+        if (fromExpireTime < time) {
+            propertiesService.set(fromUserId, PropertyName.TRANSFER_EXPIRE_READ_TIME, "true");
+            return;
+        }
+
+        ExpireReadTime toExpireReadTime = expireReadTimeMap.get(toUserId);
+        long toExpireTime = toExpireReadTime == null ? 0 : toExpireReadTime.getExpireTime();
+        if (fromExpireTime <= toExpireTime) {
+            propertiesService.set(fromUserId, PropertyName.TRANSFER_EXPIRE_READ_TIME, "true");
+            return;
+        }
+
+        long startTime = fromExpireTime;
+        long endTime = new DateTime(time).plusDays(1).withMillisOfDay(0).getMillis();
+        String platform = ClientPlatform.CLIENT.getStringValue();
+        String relatedId = String.valueOf(toUserId);
+        addDeadLineReadTime(fromUserId, platform, null, time, ReadTimeGainWay.TRANSFER_OUT.getIntValue(), relatedId,
+                            startTime, endTime, fromExpireReadTime);
+
+        startTime = toExpireTime;
+        endTime = fromExpireTime;
+        relatedId = String.valueOf(fromUserId);
+        addDeadLineReadTime(toUserId, platform, null, time, ReadTimeGainWay.TRANSFER_IN.getIntValue(), relatedId,
+                            startTime, endTime, toExpireReadTime);
+
+        propertiesService.set(fromUserId, PropertyName.TRANSFER_EXPIRE_READ_TIME, "true");
     }
 }

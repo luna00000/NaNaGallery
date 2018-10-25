@@ -9,6 +9,8 @@ import com.netease.snailreader.common.component.enumeration.StringEnum;
  * @author baizhichao
  */
 public enum PayPlatform implements StringEnum {
+    APP("app"),
+
     ALIPAY("alipay"),
 
     WEIXINPAY("weixinpay"),
