@@ -135,7 +135,8 @@ public class ReadTimeFacade {
         if (trade.getPayMethod().getPayPlatform() == PayPlatform.APPLE) {
             balancePlatform = ClientPlatform.IPHONE.getStringValue();
         }
-        UserBalanceGainWay balanceGainWay = UserBalanceGainWay.PAY_READ_TIME;
+        UserBalanceGainWay balanceGainWay =
+                trade.isWithhold() ? UserBalanceGainWay.PAY_READ_TIME_WITHHOLD : UserBalanceGainWay.PAY_READ_TIME;
         long goodId = trade.getGoodId();
         localUserBalanceService.addUserBalance(userId, trade.getMoney(), balanceGainWay.getIntValue(), relatedId,
                                                balanceGainWay.getDescription(), balancePlatform, deviceId, goodId);
@@ -349,14 +350,13 @@ public class ReadTimeFacade {
                     iapBindService.updateExpireTime(iapBind, purchaseInfo.getExpireTime());
                 }
             } else {
-                //如果还未绑定过，则绑定到当前设备账号
-                userId = 0;
-                if (StringUtils.isNotBlank(deviceId)) {
-                    userId = userAccountService.getDeviceUserId(deviceId);
-                }
+                //如果还未绑定过，则绑定到当前设备账号(客户端1.7.5版本开始直接绑定在提交的账号)
+                // userId = 0;
+                // if (StringUtils.isNotBlank(deviceId)) {
+                //     userId = userAccountService.getDeviceUserId(deviceId);
+                // }
                 if (userId <= 0) {
-                    logger.warn("device user not exists, purchaseInfo:{}, deviceId:{}", purchaseInfo.toJsonString(),
-                                deviceId);
+                    logger.warn("userId <= 0, purchaseInfo:{}, deviceId:{}", purchaseInfo.toJsonString(), deviceId);
                     return false;
                 }
                 iapBindService.bindUserId(originalTransactionId, userId, purchaseInfo.getExpireTime());
