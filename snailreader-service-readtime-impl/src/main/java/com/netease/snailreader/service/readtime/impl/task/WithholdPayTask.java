@@ -145,6 +145,7 @@ public class WithholdPayTask {
                         .newInstance(contract.getUserId(), readTimeGood, PayMethod.ALIPAY_SDK,
                                      ClientPlatform.ANDROID.getStringValue(), null, null,
                                      NetworkUtil.getLocalAddressAsString());
+                trade.setWithhold(true);
                 String tradeNo = trade.getPlatformTradeNo();
                 int moneyInCents = trade.getTradeMoneyInCents();
                 String goodsName = AlipayConstants.GOODS_NAME;
@@ -172,6 +173,7 @@ public class WithholdPayTask {
                         .newInstance(contract.getUserId(), readTimeGood, PayMethod.WEIXINPAY_SDK,
                                      ClientPlatform.ANDROID.getStringValue(), null, null,
                                      NetworkUtil.getLocalAddressAsString());
+                trade.setWithhold(true);
                 String tradeNo = trade.getPlatformTradeNo();
                 int moneyInCents = trade.getTradeMoneyInCents();
                 String ip = trade.getUserIp();
