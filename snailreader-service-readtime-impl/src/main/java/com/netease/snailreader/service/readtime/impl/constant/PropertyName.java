@@ -32,14 +32,14 @@ public enum PropertyName implements StringEnum {
      */
     ACTIVITY_1Y7D_CONFIG("ACTIVITY_1Y7D_CONFIG"),
 
+    // 最近阅读满时长发送发起共读私信配置
+    SEND_SHARE_READ_INVITE_MESSAGE_CONFIG("SEND_SHARE_READ_INVITE_MESSAGE_CONFIG"),
+
     /**
      * ************ 私人配置参数 ************
      */
     //客户端1.3.0及以上阅读时长初始化蜗牛壳
     INIT_COIN_1_3_0("INIT_COIN_1.3.0"),
-
-    // 最近阅读满时长发送发起共读私信配置
-    SEND_SHARE_READ_INVITE_MESSAGE_CONFIG("SEND_SHARE_READ_INVITE_MESSAGE_CONFIG"),
 
     // 每人只发送一次邀请私信
     SEND_SHARE_READ_INVITE_MESSAGE("SEND_SHARE_READ_INVITE_MESSAGE"),
