@@ -56,7 +56,7 @@ public class WeixinpayPayHelper implements PayHelper {
         String body = WeixinpayConstants.BODY;
         IWeixinpayConfig config = (IWeixinpayConfig) trade.getPayMethod().getPayConfig();
         if (config.getPayType() == IWeixinpayConfig.PayType.APP) {
-            if (trade.isWithhold()) {
+            if (good instanceof ReadTimeGood && ((ReadTimeGood) good).isWithhold()) {
                 UserWithholdContract contract = UserWithholdContract
                         .newInstance(trade.getUserId(), PayContract.Type.WEIXIN);
                 userWithholdContractService.addUserWithholdContract(contract);

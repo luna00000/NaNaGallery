@@ -49,7 +49,7 @@ public class AlipayPayHelper implements PayHelper {
         int moneyInCents = trade.getTradeMoneyInCents();
         String goodsName = AlipayConstants.GOODS_NAME;
         IAlipayConfig config = (IAlipayConfig) trade.getPayMethod().getPayConfig();
-        if (trade.isWithhold()) {
+        if (good instanceof ReadTimeGood && ((ReadTimeGood) good).isWithhold()) {
             config = AlipayConfig.APP_CONTRACT;
             UserWithholdContract contract = UserWithholdContract
                     .newInstance(trade.getUserId(), PayContract.Type.ALIPAY);
