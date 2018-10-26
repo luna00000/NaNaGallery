@@ -160,7 +160,8 @@ public class ReadLogStatisTask extends AbstractReadLogStatisTask {
             return;
         }
 
-        new StatisTask(CollectionUtil.createList(userId), new DateTime(time)).run();
+        boolean sendShareReadMessage = false;//1.7.5版本上线后开启
+        new StatisTask(CollectionUtil.createList(userId), new DateTime(time), sendShareReadMessage).run();
     }
 
     @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.ReadLogStatisTask.statisBookReadLog",
