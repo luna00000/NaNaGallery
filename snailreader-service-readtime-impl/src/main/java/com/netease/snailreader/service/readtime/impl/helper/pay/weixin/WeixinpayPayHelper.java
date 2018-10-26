@@ -11,7 +11,6 @@ import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
-import com.netease.snailreader.service.readtime.api.entity.pay.RechargeGood;
 import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
@@ -19,7 +18,6 @@ import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
@@ -71,7 +69,7 @@ public class WeixinpayPayHelper implements PayHelper {
                     extraMap = new HashMap<>();
                 }
                 User user = userService.getUser(trade.getUserId());
-                extraMap.put("planId", WeixinpayConstants.PLAN_ID);
+                extraMap.put("planId", WeixinpayConfig.getPlanId(days));
                 extraMap.put("username", user.getUserName());
                 extraMap.put("contractCode", String.valueOf(contract.getId()));
                 extraMap.put("requestSerial", String.valueOf(contract.getId()));
