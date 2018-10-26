@@ -26,6 +26,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGo
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
+import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
@@ -52,6 +53,9 @@ public class WithholdPayTask {
 
     @Autowired
     private NkvService nkvService;
+
+    @Autowired
+    private TransactionSupport transactionSupport;
 
     @Autowired
     private UserWithholdContractService userWithholdContractService;
@@ -115,9 +119,14 @@ public class WithholdPayTask {
             Map<Long, ReadTimeGood> readTimeGoodMap = readTimeGoodService.getGoodMap(goodIds);
             // 授权扣款
             for (UserWithholdGood withhold : validWithholds.values()) {
-                ReadTimeGood readTimeGood = readTimeGoodMap.get(withhold.getGoodId());
-                UserWithholdContract contract = contractMap.get(withhold.getContractId());
-                doWithhold(contract, readTimeGood);
+                final ReadTimeGood readTimeGood = readTimeGoodMap.get(withhold.getGoodId());
+                final UserWithholdContract contract = contractMap.get(withhold.getContractId());
+                transactionSupport.doWithTransaction(new Runnable() {
+                    @Override
+                    public void run() {
+                        doWithhold(contract, readTimeGood);
+                    }
+                });
             }
         }
 
