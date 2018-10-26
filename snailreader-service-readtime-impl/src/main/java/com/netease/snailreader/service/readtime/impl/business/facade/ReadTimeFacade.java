@@ -356,8 +356,7 @@ public class ReadTimeFacade {
                 //     userId = userAccountService.getDeviceUserId(deviceId);
                 // }
                 if (userId <= 0) {
-                    logger.warn("device user not exists, purchaseInfo:{}, deviceId:{}", purchaseInfo.toJsonString(),
-                                deviceId);
+                    logger.warn("userId <= 0, purchaseInfo:{}, deviceId:{}", purchaseInfo.toJsonString(), deviceId);
                     return false;
                 }
                 iapBindService.bindUserId(originalTransactionId, userId, purchaseInfo.getExpireTime());

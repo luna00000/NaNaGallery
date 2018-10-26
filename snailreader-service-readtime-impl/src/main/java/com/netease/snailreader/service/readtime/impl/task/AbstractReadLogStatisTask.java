@@ -167,9 +167,17 @@ public abstract class AbstractReadLogStatisTask {
 
         private DateTime dateTime;
 
+        private boolean sendShareReadMessage;
+
         public StatisTask(List<Long> userIds, DateTime dateTime) {
             this.userIds = userIds;
             this.dateTime = dateTime;
+        }
+
+        public StatisTask(List<Long> userIds, DateTime dateTime, boolean sendShareReadMessage) {
+            this.userIds = userIds;
+            this.dateTime = dateTime;
+            this.sendShareReadMessage = sendShareReadMessage;
         }
 
         @Override
@@ -238,6 +246,12 @@ public abstract class AbstractReadLogStatisTask {
             }
             getReadLogStatisService().addStatis(statises);
 
+            if (sendShareReadMessage) {
+                sendShareReadInviteMessage(userId, bookIds, bookMap);
+            }
+        }
+
+        private void sendShareReadInviteMessage(long userId, Set<Long> bookIds, Map<Long, Book> bookMap) {
             boolean hasSend = propertiesService.getBoolean(userId, PropertyName.SEND_SHARE_READ_INVITE_MESSAGE, false);
             if (!hasSend) {
                 String key = keyMaker.make("sendShareReadInviteMessageLock", userId);

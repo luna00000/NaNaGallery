@@ -1,0 +1,19 @@
+package com.netease.snailreader.service.readtime.api;
+
+import com.netease.comic.commons.dubbo.annotation.DubboService;
+
+@DubboService
+public interface UserGiftCodeService {
+
+    /**
+     * 添加礼品卡
+     *
+     * @param userId        用户id
+     * @param activityCode  活动code
+     * @param type          礼品卡类型
+     * @param effectiveTime 礼品卡生效时间
+     * @param expireTime    礼品卡过期时间
+     * @return 添加的礼品卡id
+     */
+    long addUserGiftCode(long userId, String activityCode, int type, long effectiveTime, long expireTime);
+}
