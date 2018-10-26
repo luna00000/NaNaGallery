@@ -3,6 +3,7 @@ package com.netease.snailreader.service.readtime.impl.helper.pay.weixin;
 import org.apache.commons.lang3.StringUtils;
 
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 
 /**
  * @author baizhichao
@@ -60,5 +61,31 @@ public enum WeixinpayConfig implements IWeixinpayConfig {
             }
         }
         return null;
+    }
+
+    public static String getPlanId(int days) {
+        String planId;
+        if (CommonConfig.DEV_MODE) {
+            // 测试环境自动续费模板
+            planId = "122506";
+        } else {
+            if (days == 7) {
+                // 7天自动续费模板
+                planId = "122511";
+            } else if (days == 30) {
+                // 30天自动续费模板
+                planId = "122512";
+            } else if (days == 180) {
+                // 180天自动续费模板
+                planId = "122509";
+            } else if (days == 365) {
+                // 365天自动续费模板
+                planId = "122510";
+            } else {
+                // 等微信配置好了重新配置这个
+                planId = "122511";
+            }
+        }
+        return planId;
     }
 }
