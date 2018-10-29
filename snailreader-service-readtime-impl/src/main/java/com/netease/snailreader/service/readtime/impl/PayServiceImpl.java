@@ -92,7 +92,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
         ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethod, clientPlatform, deviceId, channelId, ip);
         UriBuilder uri = new UriBuilder(returnUrl);
         uri.set("tradeNo", trade.getTradeNo());
-        return getPayUrl(trade, notifyUrl, uri.getUri(), extraMap);
+        return getPayUrl(trade, notifyUrl, uri.toUri(), extraMap);
     }
 
     private ReadTimeTrade newReadTimeTrade(long userId, ReadTimeGood good, String payMethod, String clientPlatform,
