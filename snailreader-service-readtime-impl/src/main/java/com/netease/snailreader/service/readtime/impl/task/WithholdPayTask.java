@@ -107,13 +107,14 @@ public class WithholdPayTask {
                 goodIds.add(good.getGoodId());
             }
             // 过滤已发起但未确认状态的订单，避免重复扣费
-            Map<Long, ReadTimeTrade> unconfirmedWithholdTradeMap = readTimeTradeService
+            Map<Long, Long> unconfirmedWithholdTradeMap = readTimeTradeService
                     .getUnconfirmedWithholdTradeMap(validWithholds.keySet());
-            for (ReadTimeTrade readTimeTrade : unconfirmedWithholdTradeMap.values()) {
-                long userId = readTimeTrade.getUserId();
+            for (Map.Entry<Long, Long> readTimeTradePair : unconfirmedWithholdTradeMap.entrySet()) {
+                long userId = readTimeTradePair.getKey();
+                long createTime = readTimeTradePair.getValue();
                 UserWithholdGood good = validWithholds.get(userId);
                 long lastWithholdTime = new DateTime(good.getNextWithholdTime()).minusDays(1).getMillis();
-                if (readTimeTrade.getCreateTime() > lastWithholdTime) {
+                if (createTime > lastWithholdTime) {
                     validWithholds.remove(userId);
                 }
             }
