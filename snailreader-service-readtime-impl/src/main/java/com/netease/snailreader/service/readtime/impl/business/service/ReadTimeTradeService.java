@@ -15,8 +15,11 @@ import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.common.component.util.Pair;
+import com.netease.snailreader.common.component.util.Pairs;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeTradeLongLongPairMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeTradeMapper;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
@@ -34,6 +37,9 @@ public class ReadTimeTradeService {
 
     @Autowired
     private ReadTimeTradeMapper readTimeTradeMapper;
+
+    @Autowired
+    private ReadTimeTradeLongLongPairMapper readTimeTradeLongLongPairMapper;
 
     public void addReadTimeTrade(ReadTimeTrade trade) {
         String key = keyMaker.make("uniqueTradeNo", trade.getTradeNo());
@@ -67,37 +73,14 @@ public class ReadTimeTradeService {
         return readTimeTradeMapper.updateTradeAsClosed(tradeId);
     }
 
-    public ReadTimeTrade getLastPaidWithholdTrade(long userId) {
-        return readTimeTradeMapper.getLastPaidWithholdTrade(userId);
-    }
-
-    public Map<Long, ReadTimeTrade> getLastPaidWithholdTradeMap(Collection<Long> userIds) {
+    public Map<Long, Long> getUnconfirmedWithholdTradeMap(Collection<Long> userIds) {
         if (CollectionUtils.isEmpty(userIds)) {
             return Collections.emptyMap();
         }
-        SqlQuery sqlQuery = new SqlQuery().columns("UserId", "max(PayTime)")
-                                          .whereEquals("TradeStatus", TradeStatus.PAID.getIntValue())
-                                          .andEquals("Withhold", 1).andIn("UserId", userIds).groupBy("UserId");
-        List<ReadTimeTrade> readTimeTrades = readTimeTradeMapper.selectListNoLimit(sqlQuery);
-        Map<Long, ReadTimeTrade> readTimeTradeMap = new HashMap<>(readTimeTrades.size());
-        for (ReadTimeTrade readTimeTrade : readTimeTrades) {
-            readTimeTradeMap.put(readTimeTrade.getUserId(), readTimeTrade);
-        }
-        return readTimeTradeMap;
-    }
-
-    public Map<Long, ReadTimeTrade> getUnconfirmedWithholdTradeMap(Collection<Long> userIds) {
-        if (CollectionUtils.isEmpty(userIds)) {
-            return Collections.emptyMap();
-        }
-        SqlQuery sqlQuery = new SqlQuery().columns("UserId", "max(CreateTime)")
+        SqlQuery sqlQuery = new SqlQuery().columns("UserId as First", "max(CreateTime) as Second")
                                           .whereEquals("TradeStatus", TradeStatus.UNPAID.getIntValue())
                                           .andEquals("Withhold", 1).andIn("UserId", userIds).groupBy("UserId");
-        List<ReadTimeTrade> readTimeTrades = readTimeTradeMapper.selectListNoLimit(sqlQuery);
-        Map<Long, ReadTimeTrade> readTimeTradeMap = new HashMap<>(readTimeTrades.size());
-        for (ReadTimeTrade readTimeTrade : readTimeTrades) {
-            readTimeTradeMap.put(readTimeTrade.getUserId(), readTimeTrade);
-        }
-        return readTimeTradeMap;
+        List<Pair<Long, Long>> readTimeTrades = readTimeTradeLongLongPairMapper.partiallySelectListNoLimit(sqlQuery);
+        return Pairs.toHashMap(readTimeTrades);
     }
 }
