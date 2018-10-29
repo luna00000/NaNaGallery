@@ -90,7 +90,7 @@ public class ReadTimeTradeService {
         if (CollectionUtils.isEmpty(userIds)) {
             return Collections.emptyMap();
         }
-        SqlQuery sqlQuery = new SqlQuery().columns("UserId", "max(CreateTime)")
+        SqlQuery sqlQuery = new SqlQuery().columns("*", "max(CreateTime)")
                                           .whereEquals("TradeStatus", TradeStatus.UNPAID.getIntValue())
                                           .andEquals("Withhold", 1).andIn("UserId", userIds).groupBy("UserId");
         List<ReadTimeTrade> readTimeTrades = readTimeTradeMapper.selectListNoLimit(sqlQuery);
