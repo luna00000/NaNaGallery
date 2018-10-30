@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -90,9 +91,12 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
                                String channelId, String ip, String notifyUrl, String returnUrl,
                                Map<String, String> extraMap) throws ReadTimeServiceException {
         ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethod, clientPlatform, deviceId, channelId, ip);
-        UriBuilder uri = new UriBuilder(returnUrl);
-        uri.set("tradeNo", trade.getTradeNo());
-        return getPayUrl(trade, notifyUrl, uri.toUri(), extraMap);
+        if (StringUtils.isNotEmpty(returnUrl)) {
+            UriBuilder uri = new UriBuilder(returnUrl);
+            uri.set("tradeNo", trade.getTradeNo());
+            returnUrl = uri.toUri();
+        }
+        return getPayUrl(trade, notifyUrl, returnUrl, extraMap);
     }
 
     private ReadTimeTrade newReadTimeTrade(long userId, ReadTimeGood good, String payMethod, String clientPlatform,
