@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.service.readtime.api.UserGiftCodeService;
+import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.UserGiftCodeFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.UserGiftCodeGrantService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
@@ -24,14 +25,14 @@ public class UserGiftCodeServiceImpl implements UserGiftCodeService {
 
     @Override
     public long addUserGiftCode(long userId, String activityCode, int type, long effectiveTime, long expireTime,
-                                String relatedId) {
+                                String relatedId) throws ReadTimeServiceException {
         return userGiftCodeFacade.addUserGiftCode(userId, activityCode, type, effectiveTime, expireTime, relatedId);
     }
 
     @Override
     public void grantUserGiftCode(final Collection<Long> userIds, final String activityCode, final int type,
                                   final long effectiveTime, final long expireTime, final String operator,
-                                  final String remark) {
+                                  final String remark) throws ReadTimeServiceException {
         transactionSupport.doWithTransaction(new Runnable() {
             @Override
             public void run() {
