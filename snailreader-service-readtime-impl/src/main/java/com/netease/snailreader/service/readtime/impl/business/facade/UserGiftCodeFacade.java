@@ -1,8 +1,10 @@
 package com.netease.snailreader.service.readtime.impl.business.facade;
 
+import org.apache.commons.lang.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserGiftCodeService;
 import com.netease.snailreader.service.readtime.impl.business.service.activity.GiftCodeService;
 import com.netease.snailreader.service.readtime.impl.entity.activity.UserGiftCode;
@@ -18,6 +20,9 @@ public class UserGiftCodeFacade {
     public long addUserGiftCode(long userId, String activityCode, int type, long effectiveTime, long expireTime,
                                 String relatedId) {
         String giftCode = giftCodeService.newGiftCode(activityCode);
+        if(StringUtils.isBlank(giftCode)) {
+            throw new ReadTimeServiceException("giftCode exhausted!");
+        }
         UserGiftCode userGiftCode = new UserGiftCode();
         userGiftCode.setUserId(userId);
         userGiftCode.setActivityCode(activityCode);

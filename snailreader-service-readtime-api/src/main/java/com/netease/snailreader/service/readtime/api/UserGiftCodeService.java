@@ -3,6 +3,7 @@ package com.netease.snailreader.service.readtime.api;
 import java.util.Collection;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
+import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
 @DubboService
 public interface UserGiftCodeService {
@@ -19,7 +20,7 @@ public interface UserGiftCodeService {
      * @Param relatedId     关联id
      */
     long addUserGiftCode(long userId, String activityCode, int type, long effectiveTime, long expireTime,
-                         String relatedId);
+                         String relatedId) throws ReadTimeServiceException;
 
     /**
      * 后台赠送礼品卡接口
@@ -33,5 +34,5 @@ public interface UserGiftCodeService {
      * @param remark        赠送理由
      */
     void grantUserGiftCode(Collection<Long> userIds, String activityCode, int type, long effectiveTime, long expireTime,
-                           String operator, String remark);
+                           String operator, String remark) throws ReadTimeServiceException;
 }
