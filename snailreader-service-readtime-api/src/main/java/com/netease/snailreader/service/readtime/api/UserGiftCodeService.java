@@ -16,8 +16,10 @@ public interface UserGiftCodeService {
      * @param effectiveTime 礼品卡生效时间
      * @param expireTime    礼品卡过期时间
      * @return 添加的礼品卡id
+     * @Param relatedId     关联id
      */
-    long addUserGiftCode(long userId, String activityCode, int type, long effectiveTime, long expireTime);
+    long addUserGiftCode(long userId, String activityCode, int type, long effectiveTime, long expireTime,
+                         String relatedId);
 
     /**
      * 后台赠送礼品卡接口

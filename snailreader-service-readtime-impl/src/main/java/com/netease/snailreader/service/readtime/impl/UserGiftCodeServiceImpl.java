@@ -6,21 +6,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.service.readtime.api.UserGiftCodeService;
+import com.netease.snailreader.service.readtime.impl.business.facade.UserGiftCodeFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.UserGiftCodeGrantService;
-import com.netease.snailreader.service.readtime.impl.business.service.activity.GiftCodeService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
-import com.netease.snailreader.service.readtime.impl.dao.mapper.UserGiftCodeMapper;
-import com.netease.snailreader.service.readtime.impl.entity.activity.UserGiftCode;
 import com.netease.snailreader.service.readtime.impl.entity.activity.UserGiftCodeGrant;
 
 @Service
 public class UserGiftCodeServiceImpl implements UserGiftCodeService {
-
     @Autowired
-    private GiftCodeService giftCodeService;
-
-    @Autowired
-    private UserGiftCodeMapper userGiftCodeMapper;
+    private UserGiftCodeFacade userGiftCodeFacade;
 
     @Autowired
     private TransactionSupport transactionSupport;
@@ -29,19 +23,9 @@ public class UserGiftCodeServiceImpl implements UserGiftCodeService {
     private UserGiftCodeGrantService userGiftCodeGrantService;
 
     @Override
-    public long addUserGiftCode(long userId, String activityCode, int type, long effectiveTime, long expireTime) {
-        String giftCode = giftCodeService.newGiftCode(activityCode);
-        UserGiftCode userGiftCode = new UserGiftCode();
-        userGiftCode.setUserId(userId);
-        userGiftCode.setActivityCode(activityCode);
-        userGiftCode.setGiftCode(giftCode);
-        userGiftCode.setEffectiveTime(effectiveTime);
-        userGiftCode.setExpireTime(expireTime);
-        userGiftCode.setType(type);
-        userGiftCode.setStatus(0);
-        userGiftCode.setCreateTime(System.currentTimeMillis());
-        userGiftCodeMapper.addCoupon(userGiftCode);
-        return userGiftCode.getId();
+    public long addUserGiftCode(long userId, String activityCode, int type, long effectiveTime, long expireTime,
+                                String relatedId) {
+        return userGiftCodeFacade.addUserGiftCode(userId, activityCode, type, effectiveTime, expireTime, relatedId);
     }
 
     @Override
@@ -52,7 +36,8 @@ public class UserGiftCodeServiceImpl implements UserGiftCodeService {
             @Override
             public void run() {
                 for (long userId : userIds) {
-                    long userGiftCodeId = addUserGiftCode(userId, activityCode, type, effectiveTime, expireTime);
+                    long userGiftCodeId = userGiftCodeFacade
+                            .addUserGiftCode(userId, activityCode, type, effectiveTime, expireTime, null);
                     UserGiftCodeGrant grant = new UserGiftCodeGrant();
                     grant.setOperator(operator);
                     grant.setRemark(remark);

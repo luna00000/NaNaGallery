@@ -23,6 +23,8 @@ public class UserGiftCode implements Serializable {
 
     private int status;
 
+    private String relatedId;
+
     public UserGiftCode() {
     }
 
@@ -109,5 +111,13 @@ public class UserGiftCode implements Serializable {
 
     public void setStatus(int status) {
         this.status = status;
+    }
+
+    public String getRelatedId() {
+        return relatedId;
+    }
+
+    public void setRelatedId(String relatedId) {
+        this.relatedId = relatedId;
     }
 }
