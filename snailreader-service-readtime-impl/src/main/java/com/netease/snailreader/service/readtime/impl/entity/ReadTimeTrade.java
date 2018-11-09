@@ -254,7 +254,7 @@ public class ReadTimeTrade implements Serializable, PayTrade {
         trade.setUpdateTime(time);
         trade.setStatus(0);
         trade.setGoodId(good.getGoodId());
-        trade.setWithhold(good.isWithhold());
+        trade.setWithhold(false);
         return trade;
     }
 

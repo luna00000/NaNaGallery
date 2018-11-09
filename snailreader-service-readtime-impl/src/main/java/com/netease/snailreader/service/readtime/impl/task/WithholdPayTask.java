@@ -77,16 +77,18 @@ public class WithholdPayTask {
 
     @Scheduled(cron = "0 0 */1 * * ?")
     public void execute() {
-        String lockKey = keyMaker.make("witholdPayTask");
+        String lockKey = keyMaker.make("withholdPayTask");
         if (!nkvService.getLock(lockKey, DateConstants.SECONDS_TEN_MINUTES)) {
             return;
         }
+        logger.info("run withholdPayTask");
         long id = -1;
         long rechargeTime = new DateTime().plusDays(1).getMillis();
         while (true) {
             SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 500)
                     .whereEquals("status", PayContract.GoodStatus.VALID.getIntValue())
-                    .andLessThan("nextWithholdTime", rechargeTime).andGreaterThan("id", id);
+                    .andGreaterThan("nextWithholdTime", 0).andLessThan("nextWithholdTime", rechargeTime)
+                    .andGreaterThan("id", id).orderAsc("id");
             // contractId - UserWithholdGood
             Map<Long, UserWithholdGood> withholds = userWithholdGoodService.getRechargeableGoodMap(sqlPageQuery);
             if (withholds.size() <= 0) {
@@ -105,13 +107,14 @@ public class WithholdPayTask {
                 goodIds.add(good.getGoodId());
             }
             // 过滤已发起但未确认状态的订单，避免重复扣费
-            Map<Long, ReadTimeTrade> unconfirmedWithholdTradeMap = readTimeTradeService
+            Map<Long, Long> unconfirmedWithholdTradeMap = readTimeTradeService
                     .getUnconfirmedWithholdTradeMap(validWithholds.keySet());
-            for (ReadTimeTrade readTimeTrade : unconfirmedWithholdTradeMap.values()) {
-                long userId = readTimeTrade.getUserId();
+            for (Map.Entry<Long, Long> readTimeTradePair : unconfirmedWithholdTradeMap.entrySet()) {
+                long userId = readTimeTradePair.getKey();
+                long createTime = readTimeTradePair.getValue();
                 UserWithholdGood good = validWithholds.get(userId);
                 long lastWithholdTime = new DateTime(good.getNextWithholdTime()).minusDays(1).getMillis();
-                if (readTimeTrade.getCreateTime() > lastWithholdTime) {
+                if (createTime > lastWithholdTime) {
                     validWithholds.remove(userId);
                 }
             }
@@ -145,6 +148,7 @@ public class WithholdPayTask {
                         .newInstance(contract.getUserId(), readTimeGood, PayMethod.ALIPAY_SDK,
                                      ClientPlatform.ANDROID.getStringValue(), null, null,
                                      NetworkUtil.getLocalAddressAsString());
+                trade.setWithhold(true);
                 String tradeNo = trade.getPlatformTradeNo();
                 int moneyInCents = trade.getTradeMoneyInCents();
                 String goodsName = AlipayConstants.GOODS_NAME;
@@ -172,6 +176,7 @@ public class WithholdPayTask {
                         .newInstance(contract.getUserId(), readTimeGood, PayMethod.WEIXINPAY_SDK,
                                      ClientPlatform.ANDROID.getStringValue(), null, null,
                                      NetworkUtil.getLocalAddressAsString());
+                trade.setWithhold(true);
                 String tradeNo = trade.getPlatformTradeNo();
                 int moneyInCents = trade.getTradeMoneyInCents();
                 String ip = trade.getUserIp();

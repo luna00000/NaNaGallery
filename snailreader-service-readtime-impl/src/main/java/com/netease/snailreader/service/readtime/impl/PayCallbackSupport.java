@@ -10,15 +10,18 @@ import com.netease.snailreader.common.component.pay.notify.AbstractContractNotif
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
+import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
 import com.netease.snailreader.service.readtime.impl.business.facade.RechargeFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.RechargeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdRecordService;
+import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
@@ -66,6 +69,12 @@ public class PayCallbackSupport extends PaySupport {
 
     @Autowired
     private UserWithholdGoodService userWithholdGoodService;
+
+    @Autowired
+    private TransactionSupport transactionSupport;
+
+    @Autowired
+    private ReadTimeGoodService readTimeGoodService;
 
     @SuppressWarnings("unchecked")
     public PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException {
@@ -127,12 +136,16 @@ public class PayCallbackSupport extends PaySupport {
         return readTimeContractCallback(notify, successMsg);
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    public PayCallbackResult readTimeTradeCallback(AbstractPayNotify notify, String successMsg) {
+    private PayCallbackResult readTimeTradeCallback(final AbstractPayNotify notify, String successMsg) {
         PayCallbackResult result = new PayCallbackResult(notify.getTradeNo());
-        ReadTimeTrade trade = readTimeTradeService.getTradeByTradeNo(notify.getTradeNo());
+        final ReadTimeTrade trade = readTimeTradeService.getTradeByTradeNo(notify.getTradeNo());
         if (trade == null) {
             logger.error("can not find trade of tradeNo:{}", notify.getTradeNo());
+            return result;
+        }
+        final ReadTimeGood good = readTimeGoodService.getGood(trade.getGoodId());
+        if (good == null) {
+            logger.error("can not find good : {} in tradeNo:{}", trade.getGoodId(), notify.getTradeNo());
             return result;
         }
 
@@ -146,42 +159,53 @@ public class PayCallbackSupport extends PaySupport {
             return result.setReturnMsg(successMsg);
         }
 
-        Payment payment = Payment.newInstance(trade, notify);
-        readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime());
-        if (trade.isWithhold()) {
-            userWithholdGoodService.updateNextWithholdTime(trade.getUserId(), notify.getPayTime());
-        }
-
+        transactionSupport.doWithTransaction(new Runnable() {
+            @Override
+            public void run() {
+                Payment payment = Payment.newInstance(trade, notify);
+                readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime());
+                if (good.isWithhold()) {
+                    userWithholdGoodService.updateNextWithholdTime(trade.getUserId(), notify.getPayTime());
+                }
+            }
+        });
         return result.setSuccess(true).setReturnMsg(successMsg);
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    ContractCallbackResult readTimeContractCallback(AbstractContractNotify notify, String successMsg) {
+    private ContractCallbackResult readTimeContractCallback(final AbstractContractNotify notify, String successMsg) {
         ContractCallbackResult result = new ContractCallbackResult();
-        String contractAction = notify.getContractAction();
-        long id = Long.parseLong(notify.getInnerContractId());
-        UserWithholdContract contract = userWithholdContractService.getContractById(id);
+        final String contractAction = notify.getContractAction();
+        final long id = Long.parseLong(notify.getInnerContractId());
+        final UserWithholdContract contract = userWithholdContractService.getContractById(id);
         if (contract == null) {
             logger.error("can not find contract of contract:{}", notify.getInnerContractId());
             return result.setReturnMsg(successMsg);
         }
-        if (contractAction.equals(PayContract.Action.ADD.getStringValue())) {
-            String wxPlanId = null;
-            String alipayId = null;
-            if (notify instanceof WeixinContractNotify) {
-                wxPlanId = ((WeixinContractNotify) notify).getPlanId();
-            } else if (notify instanceof AlipayContractNotify) {
-                alipayId = ((AlipayContractNotify) notify).getAlipayUserId();
+        transactionSupport.doWithTransaction(new Runnable() {
+            @Override
+            public void run() {
+                if (contractAction.equals(PayContract.Action.ADD.getStringValue())) {
+                    String wxPlanId = null;
+                    String alipayId = null;
+                    if (notify instanceof WeixinContractNotify) {
+                        wxPlanId = ((WeixinContractNotify) notify).getPlanId();
+                    } else if (notify instanceof AlipayContractNotify) {
+                        alipayId = ((AlipayContractNotify) notify).getAlipayUserId();
+                    }
+                    userWithholdContractService.updateSignContract(id, notify.getContractId(), wxPlanId, alipayId);
+                    UserWithholdRecord record = UserWithholdRecord
+                            .newInstance(id, contract.getUserId(), notify.toJsonString());
+                    userWithholdRecordService.addUserWithholdRecord(record);
+                    userWithholdGoodService.updateContractGood(contract.getUserId(), contract.getId());
+                } else if (contractAction.equals(PayContract.Action.DELETE.getStringValue())) {
+                    userWithholdContractService.updateCancelContract(notify.getContractId());
+                    userWithholdRecordService.updateCancelUserWithholdRecord(id, notify.toJsonString());
+                    userWithholdGoodService.updateContractCancel(contract.getUserId(), contract.getId());
+                } else {
+                    logger.error("contract action not supported: {}", notify.toJsonString());
+                }
             }
-            userWithholdContractService.updateSignContract(id, notify.getContractId(), wxPlanId, alipayId);
-            UserWithholdRecord record = UserWithholdRecord.newInstance(id, contract.getUserId(), notify.toJsonString());
-            userWithholdRecordService.addUserWithholdRecord(record);
-            userWithholdGoodService.updateContractGood(contract.getUserId(), contract.getId());
-        } else if (contractAction.equals(PayContract.Action.DELETE.getStringValue())) {
-            userWithholdContractService.updateCancelContract(notify.getContractId());
-            userWithholdRecordService.updateCancelUserWithholdRecord(id, notify.toJsonString());
-            userWithholdGoodService.updateContractCancel(contract.getUserId(), contract.getId());
-        }
+        });
         return result.setSuccess(true).setReturnMsg(successMsg);
     }
 

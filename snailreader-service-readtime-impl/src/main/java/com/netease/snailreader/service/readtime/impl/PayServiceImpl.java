@@ -6,9 +6,11 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.component.uri.UriBuilder;
 import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
@@ -89,6 +91,11 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
                                String channelId, String ip, String notifyUrl, String returnUrl,
                                Map<String, String> extraMap) throws ReadTimeServiceException {
         ReadTimeTrade trade = newReadTimeTrade(userId, good, payMethod, clientPlatform, deviceId, channelId, ip);
+        if (StringUtils.isNotEmpty(returnUrl)) {
+            UriBuilder uri = new UriBuilder(returnUrl);
+            uri.set("tradeNo", trade.getTradeNo());
+            returnUrl = uri.toUri();
+        }
         return getPayUrl(trade, notifyUrl, returnUrl, extraMap);
     }
 

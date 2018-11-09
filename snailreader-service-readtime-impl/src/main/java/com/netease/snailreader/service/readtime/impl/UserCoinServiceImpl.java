@@ -292,6 +292,7 @@ public class UserCoinServiceImpl implements UserCoinService {
                 String extraInfo = JacksonUtil.toString(activityExtraInfo);
                 UserActivityRecord record = new UserActivityRecord(userId, activityCode, extraInfo,
                                                                    userActivityRelatedId, userActivityStatus);
+                record.setDeviceId(deviceId);
                 userActivityRecordService.add(record);
             }
         });
