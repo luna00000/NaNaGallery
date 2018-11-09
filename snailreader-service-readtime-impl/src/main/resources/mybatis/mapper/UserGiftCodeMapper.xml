@@ -9,4 +9,13 @@
             where giftCode = #{giftCode} and status = 0
         ]]>
     </update>
+
+    <insert id="addCoupon" useGeneratedKeys="true" keyProperty="id">
+        <![CDATA[
+            insert into UserGiftCode
+                    (id, userId, activityCode, giftCode, effectiveTime, expireTime, createTime, type, status, relatedId)
+            values
+                   (seq, #{userId}, #{activityCode}, #{giftCode}, #{effectiveTime}, #{expireTime}, #{createTime}, #{type}, #{status}, #{relatedId})
+        ]]>
+    </insert>
 </mapper>

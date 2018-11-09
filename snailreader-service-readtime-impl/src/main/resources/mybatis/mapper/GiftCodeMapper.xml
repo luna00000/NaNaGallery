@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.activity.GiftCodeMapper">
+
+    <insert id="addGiftCode" parameterType="map">
+        <![CDATA[
+            insert ignore into GiftCode
+                    (Code, ActivityCode, TotalCount, UsedCount, CreateTime, UpdateTime, Status)
+            values
+                   (#{code}, #{activityCode}, 1, 0, unix_timestamp()*1000, unix_timestamp()*1000, 0)
+        ]]>
+    </insert>
+</mapper>
