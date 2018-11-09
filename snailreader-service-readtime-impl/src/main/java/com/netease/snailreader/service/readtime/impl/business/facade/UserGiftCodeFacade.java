@@ -3,6 +3,7 @@ package com.netease.snailreader.service.readtime.impl.business.facade;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserGiftCodeService;
@@ -17,6 +18,7 @@ public class UserGiftCodeFacade {
     @Autowired
     private LocalUserGiftCodeService localUserGiftCodeService;
 
+    @Transactional(rollbackFor = Exception.class)
     public long addUserGiftCode(long userId, String activityCode, int type, long effectiveTime, long expireTime,
                                 String relatedId) {
         String giftCode = giftCodeService.newGiftCode(activityCode);
