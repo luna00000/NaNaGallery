@@ -27,6 +27,28 @@
         <property name="removeAbandonedTimeout" value="180"/>
     </bean>
 
+    <bean id="mirrorDataSource" class="org.apache.commons.dbcp2.BasicDataSource" destroy-method="close">
+        <property name="driverClassName" value="${db.mirror.driver}"/>
+        <property name="url" value="${db.mirror.url}"/>
+        <property name="connectionProperties" value="LoginTimeout=5"/>
+        <property name="defaultReadOnly" value="true"/>
+        <property name="initialSize" value="1"/>
+        <property name="maxTotal" value="20"/>
+        <property name="maxIdle" value="20"/>
+        <property name="minIdle" value="1"/>
+        <property name="maxWaitMillis" value="60000"/>
+        <property name="validationQuery" value="SELECT 1"/>
+        <property name="testOnBorrow" value="false"/>
+        <property name="testOnReturn" value="false"/>
+        <property name="testWhileIdle" value="true"/>
+        <property name="timeBetweenEvictionRunsMillis" value="60000"/>
+        <property name="numTestsPerEvictionRun" value="5"/>
+        <property name="minEvictableIdleTimeMillis" value="1800000"/>
+        <property name="removeAbandonedOnMaintenance" value="true"/>
+        <property name="removeAbandonedOnBorrow" value="true"/>
+        <property name="removeAbandonedTimeout" value="180"/>
+    </bean>
+
     <!-- 阅读数据源 -->
     <bean id="mirrorDataSourceYuedu" class="org.apache.commons.dbcp2.BasicDataSource" destroy-method="close">
         <property name="driverClassName" value="${db.yuedu.driver}"/>
@@ -54,6 +76,7 @@
         <property name="targetDataSources">
             <map>
                 <entry key="masterDataSource" value-ref="masterDataSource"/>
+                <entry key="mirrorDataSource" value-ref="mirrorDataSource"/>
                 <entry key="mirrorDataSourceYuedu" value-ref="mirrorDataSourceYuedu"/>
             </map>
         </property>
