@@ -21,6 +21,7 @@ import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.util.Pairs;
+import com.netease.snailreader.common.ext.spring.jdbc.datasource.DataSource;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLog2StaisMapper;
@@ -113,18 +114,21 @@ public abstract class AbstractReadLogService {
         return result == null ? 0 : result;
     }
 
+    @DataSource("mirrorDataSource")
     public List<Long> getUserIdByPageQuery(SqlPageQuery sqlPageQuery) {
         SqlQuery sqlQuery = sqlPageQuery.getSqlQuery();
         sqlQuery.distinct().columns("UserId");
         return getReadLogLongMapper().partiallySelectList(sqlPageQuery);
     }
 
+    @DataSource("mirrorDataSource")
     public List<Long> getBookIdByPageQuery(SqlPageQuery sqlPageQuery) {
         SqlQuery sqlQuery = sqlPageQuery.getSqlQuery();
         sqlQuery.distinct().columns("BookId");
         return getReadLogLongMapper().partiallySelectList(sqlPageQuery);
     }
 
+    @DataSource("mirrorDataSource")
     public List<ReadLogStatis> getStatises(SqlQuery sqlQuery) {
         sqlQuery.columns("BookId", "sum(ReadTimes) as ReadTimes", "sum(EffectiveReadTimes) as EffectiveReadTimes",
                          "sum(ReadWords) as ReadWords").groupBy("BookId");
