@@ -30,6 +30,16 @@ public class UserGiftCodeServiceImpl implements UserGiftCodeService {
     }
 
     @Override
+    public long addActivityUserGiftCode(long userId, String giftCodeActivityCode, int type, long effectiveTime,
+                                        long expireTime, String giftCodeRelatedId, String activityCode, int status,
+                                        String relatedId, String deviceId,
+                                        String extraInfo) throws ReadTimeServiceException {
+        return userGiftCodeFacade.addActivityUserGiftCode(userId, giftCodeActivityCode, type, effectiveTime, expireTime,
+                                                          giftCodeRelatedId, activityCode, status, relatedId, deviceId,
+                                                          extraInfo);
+    }
+
+    @Override
     public void grantUserGiftCode(final Collection<Long> userIds, final String activityCode, final int type,
                                   final long effectiveTime, final long expireTime, final String operator,
                                   final String remark) throws ReadTimeServiceException {
