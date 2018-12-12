@@ -48,7 +48,7 @@ public class UserGiftCodeFacade {
                                         long expireTime, String giftCodeRelatedId, String activityCode, int status,
                                         String relatedId, String deviceId,
                                         String extraInfo) throws ReadTimeServiceException {
-        String giftCode = giftCodeService.newGiftCode(activityCode);
+        String giftCode = giftCodeService.newGiftCode(giftCodeActivityCode);
         if (StringUtils.isBlank(giftCode)) {
             throw new ReadTimeServiceException("giftCode exhausted!");
         }
