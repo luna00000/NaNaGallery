@@ -23,6 +23,26 @@ public interface UserGiftCodeService {
                          String relatedId) throws ReadTimeServiceException;
 
     /**
+     * 添加活动发放的礼品卡，同时添加活动记录
+     *
+     * @param userId               用户id
+     * @param giftCodeActivityCode 礼品卡活动code
+     * @param type                 礼品卡类型
+     * @param effectiveTime        礼品卡生效时间
+     * @param expireTime           礼品卡过期时间
+     * @param giftCodeRelatedId    礼品卡关联id
+     * @param activityCode         活动code
+     * @param relatedId            活动关联id
+     * @param status               活动状态
+     * @param deviceId             用户deviceId
+     * @param extraInfo            活动其他信息
+     * @return 礼品卡id
+     */
+    long addActivityUserGiftCode(long userId, String giftCodeActivityCode, int type, long effectiveTime,
+                                 long expireTime, String giftCodeRelatedId, String activityCode, int status,
+                                 String relatedId, String deviceId, String extraInfo) throws ReadTimeServiceException;
+
+    /**
      * 后台赠送礼品卡接口
      *
      * @param userIds       用户id
