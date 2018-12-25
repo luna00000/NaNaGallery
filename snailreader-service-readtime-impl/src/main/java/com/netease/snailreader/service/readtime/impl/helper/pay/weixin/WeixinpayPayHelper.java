@@ -1,6 +1,5 @@
 package com.netease.snailreader.service.readtime.impl.helper.pay.weixin;
 
-import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
+import com.netease.snailreader.common.component.pay.weixin.WeixinpayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.business.service.UserService;
@@ -50,11 +50,11 @@ public class WeixinpayPayHelper implements PayHelper {
     @Transactional(rollbackFor = Exception.class)
     public Object getPayParams(PayTrade trade, Good good, String notifyUrl,
                                Map<String, String> extraMap) throws Exception {
-        String tradeNo = trade.getPlatformTradeNo();
-        int moneyInCents = trade.getTradeMoneyInCents();
-        String ip = trade.getUserIp();
-        String body = WeixinpayConstants.BODY;
         IWeixinpayConfig config = (IWeixinpayConfig) trade.getPayMethod().getPayConfig();
+        WeixinpayRequest request = new WeixinpayRequest().setConfig(config).setTradeNo(trade.getPlatformTradeNo())
+                                                         .setMoneyInCents(trade.getTradeMoneyInCents())
+                                                         .setUserIp(trade.getUserIp()).setBody(WeixinpayConstants.BODY)
+                                                         .setNotifyUrl(notifyUrl).setExtraMap(extraMap);
         if (config.getPayType() == IWeixinpayConfig.PayType.APP) {
             if (good instanceof ReadTimeGood && ((ReadTimeGood) good).isWithhold()) {
                 UserWithholdContract contract = UserWithholdContract
@@ -65,22 +65,20 @@ public class WeixinpayPayHelper implements PayHelper {
                 UserWithholdGood userWithholdGood = UserWithholdGood
                         .newInstance(contract.getId(), trade.getUserId(), goodId, days);
                 userWithholdGoodService.addUserWithholdGood(userWithholdGood);
-                if (extraMap == null) {
-                    extraMap = new HashMap<>();
-                }
                 User user = userService.getUser(trade.getUserId());
-                extraMap.put("planId", WeixinpayConfig.getPlanId(days));
-                extraMap.put("username", user.getUserName());
-                extraMap.put("contractCode", String.valueOf(contract.getId()));
-                extraMap.put("requestSerial", String.valueOf(contract.getId()));
-                return weixinpayPay.getAppContractPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl,
-                                                            WeixinpayConstants.CONTRACT_NOTIFY_URL, extraMap);
+                WeixinpayRequest.ContractParam contractParam = new WeixinpayRequest.ContractParam()
+                        .setContractCode(String.valueOf(contract.getId()))
+                        .setRequestSerial(String.valueOf(contract.getId())).setPlanId(WeixinpayConfig.getPlanId(days))
+                        .setDisplayAccount(user.getUserName());
+                request.setContractParam(contractParam);
+                return weixinpayPay.getAppContractPayParams(request);
             } else {
-                return weixinpayPay.getAppPayParams(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+                return weixinpayPay.getAppPayParams(request);
             }
         } else if (config.getPayType() == IWeixinpayConfig.PayType.JSAPI) {
             String openId = extraMap.remove("openId");
-            return weixinpayPay.getJsapiParams(config, openId, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+            request.setOpenId(openId);
+            return weixinpayPay.getJsapiParams(request);
         }
         throw new UnsupportedOperationException();
     }
@@ -89,15 +87,15 @@ public class WeixinpayPayHelper implements PayHelper {
     public String getPayUrl(PayTrade trade, String notifyUrl, String returnUrl,
                             Map<String, String> extraMap) throws Exception {
         PayMethod payMethod = trade.getPayMethod();
-        String tradeNo = trade.getPlatformTradeNo();
-        int moneyInCents = trade.getTradeMoneyInCents();
-        String ip = trade.getUserIp();
-        String body = WeixinpayConstants.BODY;
         IWeixinpayConfig config = (IWeixinpayConfig) trade.getPayMethod().getPayConfig();
+        WeixinpayRequest request = new WeixinpayRequest().setConfig(config).setTradeNo(trade.getPlatformTradeNo())
+                                                         .setMoneyInCents(trade.getTradeMoneyInCents())
+                                                         .setUserIp(trade.getUserIp()).setBody(WeixinpayConstants.BODY)
+                                                         .setNotifyUrl(notifyUrl).setExtraMap(extraMap);
         if (payMethod == PayMethod.WEIXINPAY_NATIVE) {
-            return weixinpayPay.getCodePayUrl(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+            return weixinpayPay.getCodePayUrl(request);
         } else if (payMethod == PayMethod.WEIXINPAY_MWEB) {
-            return weixinpayPay.getH5PayUrl(config, tradeNo, moneyInCents, ip, body, notifyUrl, extraMap);
+            return weixinpayPay.getH5PayUrl(request);
         }
         throw new UnsupportedOperationException();
     }
