@@ -52,8 +52,7 @@ public class ReadTimeGood implements Good, Serializable {
 
     private String tag;
 
-    private String desc;
-
+    private String description;
 
     @Override
     public String getItunesId() {
@@ -240,12 +239,11 @@ public class ReadTimeGood implements Good, Serializable {
         this.tag = tag;
     }
 
-    public String getDesc() {
-        return desc;
+    public String getDescription() {
+        return description;
     }
 
-    public void setDesc(String desc) {
-        this.desc = desc;
+    public void setDescription(String description) {
+        this.description = description;
     }
-
 }
