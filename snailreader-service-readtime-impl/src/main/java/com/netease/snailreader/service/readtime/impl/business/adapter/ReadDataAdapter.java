@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
+import com.netease.snailreader.common.component.concurrent.annotation.SyncOption;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
@@ -59,7 +60,7 @@ public class ReadDataAdapter {
         @SingleCache(namespace = NAMESPACE_DAY_READ_WORDS,
                      key = "#userId + '#' + #thisObject.getDayZeroTime(#time)",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
-                     sync = true)
+                     syncOption = @SyncOption)
         public int getDayReadWords(long userId, long time) {
             long dayZeroTime = getDayZeroTime(time);
             long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
@@ -72,14 +73,14 @@ public class ReadDataAdapter {
 
         @SingleInvalidCache(namespace = NAMESPACE_DAY_READ_WORDS,
                             key = "#userId + '#' + #thisObject.getDayZeroTime(#time)",
-                            sync = true)
+                            syncOption = @SyncOption)
         public void removeDayReadWordsCache(long userId, long time) {
         }
 
         @SingleCache(namespace = NAMESPACE_DAY_READ_TIMES,
                      key = "#userId + '#' + #thisObject.getDayZeroTime(#time)",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
-                     sync = true)
+                     syncOption = @SyncOption)
         public int getDayReadTimes(long userId, long time) {
             long dayZeroTime = getDayZeroTime(time);
             long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
@@ -92,14 +93,14 @@ public class ReadDataAdapter {
 
         @SingleInvalidCache(namespace = NAMESPACE_DAY_READ_TIMES,
                             key = "#userId + '#' + #thisObject.getDayZeroTime(#time)",
-                            sync = true)
+                            syncOption = @SyncOption)
         public void removeDayReadTimesCache(long userId, long time) {
         }
 
         @SingleCache(namespace = NAMESPACE_DAY_FREE_READ_TIMES,
                      key = "#userId + '#' + #thisObject.getDayZeroTime(#time)",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
-                     sync = true)
+                     syncOption = @SyncOption)
         public int getDayFreeReadTimes(long userId, long time) {
             long dayZeroTime = getDayZeroTime(time);
             long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
@@ -112,7 +113,7 @@ public class ReadDataAdapter {
 
         @SingleInvalidCache(namespace = NAMESPACE_DAY_FREE_READ_TIMES,
                             key = "#userId + '#' + #thisObject.getDayZeroTime(#time)",
-                            sync = true)
+                            syncOption = @SyncOption)
         public void removeDayFreeReadTimesCache(long userId, long time) {
         }
 

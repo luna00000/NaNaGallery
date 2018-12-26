@@ -159,7 +159,6 @@ public class PropertiesService {
     @SingleCache(condition = CommonConfig.SPEL.PRODUCT_MODE,
                  key = "#propertyName",
                  namespace = "SimpleConfigCache",
-                 local = true,
                  cacheNull = true,
                  expireSeconds = DateConstants.SECONDS_PER_MINUTE)
     public SimpleConfig getConfig(PropertyName propertyName) {
