@@ -26,6 +26,13 @@
         <constructor-arg name="compressKey" value="true"/>
     </bean>
 
+    <bean id="nkvCacheService" class="com.netease.snailreader.common.component.cache.NkvCacheServiceAdapter">
+        <constructor-arg name="nkvService" ref="nkvService"/>
+    </bean>
+    <bean id="localCacheService" class="com.netease.snailreader.common.component.cache.LocalCacheService">
+        <property name="maximumSize" value="1000"/>
+    </bean>
+
     <bean id="publicNosService" class="com.netease.snailreader.common.component.nos.NosService">
         <constructor-arg name="accessKey" value="${nos.accessKey}"/>
         <constructor-arg name="secretKey" value="${nos.secretKey}"/>
