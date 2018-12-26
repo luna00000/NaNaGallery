@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
+import com.netease.snailreader.common.component.concurrent.annotation.SyncOption;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ExpireReadTimeMapper;
@@ -40,12 +41,12 @@ public class ExpireReadTimeService {
                      key = "#userId",
                      condition = "#useCache",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
-                     sync = true)
+                     syncOption = @SyncOption)
         public Map<String, ExpireReadTime> getExpireReadTimeMap(long userId, boolean useCache) {
             return expireReadTimeMapper.getExpireReadTimeMap(userId);
         }
 
-        @SingleInvalidCache(namespace = NAMESPACE_EXPIRE_READ_TIME, key = "#userId", sync = true)
+        @SingleInvalidCache(namespace = NAMESPACE_EXPIRE_READ_TIME, key = "#userId", syncOption = @SyncOption)
         public void removeCache(long userId) {
         }
     }

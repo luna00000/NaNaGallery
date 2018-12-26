@@ -185,7 +185,7 @@ public class ReadLogFacade {
     }
 
     @MultiCache(namespace = "'LastReadTime#' + #bookId",
-                namespaceUseSpEL = true,
+                namespaceExpression = true,
                 expireSeconds = DateConstants.SECONDS_PER_MINUTE)
     public Map<Long, Long> getLastReadTime(long bookId, @CacheKeys Collection<Long> userIds) {
         if (CollectionUtils.isEmpty(userIds)) {
