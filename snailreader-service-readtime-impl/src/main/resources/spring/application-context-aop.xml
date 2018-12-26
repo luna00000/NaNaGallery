@@ -49,11 +49,7 @@
         <property name="order" value="10"/>
         <property name="advice">
             <bean class="com.netease.snailreader.common.component.cache.CacheInterceptor">
-                <property name="defaultCacheService">
-                    <bean class="com.netease.snailreader.common.component.cache.NkvCacheServiceAdapter">
-                        <constructor-arg name="nkvService" ref="nkvService"/>
-                    </bean>
-                </property>
+                <property name="defaultCacheService" ref="nkvCacheService"/>
             </bean>
         </property>
     </bean>

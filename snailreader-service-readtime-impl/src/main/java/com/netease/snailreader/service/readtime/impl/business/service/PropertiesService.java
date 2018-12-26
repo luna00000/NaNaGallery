@@ -156,7 +156,8 @@ public class PropertiesService {
         return defaultValue;
     }
 
-    @SingleCache(condition = CommonConfig.SPEL.PRODUCT_MODE,
+    @SingleCache(cacheService = "localCacheService",
+                 condition = CommonConfig.SPEL.PRODUCT_MODE,
                  key = "#propertyName",
                  namespace = "SimpleConfigCache",
                  cacheNull = true,
