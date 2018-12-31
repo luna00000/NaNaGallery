@@ -94,7 +94,7 @@ public class LocalUserCoinService {
         int oldCoins = userCoin == null ? 0 : userCoin.getCoins();
         int newCoins = oldCoins + gainCoins;
         if (newCoins < 0) {
-            throw new IllegalStateException("new coins can not less than 0");
+            throw new IllegalStateException("new coins can not less than 0, userId:" + userId);
         }
 
         if (userCoin == null) {
@@ -102,7 +102,7 @@ public class LocalUserCoinService {
         } else {
             int count = userCoinMapper.updateUserCoin(userId, platform, coinType, oldCoins, newCoins);
             if (count != 1) {
-                throw new IllegalStateException("update user coin error");
+                throw new IllegalStateException("update user coin error, userId:" + userId);
             }
         }
 
