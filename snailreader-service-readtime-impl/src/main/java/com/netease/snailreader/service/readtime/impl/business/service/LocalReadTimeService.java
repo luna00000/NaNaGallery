@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
+import com.netease.snailreader.common.component.concurrent.annotation.SyncOption;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
@@ -51,7 +52,7 @@ public class LocalReadTimeService {
         @SingleCache(namespace = NAMESPACE_COUNTDOWN_READ_TIMES,
                      key = "#userId + '#' + #thisObject.getDayTime(#time)",
                      expireSeconds = DateConstants.SECONDS_PER_MINUTE,
-                     sync = true)
+                     syncOption = @SyncOption)
         public int getCountDownReadTimes(long userId, long time) {
             SqlQuery sqlQuery = new SqlQuery();
             sqlQuery.whereEquals("UserId", userId).andEquals("Type", ReadTimeType.COUNT_DOWN);
@@ -66,7 +67,7 @@ public class LocalReadTimeService {
 
         @SingleInvalidCache(namespace = NAMESPACE_COUNTDOWN_READ_TIMES,
                             key = "#userId + '#' + #thisObject.getDayTime(#time)",
-                            sync = true)
+                            syncOption = @SyncOption)
         public void removeCountDownReadTimeCache(long userId, long time) {
         }
     }

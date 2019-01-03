@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
+import com.netease.snailreader.common.component.concurrent.annotation.SyncOption;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.business.service.WebLocalReadLogService;
@@ -41,7 +42,7 @@ public class WebReadDataAdapter {
         @SingleCache(namespace = NAMESPACE_DAY_READ_WORDS,
                      key = "#userId + '#' + #thisObject.getDayZeroTime(#time)",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
-                     sync = true)
+                     syncOption = @SyncOption)
         public int getDayReadWords(long userId, long time) {
             long dayZeroTime = getDayZeroTime(time);
             long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
@@ -54,14 +55,14 @@ public class WebReadDataAdapter {
 
         @SingleInvalidCache(namespace = NAMESPACE_DAY_READ_WORDS,
                             key = "#userId + '#' + #thisObject.getDayZeroTime(#time)",
-                            sync = true)
+                            syncOption = @SyncOption)
         public void removeDayReadWordsCache(long userId, long time) {
         }
 
         @SingleCache(namespace = NAMESPACE_DAY_READ_TIMES,
                      key = "#userId + '#' + #thisObject.getDayZeroTime(#time)",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
-                     sync = true)
+                     syncOption = @SyncOption)
         public int getDayReadTimes(long userId, long time) {
             long dayZeroTime = getDayZeroTime(time);
             long dayEndTime = dayZeroTime + DateUtils.MILLIS_PER_DAY;
@@ -74,7 +75,7 @@ public class WebReadDataAdapter {
 
         @SingleInvalidCache(namespace = NAMESPACE_DAY_READ_TIMES,
                             key = "#userId + '#' + #thisObject.getDayZeroTime(#time)",
-                            sync = true)
+                            syncOption = @SyncOption)
         public void removeDayReadTimesCache(long userId, long time) {
         }
 
@@ -93,9 +94,7 @@ public class WebReadDataAdapter {
                      expireSeconds = DateConstants.SECONDS_PER_MINUTE)
         public int getDayBookReadTimes(long userId, long bookId, int dayTime) {
             SqlQuery sqlQuery = new SqlQuery();
-            sqlQuery.whereEquals("UserId", userId)
-                    .andEquals("BookId", bookId)
-                    .andEquals("DayTime", dayTime);
+            sqlQuery.whereEquals("UserId", userId).andEquals("BookId", bookId).andEquals("DayTime", dayTime);
             return readLogStatisService.sumReadTimes(sqlQuery);
         }
     }
@@ -146,7 +145,7 @@ public class WebReadDataAdapter {
         long time = System.currentTimeMillis();
         return getTotalReadTimesBefore(userId, time) + getDayReadTimes(userId, time);
     }
-    
+
     /**
      * 获取用户某天阅读某本书籍的时长
      */
