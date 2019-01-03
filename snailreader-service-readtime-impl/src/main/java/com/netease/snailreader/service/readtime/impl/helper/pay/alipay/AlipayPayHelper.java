@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayPay;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayRequest;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayRequestV1;
+import com.netease.snailreader.common.component.pay.alipay2.AlipaySignType;
 import com.netease.snailreader.common.component.pay.alipay2.IAlipayConfig;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
@@ -66,6 +67,7 @@ public class AlipayPayHelper implements PayHelper {
                     .setExternalAgreementNo(String.valueOf(contract.getId()))
                     .setExternalUserId(String.valueOf(trade.getUserId()));
             AlipayRequestV1 requestV1 = new AlipayRequestV1().setConfig(config).setBody(goodsName).setSubject(goodsName)
+                                                             .setSignType(AlipaySignType.RSA)
                                                              .setNotifyUrl(notifyUrl).setMoneyInCents(moneyInCents)
                                                              .setRequestFromUrl(
                                                                      AlipayConstants.CONTRACT_REQUEST_FROM_URL)
@@ -75,8 +77,8 @@ public class AlipayPayHelper implements PayHelper {
         } else {
             AlipayRequest request = new AlipayRequest().setConfig(config).setSubject(goodsName).setBody(goodsName)
                                                        .setTradeNo(tradeNo).setTradeTime(tradeTime)
-                                                       .setMoneyInCents(moneyInCents).setNotifyUrl(notifyUrl)
-                                                       .setExtraBiz(extraMap);
+                                                       .setSignType(AlipaySignType.RSA).setMoneyInCents(moneyInCents)
+                                                       .setNotifyUrl(notifyUrl).setExtraBiz(extraMap);
             return alipayPay.getAppPayParams(request);
         }
     }
@@ -87,6 +89,7 @@ public class AlipayPayHelper implements PayHelper {
         String goodsName = AlipayConstants.GOODS_NAME;
         IAlipayConfig config = (IAlipayConfig) trade.getPayMethod().getPayConfig();
         AlipayRequest request = new AlipayRequest().setConfig(config).setSubject(goodsName).setBody(goodsName)
+                                                   .setSignType(AlipaySignType.RSA)
                                                    .setTradeNo(trade.getPlatformTradeNo())
                                                    .setTradeTime(trade.getTradeTime())
                                                    .setMoneyInCents(trade.getTradeMoneyInCents())

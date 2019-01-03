@@ -17,7 +17,7 @@ public class AlipayContractNotify extends AbstractAlipayContractNotify implement
 
     @Override
     protected String getPublicKey() {
-        return AlipayConstants.ALIPAY_PUBLIC_KEY2;
+        return AlipayConstants.ALIPAY_PUBLIC_KEY_V1;
     }
 
     @Override

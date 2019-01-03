@@ -19,7 +19,7 @@ public class AlipayNotify extends AbstractAlipayNotify implements PayPlatformSou
 
     @Override
     public boolean validateSign() {
-        Map<String, String> map = new HashMap<String, String>(getParams());
+        Map<String, String> map = new HashMap<>(getParams());
         String sign = map.remove("sign");
         String signType = map.remove("sign_type");
         boolean valid = AlipayCore.validateSign(map, sign, getPublicKey());
@@ -36,7 +36,7 @@ public class AlipayNotify extends AbstractAlipayNotify implements PayPlatformSou
     }
 
     private String getPublicKeyV1() {
-        return AlipayConstants.ALIPAY_PUBLIC_KEY2;
+        return AlipayConstants.ALIPAY_PUBLIC_KEY_V1;
     }
 
     @Override
