@@ -19,4 +19,8 @@
     <bean id="weixinpayClose" class="com.netease.snailreader.common.component.pay.weixin.WeixinpayClose">
         <constructor-arg name="httpClientService" ref="httpClientService"/>
     </bean>
+
+    <bean id="meizuPay" class="com.netease.snailreader.common.component.pay.meizu.MeizuPay">
+        <constructor-arg name="httpClientService" ref="httpClientService"/>
+    </bean>
 </beans>
