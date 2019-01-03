@@ -54,6 +54,8 @@ public class ReadTimeGood implements Good, Serializable {
 
     private String description;
 
+    private boolean defaultOption;
+
     @Override
     public String getItunesId() {
         return itunesId;
@@ -245,5 +247,13 @@ public class ReadTimeGood implements Good, Serializable {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public boolean isDefaultOption() {
+        return defaultOption;
+    }
+
+    public void setDefaultOption(boolean defaultOption) {
+        this.defaultOption = defaultOption;
     }
 }
