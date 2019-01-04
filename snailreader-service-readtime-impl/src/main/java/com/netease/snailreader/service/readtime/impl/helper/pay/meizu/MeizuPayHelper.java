@@ -44,7 +44,7 @@ public class MeizuPayHelper implements PayHelper {
                                                        .setPerPrice(totalFee).setTotalFee(totalFee)
                                                        .setProductId(String.valueOf((goodId)))
                                                        .setProductBody(MeizuPayConstants.GOODS_NAME)
-                                                       .setProductBody(MeizuPayConstants.GOODS_NAME).setAttach(attach);
+                                                       .setProductName(MeizuPayConstants.GOODS_NAME).setAttach(attach);
         return meizuPay.getPayParams(request);
     }
 
