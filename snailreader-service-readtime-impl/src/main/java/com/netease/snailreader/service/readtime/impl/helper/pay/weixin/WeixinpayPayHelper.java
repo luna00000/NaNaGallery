@@ -67,6 +67,7 @@ public class WeixinpayPayHelper implements PayHelper {
                 userWithholdGoodService.addUserWithholdGood(userWithholdGood);
                 User user = userService.getUser(trade.getUserId());
                 WeixinpayRequest.ContractParam contractParam = new WeixinpayRequest.ContractParam()
+                        .setNotifyUrl(WeixinpayConstants.CONTRACT_NOTIFY_URL)
                         .setContractCode(String.valueOf(contract.getId()))
                         .setRequestSerial(String.valueOf(contract.getId())).setPlanId(WeixinpayConfig.getPlanId(days))
                         .setDisplayAccount(user.getUserName());
