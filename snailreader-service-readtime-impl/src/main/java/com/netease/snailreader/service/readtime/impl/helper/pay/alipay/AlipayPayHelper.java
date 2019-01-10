@@ -67,8 +67,8 @@ public class AlipayPayHelper implements PayHelper {
                     .setExternalAgreementNo(String.valueOf(contract.getId()))
                     .setExternalUserId(String.valueOf(trade.getUserId()));
             AlipayRequestV1 requestV1 = new AlipayRequestV1().setConfig(config).setBody(goodsName).setSubject(goodsName)
-                                                             .setSignType(AlipaySignType.RSA)
-                                                             .setNotifyUrl(notifyUrl).setMoneyInCents(moneyInCents)
+                                                             .setTradeNo(tradeNo).setMoneyInCents(moneyInCents)
+                                                             .setNotifyUrl(notifyUrl).setSignType(AlipaySignType.RSA)
                                                              .setRequestFromUrl(
                                                                      AlipayConstants.CONTRACT_REQUEST_FROM_URL)
                                                              .setReturnUrl(AlipayConstants.CONTRACT_RETURN_URL)
