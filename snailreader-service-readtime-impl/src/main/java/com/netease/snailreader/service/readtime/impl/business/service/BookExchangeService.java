@@ -35,7 +35,7 @@ public class BookExchangeService {
         private BookExchangeRecordMapper bookExchangeRecordMapper;
 
         @MultiCache(namespace = "'bookExchangeRecord#' + #userId",
-                    namespaceUseSpEL = true,
+                    namespaceExpression = true,
                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
         public Map<Long, BookExchangeRecord> getRecordMap(long userId, @CacheKeys Collection<Long> bookIds) {
             if (CollectionUtils.isEmpty(bookIds)) {

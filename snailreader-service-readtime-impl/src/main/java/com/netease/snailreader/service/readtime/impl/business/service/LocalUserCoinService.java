@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
+import com.netease.snailreader.common.component.concurrent.annotation.SyncOption;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
@@ -50,13 +51,13 @@ public class LocalUserCoinService {
         @SingleCache(namespace = NAMESPACE_CONVERTED_TIMES,
                      key = "#userId",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
-                     sync = true)
+                     syncOption = @SyncOption)
         public int getConvertedTimes(long userId) {
             Integer result = userCoinRecordMapper.getConvertedTimes(userId);
             return result == null ? 0 : result;
         }
 
-        @SingleInvalidCache(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId", sync = true)
+        @SingleInvalidCache(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId", syncOption = @SyncOption)
         public void removeConvertedTimesCache(long userId) {
         }
 
@@ -64,7 +65,7 @@ public class LocalUserCoinService {
                      key = "#userId",
                      condition = "#useCache",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
-                     sync = true)
+                     syncOption = @SyncOption)
         public Map<String, Map<Integer, UserCoin>> getUserCoinMapByPlatformType(long userId, boolean useCache) {
             List<UserCoin> userCoins = userCoinMapper.getUserCoins(userId);
             Map<String, Map<Integer, UserCoin>> result = new HashMap<>();
@@ -79,7 +80,7 @@ public class LocalUserCoinService {
             return result;
         }
 
-        @SingleInvalidCache(namespace = NAMESPACE_USER_COINS, key = "#userId", sync = true)
+        @SingleInvalidCache(namespace = NAMESPACE_USER_COINS, key = "#userId", syncOption = @SyncOption)
         public void removeUserCoinsCache(long userId) {
         }
     }

@@ -4,8 +4,8 @@ import java.util.Map;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
+import com.netease.snailreader.common.component.pay.meizu.MeizuPay;
 import com.netease.snailreader.common.component.pay.notify.AbstractContractNotify;
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
@@ -37,6 +37,9 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayCon
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.huawei.HuaweipayConstants;
 import com.netease.snailreader.service.readtime.impl.helper.pay.huawei.HuaweipayNotify;
+import com.netease.snailreader.service.readtime.impl.helper.pay.meizu.MeizuPayConfig;
+import com.netease.snailreader.service.readtime.impl.helper.pay.meizu.MeizuPayConstants;
+import com.netease.snailreader.service.readtime.impl.helper.pay.meizu.MeizuPayNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinContractNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayConstants;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayNotify;
@@ -76,6 +79,9 @@ public class PayCallbackSupport extends PaySupport {
     @Autowired
     private ReadTimeGoodService readTimeGoodService;
 
+    @Autowired
+    private MeizuPay meizuPay;
+
     @SuppressWarnings("unchecked")
     public PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException {
         AbstractPayNotify notify;
@@ -89,6 +95,9 @@ public class PayCallbackSupport extends PaySupport {
         } else if (PayPlatform.HUAWEI.is(payPlatform)) {
             notify = new HuaweipayNotify((Map<String, String>) callback);
             successMsg = HuaweipayConstants.SUCCESS_MSG;
+        } else if (PayPlatform.MEIZU.is(payPlatform)) {
+            notify = new MeizuPayNotify((Map<String, String>) callback);
+            successMsg = MeizuPayConstants.SUCCESS_MSG;
         } else {
             throw new IllegalArgumentException("payPlatform of " + payPlatform + " not support");
         }
@@ -101,6 +110,13 @@ public class PayCallbackSupport extends PaySupport {
         if (!notify.isSuccess()) {
             logger.warn("{} callback non success, tradeNo:{}", className, notify.getTradeNo());
             return new PayCallbackResult(notify.getTradeNo()).setReturnMsg(successMsg);
+        }
+
+        // 魅族支付需要双重验证
+        if (PayPlatform.MEIZU.is(payPlatform) &&
+            !meizuPay.doubleCheck(MeizuPayConfig.APP, (Map<String, String>) callback)) {
+            logger.warn("{} callback double check failed, tradeNo: {}", className, notify.getTradeNo());
+            return new PayCallbackResult(notify.getTradeNo());
         }
 
         if (notify.getTradeNo().startsWith(ReadTimeTrade.TRADE_NO_PREFIX)) {

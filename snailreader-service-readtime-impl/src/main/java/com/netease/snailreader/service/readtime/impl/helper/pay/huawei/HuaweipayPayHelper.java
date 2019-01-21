@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.pay.huawei.HuaweipayPay;
+import com.netease.snailreader.common.component.pay.huawei.HuaweipayRequest;
 import com.netease.snailreader.common.component.pay.huawei.IHuaweipayConfig;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -31,21 +32,22 @@ public class HuaweipayPayHelper implements PayHelper {
     @Override
     public Object getPayParams(PayTrade trade, Good good, String notifyUrl,
                                Map<String, String> extraMap) throws Exception {
-        String tradeNo = trade.getPlatformTradeNo();
-        long tradeTime = trade.getTradeTime();
-        int moneyInCents = trade.getTradeMoneyInCents();
         String goodsName = HuaweipayConstants.GOODS_NAME;
         IHuaweipayConfig config = (IHuaweipayConfig) trade.getPayMethod().getPayConfig();
+        HuaweipayRequest request = new HuaweipayRequest().setConfig(config).setTradeNo(trade.getPlatformTradeNo())
+                                                         .setUrl(notifyUrl);
         if (trade.getPayMethod() == PayMethod.HUAWEI_PRODUCT) {
             if (extraMap == null) {
                 extraMap = new HashMap<>();
             }
             extraMap.put("serviceCatalog", "X5");
             extraMap.put("extReserved", HuaweipayNotify.HUAWEI_EXT_PRODUCT_SIGN);
-            return huaweipayPay.getProductPayParams(config, good.getItunesId(), tradeNo, notifyUrl, extraMap);
+            request.setProductNo(good.getItunesId()).setExtraMap(extraMap);
+            return huaweipayPay.getProductPayParams(request);
         } else {
-            return huaweipayPay
-                    .getPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl, null);
+            request.setProductName(goodsName).setTradeTime(trade.getTradeTime()).setProductDesc(goodsName)
+                   .setMoneyInCents(trade.getTradeMoneyInCents()).setExtraMap(extraMap);
+            return huaweipayPay.getPayParams(request);
         }
     }
 
