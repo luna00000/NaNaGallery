@@ -15,7 +15,7 @@ public class WeixinpayConstants {
 
     static {
         String payCallbackSuffix = "/pay/callback/weixinpay";
-        String contractCallbackSuffix = "/pay/callback/weinxin/contract";
+        String contractCallbackSuffix = "/pay/callback/weixin/contract";
         String host;
         if (CommonConfig.ENV.ONLINE_ENV) {
             host = "https://p.du.163.com";

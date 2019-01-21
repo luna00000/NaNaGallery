@@ -17,7 +17,9 @@ public enum PayPlatform implements StringEnum {
 
     APPLE("apple"),
 
-    HUAWEI("huawei");
+    HUAWEI("huawei"),
+
+    MEIZU("meizu");
 
     private PayPlatform(String stringValue) {
         this.stringValue = stringValue;

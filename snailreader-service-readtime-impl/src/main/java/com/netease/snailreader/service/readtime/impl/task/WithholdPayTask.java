@@ -14,12 +14,13 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.netease.snailreader.common.component.keymaker.KeyMaker;
-import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayPay;
+import com.netease.snailreader.common.component.pay.alipay2.AlipayRequestV1;
+import com.netease.snailreader.common.component.pay.alipay2.AlipaySignType;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
+import com.netease.snailreader.common.component.pay.weixin.WeixinpayRequest;
+import com.netease.snailreader.common.component.task.ScheduledTask;
 import com.netease.snailreader.common.util.NetworkUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
@@ -28,7 +29,6 @@ import com.netease.snailreader.service.readtime.impl.business.service.withhold.U
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
-import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
@@ -48,11 +48,6 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.Weixinpay
 public class WithholdPayTask {
 
     protected static final Logger logger = LoggerFactory.getLogger("PAY");
-
-    protected final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
-
-    @Autowired
-    private NkvService nkvService;
 
     @Autowired
     private TransactionSupport transactionSupport;
@@ -75,13 +70,9 @@ public class WithholdPayTask {
     @Autowired
     private WeixinpayPay weixinpayPay;
 
+    @ScheduledTask
     @Scheduled(cron = "0 0 */1 * * ?")
     public void execute() {
-        String lockKey = keyMaker.make("withholdPayTask");
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_TEN_MINUTES)) {
-            return;
-        }
-        logger.info("run withholdPayTask");
         long id = -1;
         long rechargeTime = new DateTime().plusDays(1).getMillis();
         while (true) {
@@ -132,12 +123,6 @@ public class WithholdPayTask {
                 });
             }
         }
-
-        for (int i = 0; i < 3; i++) {
-            if (nkvService.unlock(lockKey)) {
-                break;
-            }
-        }
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -149,13 +134,18 @@ public class WithholdPayTask {
                                      ClientPlatform.ANDROID.getStringValue(), null, null,
                                      NetworkUtil.getLocalAddressAsString());
                 trade.setWithhold(true);
-                String tradeNo = trade.getPlatformTradeNo();
-                int moneyInCents = trade.getTradeMoneyInCents();
                 String goodsName = AlipayConstants.GOODS_NAME;
                 readTimeTradeService.addReadTimeTrade(trade);
-                Map<String, String> result = alipayPay
-                        .withhold(AlipayConfig.APP_WITHHOLD, goodsName, goodsName, tradeNo, contract.getContractId(),
-                                  moneyInCents, contract.getAlipayId(), AlipayConstants.PAY_NOTIFY_URL);
+                AlipayRequestV1.AgreementInfo agreementInfo = new AlipayRequestV1.AgreementInfo()
+                        .setAgreementNo(contract.getContractId());
+                AlipayRequestV1 request = new AlipayRequestV1().setConfig(AlipayConfig.APP_WITHHOLD)
+                                                               .setSubject(goodsName).setBody(goodsName)
+                                                               .setSignType(AlipaySignType.RSA)
+                                                               .setTradeNo(trade.getPlatformTradeNo())
+                                                               .setAgreementInfo(agreementInfo)
+                                                               .setMoneyInCents(trade.getTradeMoneyInCents())
+                                                               .setNotifyUrl(AlipayConstants.PAY_NOTIFY_URL);
+                Map<String, String> result = alipayPay.withhold(request);
                 if ("T".equals(result.get("alipay.is_success"))) {
                     String orderCode = result.get("alipay.response.alipay.result_code");
                     if ("ORDER_SUCCESS_PAY_SUCCESS".equals(orderCode)) {
@@ -177,14 +167,17 @@ public class WithholdPayTask {
                                      ClientPlatform.ANDROID.getStringValue(), null, null,
                                      NetworkUtil.getLocalAddressAsString());
                 trade.setWithhold(true);
-                String tradeNo = trade.getPlatformTradeNo();
-                int moneyInCents = trade.getTradeMoneyInCents();
-                String ip = trade.getUserIp();
-                String body = WeixinpayConstants.BODY;
                 readTimeTradeService.addReadTimeTrade(trade);
-                Map<String, String> result = weixinpayPay
-                        .withhold(WeixinpayConfig.PAP, contract.getContractId(), tradeNo, moneyInCents, body, ip,
-                                  WeixinpayConstants.PAY_NOTIFY_URL, null);
+                WeixinpayRequest.WithholdParam withholdParam = new WeixinpayRequest.WithholdParam()
+                        .setContractId(contract.getContractId());
+                WeixinpayRequest request = new WeixinpayRequest().setConfig(WeixinpayConfig.PAP)
+                                                                 .setBody(WeixinpayConstants.BODY)
+                                                                 .setTradeNo(trade.getPlatformTradeNo())
+                                                                 .setMoneyInCents(trade.getTradeMoneyInCents())
+                                                                 .setWithholdParam(withholdParam)
+                                                                 .setUserIp(trade.getUserIp())
+                                                                 .setNotifyUrl(WeixinpayConstants.PAY_NOTIFY_URL);
+                Map<String, String> result = weixinpayPay.withhold(request);
                 if ("SUCCESS".equals(result.get("return_code")) && "SUCCESS".equals(result.get("result_code"))) {
                     logger.info("success withhold user: {}, contract: {} good: {} with weixinpay", contract.getUserId(),
                                 contract.getId(), readTimeGood.getGoodId());

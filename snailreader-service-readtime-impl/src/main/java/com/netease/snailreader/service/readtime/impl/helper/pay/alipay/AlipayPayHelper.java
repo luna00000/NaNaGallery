@@ -7,6 +7,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.pay.alipay2.AlipayPay;
+import com.netease.snailreader.common.component.pay.alipay2.AlipayRequest;
+import com.netease.snailreader.common.component.pay.alipay2.AlipayRequestV1;
+import com.netease.snailreader.common.component.pay.alipay2.AlipaySignType;
 import com.netease.snailreader.common.component.pay.alipay2.IAlipayConfig;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
@@ -59,24 +62,39 @@ public class AlipayPayHelper implements PayHelper {
             UserWithholdGood userWithholdGood = UserWithholdGood
                     .newInstance(contract.getId(), trade.getUserId(), goodId, days);
             userWithholdGoodService.addUserWithholdGood(userWithholdGood);
-            return alipayPay
-                    .getAppContractPayParams(config, goodsName, goodsName, tradeNo, contract.getId(), trade.getUserId(),
-                                             moneyInCents, notifyUrl, AlipayConstants.CONTRACT_NOTIFY_URL);
+            AlipayRequestV1.AgreementSignParams signParams = new AlipayRequestV1.AgreementSignParams()
+                    .setNotifyUrl(AlipayConstants.CONTRACT_NOTIFY_URL)
+                    .setExternalAgreementNo(String.valueOf(contract.getId()))
+                    .setExternalUserId(String.valueOf(trade.getUserId()));
+            AlipayRequestV1 requestV1 = new AlipayRequestV1().setConfig(config).setBody(goodsName).setSubject(goodsName)
+                                                             .setTradeNo(tradeNo).setMoneyInCents(moneyInCents)
+                                                             .setNotifyUrl(notifyUrl).setSignType(AlipaySignType.RSA)
+                                                             .setRequestFromUrl(
+                                                                     AlipayConstants.CONTRACT_REQUEST_FROM_URL)
+                                                             .setReturnUrl(AlipayConstants.CONTRACT_RETURN_URL)
+                                                             .setAgreementSignParams(signParams);
+            return alipayPay.getAppContractPayParams(requestV1);
         } else {
-            return alipayPay.getAppPayParams(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, notifyUrl,
-                                             extraMap);
+            AlipayRequest request = new AlipayRequest().setConfig(config).setSubject(goodsName).setBody(goodsName)
+                                                       .setTradeNo(tradeNo).setTradeTime(tradeTime)
+                                                       .setSignType(AlipaySignType.RSA).setMoneyInCents(moneyInCents)
+                                                       .setNotifyUrl(notifyUrl).setExtraBiz(extraMap);
+            return alipayPay.getAppPayParams(request);
         }
     }
 
     @Override
     public String getPayUrl(PayTrade trade, String notifyUrl, String returnUrl,
                             Map<String, String> extraMap) throws Exception {
-        String tradeNo = trade.getPlatformTradeNo();
-        long tradeTime = trade.getTradeTime();
-        int moneyInCents = trade.getTradeMoneyInCents();
         String goodsName = AlipayConstants.GOODS_NAME;
         IAlipayConfig config = (IAlipayConfig) trade.getPayMethod().getPayConfig();
-        return alipayPay.getPayUrl(config, goodsName, goodsName, tradeNo, tradeTime, moneyInCents, returnUrl, notifyUrl,
-                                   extraMap);
+        AlipayRequest request = new AlipayRequest().setConfig(config).setSubject(goodsName).setBody(goodsName)
+                                                   .setSignType(AlipaySignType.RSA)
+                                                   .setTradeNo(trade.getPlatformTradeNo())
+                                                   .setTradeTime(trade.getTradeTime())
+                                                   .setMoneyInCents(trade.getTradeMoneyInCents())
+                                                   .setReturnUrl(returnUrl).setNotifyUrl(notifyUrl)
+                                                   .setExtraBiz(extraMap);
+        return alipayPay.getPayUrl(request);
     }
 }

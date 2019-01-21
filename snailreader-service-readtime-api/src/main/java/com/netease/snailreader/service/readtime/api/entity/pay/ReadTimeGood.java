@@ -50,6 +50,12 @@ public class ReadTimeGood implements Good, Serializable {
 
     private boolean withhold;
 
+    private String tag;
+
+    private String description;
+
+    private boolean defaultOption;
+
     @Override
     public String getItunesId() {
         return itunesId;
@@ -225,5 +231,29 @@ public class ReadTimeGood implements Good, Serializable {
 
     public void setWithhold(boolean withhold) {
         this.withhold = withhold;
+    }
+
+    public String getTag() {
+        return tag;
+    }
+
+    public void setTag(String tag) {
+        this.tag = tag;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public boolean isDefaultOption() {
+        return defaultOption;
+    }
+
+    public void setDefaultOption(boolean defaultOption) {
+        this.defaultOption = defaultOption;
     }
 }

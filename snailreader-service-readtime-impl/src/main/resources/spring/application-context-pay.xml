@@ -3,7 +3,7 @@
        xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
 
     <bean id="alipayPay" class="com.netease.snailreader.common.component.pay.alipay2.AlipayPay">
-        <constructor-arg name="httpClientService" ref="httpClientService"/>
+        <property name="httpClientService" ref="httpClientService"/>
     </bean>
 
     <bean id="weixinpayPay" class="com.netease.snailreader.common.component.pay.weixin.WeixinpayPay">
@@ -17,6 +17,10 @@
     </bean>
 
     <bean id="weixinpayClose" class="com.netease.snailreader.common.component.pay.weixin.WeixinpayClose">
+        <constructor-arg name="httpClientService" ref="httpClientService"/>
+    </bean>
+
+    <bean id="meizuPay" class="com.netease.snailreader.common.component.pay.meizu.MeizuPay">
         <constructor-arg name="httpClientService" ref="httpClientService"/>
     </bean>
 </beans>
