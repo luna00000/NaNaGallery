@@ -176,7 +176,7 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
                 UserActivityRecord record = new UserActivityRecord();
                 record.setActivityCode(activityCode);
                 record.setUserId(userId);
-                record.setRelatedId(activityCode);
+                record.setRelatedId(giftCode);
                 record.setDeviceId(deviceId);
                 Map<String, Object> extraInfo = new HashMap<>();
                 extraInfo.put("giftCode", giftCode);
