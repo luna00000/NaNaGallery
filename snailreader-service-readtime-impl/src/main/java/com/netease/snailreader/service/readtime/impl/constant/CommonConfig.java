@@ -90,7 +90,7 @@ public class CommonConfig {
         /**
          * 蜗小牛账号UUID，有实体账号对应
          */
-        String UUID_WXN = DEV_MODE ? "ea692b2fe1da4eb0a295f8f4ab5b992e" : "ea692b2fe1da4eb0a295f8f4ab5b992e";
+        String UUID_WXN = DEV_MODE ? "479bcf687d0e4f369072c60681c0a2a6" : "ea692b2fe1da4eb0a295f8f4ab5b992e";
 
         /**
          * 蜗牛福利号ID，有实体账号对应
