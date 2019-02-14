@@ -28,6 +28,11 @@ public interface PayService {
     List<ReadTimeGood> getGoods() throws ReadTimeServiceException;
 
     /**
+     * 根据itunesId获取所有的时长商品（当前时间内有效）
+     */
+    List<ReadTimeGood> getGoods(String itunesId) throws ReadTimeServiceException;
+
+    /**
      * 获取指定商品id的商品信息
      *
      * @param goodId 商品id

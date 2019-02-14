@@ -55,6 +55,11 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     }
 
     @Override
+    public List<ReadTimeGood> getGoods(String itunesId) throws ReadTimeServiceException {
+        return readTimeGoodService.getAvailableGoods(itunesId);
+    }
+
+    @Override
     public ReadTimeGood getGood(long goodId) throws ReadTimeServiceException {
         return readTimeGoodService.getGood(goodId);
     }

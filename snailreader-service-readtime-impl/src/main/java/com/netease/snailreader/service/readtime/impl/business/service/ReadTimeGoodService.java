@@ -78,6 +78,14 @@ public class ReadTimeGoodService {
                                           .collect(Collectors.toList()));
     }
 
+    public List<ReadTimeGood> getAvailableGoods(String itunesId) {
+        final long time = System.currentTimeMillis();
+        return Lists.newArrayList(delegate.getGoods(itunesId).stream().filter(input -> input.getStartTime() <= time &&
+                                                                                       (input.getEndTime() <= 0 ||
+                                                                                        input.getEndTime() > time))
+                                          .collect(Collectors.toList()));
+    }
+
     public ReadTimeGood getGood(long goodId) {
         if (goodId <= 0) {
             return null;
