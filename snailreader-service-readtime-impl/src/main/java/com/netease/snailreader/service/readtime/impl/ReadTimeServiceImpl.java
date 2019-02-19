@@ -232,11 +232,15 @@ public class ReadTimeServiceImpl implements ReadTimeService {
         @Transactional(rollbackFor = Exception.class)
         public void outBuyReadTime(String partnerId, String outTradeNo, long userId, int money, int amount, int days,
                                    long goodId, long payTime, ReadTimeGainWay readTimeGainWay) {
-            OutTrade trade = OutTrade.newInstance(userId, outTradeNo, 1, partnerId, money, amount, goodId, payTime);
-            outTradeService.insert(trade);
+            PayMethod payMethod = PayMethod.APP_OUT;
+            String clientPlatform = ClientPlatform.CLIENT.getStringValue();
+            ReadTimeTrade trade = ReadTimeTrade
+                    .newPaidInstance(userId, goodId, amount, days, money, payTime, payMethod, clientPlatform, null);
+            readTimeTradeService.addReadTimeTrade(trade);
+            OutTrade outTrade = OutTrade.newPaidInstance(trade, partnerId, outTradeNo);
+            outTradeService.addOutTrade(outTrade);
             readTimeFacade.addDeadLineReadTime(userId, days, readTimeGainWay.getIntValue(), payTime, outTradeNo,
-                                               ClientPlatform.CLIENT.getStringValue(), null);
-            outTradeService.updateOutTradeAsFinished(partnerId, outTradeNo, userId);
+                                               clientPlatform, null);
         }
     }
 }
