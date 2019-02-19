@@ -1,13 +1,8 @@
 package com.netease.snailreader.service.readtime.impl.entity;
 
 import java.io.Serializable;
-import java.security.SecureRandom;
-import java.util.Random;
-
-import org.apache.commons.lang3.RandomStringUtils;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import lombok.Getter;
 import lombok.Setter;
@@ -53,34 +48,20 @@ public class OutTrade implements Serializable {
 
     private String attachInfo;
 
-    public static OutTrade newInstance(long userId, String outTradeNo, int tradeType, String partnerId, int money,
-                                       int amount, long goodId, long payTime) {
+    public static OutTrade newPaidInstance(ReadTimeTrade readTimeTrade, String partnerId, String outTradeNo) {
         long time = System.currentTimeMillis();
         OutTrade trade = new OutTrade();
-        trade.setUserId(userId);
-        trade.setTradeNo(genTradeNo(userId, time));
+        trade.setUserId(readTimeTrade.getUserId());
+        trade.setTradeNo(readTimeTrade.getTradeNo());
         trade.setOutTradeNo(outTradeNo);
-        trade.setTradeType(tradeType);
-        trade.setTradeStatus(TradeStatus.PRE_PAID);
+        trade.setTradeType(1);
+        trade.setTradeStatus(TradeStatus.PAID);
         trade.setPartnerId(partnerId);
-        trade.setMoney(money);
-        trade.setAmount(amount);
-        trade.setGoodId(goodId);
-        trade.setPayTime(payTime);
+        trade.setMoney(readTimeTrade.getMoney());
+        trade.setAmount(readTimeTrade.getAmount());
+        trade.setGoodId(readTimeTrade.getGoodId());
+        trade.setPayTime(readTimeTrade.getPayTime());
         trade.setCreateTime(time);
         return trade;
-    }
-
-    private static final Random random = new SecureRandom();
-
-    public static final String TRADE_NO_PREFIX = "OUT";
-
-    public static String genTradeNo(long userId, long time) {
-        StringBuilder builder = new StringBuilder();
-        builder.append(TRADE_NO_PREFIX);
-        builder.append(DateUtil.formatTime(time, "yyyyMMddHHmmssSSS"));
-        builder.append(RandomStringUtils.random(3, 0, 0, false, true, null, random));
-        builder.append(String.format("%03d", userId % 1000));
-        return builder.toString();
     }
 }
