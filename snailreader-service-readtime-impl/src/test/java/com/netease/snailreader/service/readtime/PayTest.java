@@ -13,7 +13,7 @@ import com.netease.snailreader.common.component.pay.weixin.WeixinpayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayConfig;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayConfig;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayPayHelper;

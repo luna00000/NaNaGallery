@@ -27,9 +27,10 @@ import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
-import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.trade.RechargeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.trade.TradeType;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdRecord;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayConstants;
@@ -119,9 +120,9 @@ public class PayCallbackSupport extends PaySupport {
             return new PayCallbackResult(notify.getTradeNo());
         }
 
-        if (notify.getTradeNo().startsWith(ReadTimeTrade.TRADE_NO_PREFIX)) {
+        if (notify.getTradeNo().startsWith(TradeType.READ_TIME_TRADE.getPrefix())) {
             return readTimeTradeCallback(notify, successMsg);
-        } else if (notify.getTradeNo().startsWith(RechargeTrade.TRADE_NO_PREFIX)) {
+        } else if (notify.getTradeNo().startsWith(TradeType.RECHARGE_TRADE.getPrefix())) {
             return rechargeTradeCallback(notify, successMsg);
         }
         throw new IllegalStateException("trade of " + notify.getTradeNo() + " not support");

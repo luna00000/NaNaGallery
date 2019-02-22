@@ -8,6 +8,7 @@ import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
 import com.netease.snailreader.common.util.StringUtil;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
+import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayPlatformSource;
 
 /**

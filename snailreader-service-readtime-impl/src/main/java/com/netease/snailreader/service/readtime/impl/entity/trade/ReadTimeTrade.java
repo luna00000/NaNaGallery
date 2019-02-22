@@ -1,0 +1,130 @@
+package com.netease.snailreader.service.readtime.impl.entity.trade;
+
+import java.io.Serializable;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
+import com.netease.snailreader.service.readtime.impl.util.TradeUtil;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * @author baizhichao
+ */
+@Getter
+@Setter
+public class ReadTimeTrade implements Serializable, PayTrade {
+
+    private static final long serialVersionUID = -9031713835923136975L;
+
+    @JsonIgnore
+    private long tradeId;
+
+    private String tradeNo;
+
+    @JsonIgnore
+    private long userId;
+
+    private int days;
+
+    private int money;
+
+    @JsonIgnore
+    private TradeStatus tradeStatus;
+
+    @JsonIgnore
+    private PayMethod payMethod;
+
+    @JsonIgnore
+    private String platform;
+
+    @JsonIgnore
+    private String deviceId;
+
+    @JsonIgnore
+    private String channelId;
+
+    @JsonIgnore
+    private String ip;
+
+    @JsonIgnore
+    private long payTime;
+
+    private long createTime;
+
+    @JsonIgnore
+    private long updateTime;
+
+    @JsonIgnore
+    private int status;
+
+    @JsonIgnore
+    private long goodId;
+
+    @JsonIgnore
+    private boolean withhold;
+
+    @JsonIgnore
+    private String relatedId;
+
+    @Override
+    public long getUserId() {
+        return userId;
+    }
+
+    @Override
+    public PayMethod getPayMethod() {
+        return payMethod;
+    }
+
+    @Override
+    public boolean isWithhold() {
+        return withhold;
+    }
+
+    @Override
+    public String getPlatformTradeNo() {
+        return getTradeNo();
+    }
+
+    @Override
+    public long getTradeTime() {
+        return getCreateTime();
+    }
+
+    @Override
+    public int getTradeMoneyInCents() {
+        return getMoney();
+    }
+
+    @Override
+    public String getUserIp() {
+        return getIp();
+    }
+
+    public static ReadTimeTrade newInstance(long userId, ReadTimeGood good, PayMethod payMethod, String platform,
+                                            String deviceId, String channelId, String ip) {
+        long time = System.currentTimeMillis();
+        ReadTimeTrade trade = new ReadTimeTrade();
+        trade.setTradeNo(TradeUtil.genTradeNo(userId, time, TradeType.READ_TIME_TRADE));
+        trade.setUserId(userId);
+        trade.setDays(good.getDays());
+        trade.setMoney(good.getMoney());
+        trade.setTradeStatus(TradeStatus.UNPAID);
+        trade.setPayMethod(payMethod);
+        trade.setPlatform(platform);
+        trade.setDeviceId(deviceId);
+        trade.setChannelId(channelId);
+        trade.setIp(ip);
+        trade.setPayTime(0);
+        trade.setCreateTime(time);
+        trade.setUpdateTime(time);
+        trade.setStatus(0);
+        trade.setGoodId(good.getGoodId());
+        trade.setWithhold(false);
+        return trade;
+    }
+}
