@@ -48,4 +48,8 @@ public class BaseYanXuanResponse implements Serializable {
     public void setSubErrParam(String subErrParam) {
         this.subErrParam = subErrParam;
     }
+
+    public boolean isSuccess() {
+        return getCode() == 200;
+    }
 }

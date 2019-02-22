@@ -70,8 +70,12 @@ public class YanXuanRequestService {
         Map<String, String> params = Maps.newHashMap();
         params.put("skuId", skuId);
         CommonResponse response = request("yanxuan.item.sku.get", params, CommonResponse.class);
+        if (!response.isSuccess()) {
+            return null;
+        }
+
         JsonNode result = response.getResult();
-        JsonNode skuList = result.at("/skuList");
+        JsonNode skuList = result.get("skuList");
         if (skuList != null) {
             YanXuanSku[] skus = JacksonUtil.treeToValue(skuList, YanXuanSku[].class);
             for (YanXuanSku sku : skus) {
