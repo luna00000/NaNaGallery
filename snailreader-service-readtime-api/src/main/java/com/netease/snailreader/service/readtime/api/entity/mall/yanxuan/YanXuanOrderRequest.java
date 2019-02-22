@@ -42,111 +42,125 @@ public class YanXuanOrderRequest implements Serializable {
         return orderId;
     }
 
-    public void setOrderId(String orderId) {
+    public YanXuanOrderRequest setOrderId(String orderId) {
         this.orderId = orderId;
+        return this;
     }
 
     public String getSubmitTime() {
         return submitTime;
     }
 
-    public void setSubmitTime(String submitTime) {
+    public YanXuanOrderRequest setSubmitTime(String submitTime) {
         this.submitTime = submitTime;
+        return this;
     }
 
     public String getPayTime() {
         return payTime;
     }
 
-    public void setPayTime(String payTime) {
+    public YanXuanOrderRequest setPayTime(String payTime) {
         this.payTime = payTime;
+        return this;
     }
 
     public String getReceiverName() {
         return receiverName;
     }
 
-    public void setReceiverName(String receiverName) {
+    public YanXuanOrderRequest setReceiverName(String receiverName) {
         this.receiverName = receiverName;
+        return this;
     }
 
     public String getReceiverPhone() {
         return receiverPhone;
     }
 
-    public void setReceiverPhone(String receiverPhone) {
+    public YanXuanOrderRequest setReceiverPhone(String receiverPhone) {
         this.receiverPhone = receiverPhone;
+        return this;
     }
 
     public String getReceiverProvinceName() {
         return receiverProvinceName;
     }
 
-    public void setReceiverProvinceName(String receiverProvinceName) {
+    public YanXuanOrderRequest setReceiverProvinceName(String receiverProvinceName) {
         this.receiverProvinceName = receiverProvinceName;
+        return this;
     }
 
     public String getReceiverCityName() {
         return receiverCityName;
     }
 
-    public void setReceiverCityName(String receiverCityName) {
+    public YanXuanOrderRequest setReceiverCityName(String receiverCityName) {
         this.receiverCityName = receiverCityName;
+        return this;
     }
 
     public String getReceiverDistrictName() {
         return receiverDistrictName;
     }
 
-    public void setReceiverDistrictName(String receiverDistrictName) {
+    public YanXuanOrderRequest setReceiverDistrictName(String receiverDistrictName) {
         this.receiverDistrictName = receiverDistrictName;
+        return this;
     }
 
     public String getReceiverTownName() {
         return receiverTownName;
     }
 
-    public void setReceiverTownName(String receiverTownName) {
+    public YanXuanOrderRequest setReceiverTownName(String receiverTownName) {
         this.receiverTownName = receiverTownName;
+        return this;
     }
 
     public String getReceiverAddressDetail() {
         return receiverAddressDetail;
     }
 
-    public void setReceiverAddressDetail(String receiverAddressDetail) {
+    public YanXuanOrderRequest setReceiverAddressDetail(String receiverAddressDetail) {
         this.receiverAddressDetail = receiverAddressDetail;
+        return this;
     }
 
     public BigDecimal getRealPrice() {
         return realPrice;
     }
 
-    public void setRealPrice(BigDecimal realPrice) {
+    public YanXuanOrderRequest setRealPrice(BigDecimal realPrice) {
         this.realPrice = realPrice;
+        return this;
     }
 
     public BigDecimal getExpFee() {
         return expFee;
     }
 
-    public void setExpFee(BigDecimal expFee) {
+    public YanXuanOrderRequest setExpFee(BigDecimal expFee) {
         this.expFee = expFee;
+        return this;
     }
 
     public String getPayMethod() {
         return payMethod;
     }
 
-    public void setPayMethod(String payMethod) {
+    public YanXuanOrderRequest setPayMethod(String payMethod) {
         this.payMethod = payMethod;
+        return this;
     }
 
     public List<YanXuanOrderSku> getOrderSkus() {
         return orderSkus;
     }
 
-    public void setOrderSkus(List<YanXuanOrderSku> orderSkus) {
+    public YanXuanOrderRequest setOrderSkus(List<YanXuanOrderSku> orderSkus) {
         this.orderSkus = orderSkus;
+        return this;
     }
 }
