@@ -37,14 +37,14 @@ public interface YanXuanService {
     /**
      * 取消严选系统订单接口
      *
-     * @param orderId 对应蜗牛系统的orderNo
+     * @param orderId 对应蜗牛系统的orderId
      */
     YanXuanOrderCancelResponse cancelOrder(String orderId) throws IOException;
 
     /**
      * 取消严选系统订单接口
      *
-     * @param orderId   对应蜗牛系统的orderNo
+     * @param orderId   对应蜗牛系统的orderId
      * @param packageId 严选返回的包裹id
      */
     BaseYanXuanResponse confirmReceived(String orderId, String packageId) throws IOException;
@@ -52,7 +52,7 @@ public interface YanXuanService {
     /**
      * 获取物流信息接口
      *
-     * @param orderId    对应蜗牛系统的orderNo
+     * @param orderId    对应蜗牛系统的orderId
      * @param packageId  严选返回的包裹id
      * @param expressCom 严选返回的物流公司信息
      * @param expressNo  严选返回的物流单号

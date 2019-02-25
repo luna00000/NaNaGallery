@@ -10,7 +10,6 @@ import java.util.List;
 public class YanXuanOrderRequest implements Serializable {
     private static final long serialVersionUID = -3800424380827325297L;
 
-    //唯一订单号，对应蜗牛系统的orderNo
     private String orderId;
 
     private String submitTime;
