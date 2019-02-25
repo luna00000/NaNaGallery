@@ -1,8 +1,12 @@
 package com.netease.snailreader.service.readtime.impl;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
+import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +20,7 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanR
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanRefundResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanSku;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.YanXuanRequestService;
+import com.netease.snailreader.service.readtime.impl.helper.mall.yanxuan.YanXuanCallbackHandler;
 
 /**
  * @author baizhichao
@@ -23,8 +28,13 @@ import com.netease.snailreader.service.readtime.impl.business.service.mall.YanXu
 @Service
 public class YanXuanServiceImpl implements YanXuanService {
 
+    private Logger logger = LoggerFactory.getLogger(getClass());
+
     @Autowired
     private YanXuanRequestService yanXuanRequestService;
+
+    @Autowired(required = false)
+    private List<YanXuanCallbackHandler> handlers;
 
     @Override
     public YanXuanSku getSkuInfo(String skuId) throws IOException {
@@ -70,6 +80,21 @@ public class YanXuanServiceImpl implements YanXuanService {
 
     @Override
     public void callback(Map<String, String> map) {
+        String sign = map.remove("sign");
+        String reSign = yanXuanRequestService.getSign(map);
+        if (!StringUtils.equals(sign, reSign)) {
+            String msg = String.format("yanxuan callback sign error, map:%s", map.toString());
+            logger.error(msg);
+            throw new RuntimeException(msg);
+        }
 
+        String method = map.remove("method");
+        if (handlers != null) {
+            for (YanXuanCallbackHandler handler : handlers) {
+                if (handler.support(method)) {
+                    handler.handle(map);
+                }
+            }
+        }
     }
 }

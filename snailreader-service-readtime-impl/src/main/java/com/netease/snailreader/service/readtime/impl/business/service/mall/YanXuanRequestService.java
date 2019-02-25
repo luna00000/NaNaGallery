@@ -158,7 +158,7 @@ public class YanXuanRequestService {
         throw new RuntimeException(msg);
     }
 
-    private String getSign(Map<String, String> map) {
+    public String getSign(Map<String, String> map) {
         List<String> list = new ArrayList<String>();
         for (Map.Entry<String, String> entry : map.entrySet()) {
             String value = entry.getValue();
