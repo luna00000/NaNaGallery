@@ -149,13 +149,11 @@ public class YanXuanRequestService {
         PrepareRequest request = httpClientService.preparePost(yanXuanApiHost + "/channel/api.json");
         request.parameters(params);
         CachedHttpResponse response = request.send();
-        String responseText = null;
         if (response.isStatusCodeOK()) {
-            responseText = response.getResponseText();
-            return JacksonUtil.readValue(responseText, resultType);
+            return JacksonUtil.readValue(response.getResponseText(), resultType);
         }
         String msg = String.format("yanxuan service error, statusCode:%s, responseText:%s", response.getStatusCode(),
-                                   responseText);
+                                   response.getResponseText());
         logger.error(msg);
         throw new RuntimeException(msg);
     }
