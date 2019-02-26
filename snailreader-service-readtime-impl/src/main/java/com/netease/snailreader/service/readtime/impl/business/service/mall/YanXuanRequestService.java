@@ -88,6 +88,18 @@ public class YanXuanRequestService {
         return null;
     }
 
+    public YanXuanOrderResponse preCreateOrder(YanXuanOrderRequest request) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("order", JacksonUtil.toString(request));
+        return request("yanxuan.order.pre.create", params, YanXuanOrderResponse.class);
+    }
+
+    public YanXuanOrderResponse preCreateOrderPaid(String orderId) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("orderId", orderId);
+        return request("yanxuan.order.pre.paid.create", params, YanXuanOrderResponse.class);
+    }
+
     public YanXuanOrderResponse createOrder(YanXuanOrderRequest request) throws IOException {
         Map<String, String> params = Maps.newHashMap();
         params.put("order", JacksonUtil.toString(request));
