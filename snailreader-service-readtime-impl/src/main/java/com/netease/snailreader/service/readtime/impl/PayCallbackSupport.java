@@ -22,6 +22,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.withhold.U
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdRecordService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
@@ -31,6 +32,7 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
 import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
+import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdRecord;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayConstants;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayContractNotify;
@@ -181,7 +183,16 @@ public class PayCallbackSupport extends PaySupport {
                 Payment payment = Payment.newInstance(trade, notify);
                 readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime());
                 if (good.isWithhold()) {
-                    userWithholdGoodService.updateNextWithholdTime(trade.getUserId(), notify.getPayTime());
+                    long userId = trade.getUserId();
+                    long payTime = notify.getPayTime();
+                    UserWithholdGood withholdGood = userWithholdGoodService.getNextWithholdTime(userId);
+                    long nextTime = withholdGood.getNextWithholdTime();
+                    if (nextTime < payTime) {
+                        // 首次扣费或中间发生了续费中断（用户账户余额不足等）
+                        nextTime = payTime;
+                    }
+                    nextTime += withholdGood.getDays() * DateConstants.MILLS_PER_DAY;
+                    userWithholdGoodService.updateNextWithholdTime(userId, nextTime);
                 }
             }
         });
