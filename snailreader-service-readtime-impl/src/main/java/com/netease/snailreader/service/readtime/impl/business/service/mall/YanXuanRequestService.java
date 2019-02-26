@@ -8,6 +8,7 @@ import java.util.Map;
 
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.impl.client.HttpClients;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -140,8 +141,21 @@ public class YanXuanRequestService {
         return request("yanxuan.order.refund.offer.express", params, BaseYanXuanResponse.class);
     }
 
+    public CommonResponse registerCallbackMethods(String... methods) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("methods", StringUtils.join(methods, ","));
+        return request("yanxuan.callback.method.register", params, CommonResponse.class);
+    }
+
+    public CommonResponse getCallbackMethods() throws IOException {
+        return request("yanxuan.callback.method.list", null, CommonResponse.class);
+    }
+
     public <T extends BaseYanXuanResponse> T request(String method, Map<String, String> params,
                                                      Class<T> resultType) throws IOException {
+        if (params == null) {
+            params = Maps.newHashMap();
+        }
         params.put("method", method);
         params.put("appKey", appKey);
         params.put("timestamp", DateUtil.formatTime(System.currentTimeMillis(), "yyyy-MM-dd HH:mm:ss"));
@@ -174,5 +188,17 @@ public class YanXuanRequestService {
         builder.append(StringUtils.join(arrayToSort, ""));
         builder.append(appSecret);
         return DigestUtils.md5Hex(builder.toString()).toUpperCase();
+    }
+
+    public static void main(String[] args) throws IOException {
+        HttpClientService httpClientService = new HttpClientService();
+        httpClientService.setHttpClient(HttpClients.createDefault());
+        YanXuanRequestService service = new YanXuanRequestService();
+        service.httpClientService = httpClientService;
+        service.yanXuanApiHost = "http://openapi-test.you.163.com";
+        service.appKey = "5e487f5a99c3402db20b335751b08927";
+        service.appSecret = "e7d67de9530a44cc86ccf1300c8e1f0e";
+        YanXuanSku response = service.getSkuInfo("100100");
+        System.out.println(response);
     }
 }

@@ -1,13 +1,14 @@
 package com.netease.snailreader.service.readtime.impl.helper.mall.yanxuan;
 
 import java.util.Map;
+import java.util.Set;
 
 /**
  * @author baizhichao
  */
 public interface YanXuanCallbackHandler {
 
-    boolean support(String method);
+    Set<String> getSupportMethods();
 
     void handle(Map<String, String> map);
 }

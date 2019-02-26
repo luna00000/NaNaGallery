@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.api.entity.mall.yanxuan;
 
 import java.io.Serializable;
+import java.util.Map;
 
 /**
  * @author baizhichao
@@ -15,7 +16,7 @@ public class BaseYanXuanResponse implements Serializable {
 
     private String subErrCode;
 
-    private String subErrParam;
+    private Map<String, Object> subErrParam;
 
     public int getCode() {
         return code;
@@ -41,11 +42,11 @@ public class BaseYanXuanResponse implements Serializable {
         this.subErrCode = subErrCode;
     }
 
-    public String getSubErrParam() {
+    public Map<String, Object> getSubErrParam() {
         return subErrParam;
     }
 
-    public void setSubErrParam(String subErrParam) {
+    public void setSubErrParam(Map<String, Object> subErrParam) {
         this.subErrParam = subErrParam;
     }
 

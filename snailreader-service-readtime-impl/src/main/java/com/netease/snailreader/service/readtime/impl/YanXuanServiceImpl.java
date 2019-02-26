@@ -88,10 +88,10 @@ public class YanXuanServiceImpl implements YanXuanService {
             throw new RuntimeException(msg);
         }
 
-        String method = map.remove("method");
+        String method = map.get("method");
         if (handlers != null) {
             for (YanXuanCallbackHandler handler : handlers) {
-                if (handler.support(method)) {
+                if (handler.getSupportMethods().contains(method)) {
                     handler.handle(map);
                 }
             }
