@@ -92,7 +92,7 @@ public class YanXuanServiceImpl implements YanXuanService {
         if (handlers != null) {
             for (YanXuanCallbackHandler handler : handlers) {
                 if (handler.getSupportMethods().contains(method)) {
-                    handler.handle(map);
+                    handler.handle(method, map);
                 }
             }
         }

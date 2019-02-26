@@ -10,5 +10,5 @@ public interface YanXuanCallbackHandler {
 
     Set<String> getSupportMethods();
 
-    void handle(Map<String, String> map);
+    void handle(String method, Map<String, String> map);
 }

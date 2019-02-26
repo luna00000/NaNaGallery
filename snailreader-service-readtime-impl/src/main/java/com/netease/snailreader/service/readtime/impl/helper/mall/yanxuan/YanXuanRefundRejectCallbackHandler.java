@@ -19,7 +19,7 @@ public class YanXuanRefundRejectCallbackHandler implements YanXuanCallbackHandle
     }
 
     @Override
-    public void handle(Map<String, String> map) {
+    public void handle(String method, Map<String, String> map) {
         System.out.println(map);
     }
 }
