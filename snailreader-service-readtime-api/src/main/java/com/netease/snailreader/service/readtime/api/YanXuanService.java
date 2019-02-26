@@ -85,9 +85,9 @@ public interface YanXuanService {
                                           String trackingNum) throws IOException;
 
     /**
-     * 严选回调信息
+     * 严选回调信息签名校验
      *
      * @param map 回调参数信息
      */
-    void callback(Map<String, String> map);
+    boolean validateSign(Map<String, String> map);
 }

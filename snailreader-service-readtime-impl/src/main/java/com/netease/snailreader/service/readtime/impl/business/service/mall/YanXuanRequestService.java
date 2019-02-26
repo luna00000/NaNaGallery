@@ -198,7 +198,16 @@ public class YanXuanRequestService {
         service.yanXuanApiHost = "http://openapi-test.you.163.com";
         service.appKey = "5e487f5a99c3402db20b335751b08927";
         service.appSecret = "e7d67de9530a44cc86ccf1300c8e1f0e";
-        YanXuanSku response = service.getSkuInfo("100100");
+        service.registerCallbackMethods("yanxuan.callback.order.cancel", "yanxuan.notification.order.delivered",
+                                        "yanxuan.notification.order.exceptional",
+                                        "yanxuan.notification.inventory.count.check",
+                                        "yanxuan.notification.order.refund.address",
+                                        "yanxuan.notification.order.refund.reject",
+                                        "yanxuan.notification.order.refund.express.confirm",
+                                        "yanxuan.notification.order.refund.system.cancel",
+                                        "yanxuan.notification.order.refund.result",
+                                        "yanxuan.notification.inventory.count.changed");
+        CommonResponse response = service.getCallbackMethods();
         System.out.println(response);
     }
 }
