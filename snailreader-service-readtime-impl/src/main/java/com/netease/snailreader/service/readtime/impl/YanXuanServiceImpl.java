@@ -34,6 +34,16 @@ public class YanXuanServiceImpl implements YanXuanService {
     }
 
     @Override
+    public YanXuanOrderResponse preCreateOrder(YanXuanOrderRequest request) throws IOException {
+        return yanXuanRequestService.preCreateOrder(request);
+    }
+
+    @Override
+    public YanXuanOrderResponse preCreateOrderPaid(String orderId) throws IOException {
+        return yanXuanRequestService.preCreateOrderPaid(orderId);
+    }
+
+    @Override
     public YanXuanOrderResponse createOrder(YanXuanOrderRequest request) throws IOException {
         return yanXuanRequestService.createOrder(request);
     }

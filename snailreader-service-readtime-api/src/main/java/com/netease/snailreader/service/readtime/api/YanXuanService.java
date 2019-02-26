@@ -28,7 +28,21 @@ public interface YanXuanService {
     YanXuanSku getSkuInfo(String skuId) throws IOException;
 
     /**
-     * 创建严选系统订单接口
+     * 严选系统预下单接口，用户下单未支付可以调用此接口占用库存，用户支付后需要通过preCreateOrderPaid通知严选发货
+     *
+     * @param request 创建订单请求参数
+     */
+    YanXuanOrderResponse preCreateOrder(YanXuanOrderRequest request) throws IOException;
+
+    /**
+     * 通过预下单接口创建的订单支付成功后，调用此接口通知严选发货
+     *
+     * @param orderId 对应蜗牛系统的orderId
+     */
+    YanXuanOrderResponse preCreateOrderPaid(String orderId) throws IOException;
+
+    /**
+     * 严选直接进入下单并发货的流程，通过这个接口下单要保证业务系统的订单已经支付成功
      *
      * @param request 创建订单请求参数
      */
