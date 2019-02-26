@@ -9,6 +9,9 @@
                 <property name="maxThreadsPerHost" value="1000"/>
                 <property name="connTimeoutSecs" value="5"/>
                 <property name="soTimeoutSecs" value="10"/>
+                <property name="keyStore" value="key/keystore.jks"/>
+                <property name="keyStorePassword" value="snailreader"/>
+                <property name="keyStoreType" value="pkcs12"/>
             </bean>
         </property>
     </bean>

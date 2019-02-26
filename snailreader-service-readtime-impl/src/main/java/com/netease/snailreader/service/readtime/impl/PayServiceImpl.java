@@ -26,7 +26,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGo
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 
 /**
  * @author baizhichao

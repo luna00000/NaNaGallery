@@ -21,7 +21,7 @@ import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeTradeLongLongPairMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeTradeMapper;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 
 /**
  * @author baizhichao

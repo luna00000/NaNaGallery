@@ -5,7 +5,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Param;
 
 import com.netease.snailreader.common.component.page.SqlPageQuery;
-import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.trade.RechargeTrade;
 
 /**
  * @author baizhichao

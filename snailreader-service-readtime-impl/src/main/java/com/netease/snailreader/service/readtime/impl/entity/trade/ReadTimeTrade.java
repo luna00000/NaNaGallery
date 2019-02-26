@@ -1,4 +1,4 @@
-package com.netease.snailreader.service.readtime.impl.entity;
+package com.netease.snailreader.service.readtime.impl.entity.trade;
 
 import java.io.Serializable;
 import java.security.SecureRandom;
@@ -11,6 +11,7 @@ import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 
 /**
  * @author baizhichao

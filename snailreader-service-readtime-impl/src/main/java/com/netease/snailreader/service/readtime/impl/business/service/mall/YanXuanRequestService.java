@@ -1,0 +1,204 @@
+package com.netease.snailreader.service.readtime.impl.business.service.mall;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.http.impl.client.HttpClients;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.netease.snailreader.common.component.http.HttpClientService;
+import com.netease.snailreader.common.component.http.httpclient.CachedHttpResponse;
+import com.netease.snailreader.common.component.http.httpclient.PrepareRequest;
+import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.BaseYanXuanResponse;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExpressResponse;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResponse;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderRequest;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanRefundRequest;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanRefundResponse;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanSku;
+
+/**
+ * @author baizhichao
+ */
+@Service
+public class YanXuanRequestService {
+
+    private Logger logger = LoggerFactory.getLogger(getClass());
+
+    @Value("yanxuan.api.host")
+    private String yanXuanApiHost;
+
+    @Value("yanxuan.api.appKey")
+    private String appKey;
+
+    @Value("yanxuan.api.appSecret")
+    private String appSecret;
+
+    @Autowired
+    private HttpClientService httpClientService;
+
+    private static class CommonResponse extends BaseYanXuanResponse {
+
+        private static final long serialVersionUID = 5891327331930801432L;
+
+        private JsonNode result;
+
+        public JsonNode getResult() {
+            return result;
+        }
+
+        public void setResult(JsonNode result) {
+            this.result = result;
+        }
+    }
+
+    public YanXuanSku getSkuInfo(String skuId) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("skuId", skuId);
+        CommonResponse response = request("yanxuan.item.sku.get", params, CommonResponse.class);
+        if (!response.isSuccess()) {
+            return null;
+        }
+
+        JsonNode result = response.getResult();
+        JsonNode skuList = result.get("skuList");
+        if (skuList != null) {
+            YanXuanSku[] skus = JacksonUtil.treeToValue(skuList, YanXuanSku[].class);
+            for (YanXuanSku sku : skus) {
+                if (StringUtils.equals(sku.getId(), skuId)) {
+                    return sku;
+                }
+            }
+        }
+        return null;
+    }
+
+    public YanXuanOrderResponse createOrder(YanXuanOrderRequest request) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("order", JacksonUtil.toString(request));
+        return request("yanxuan.order.paid.create", params, YanXuanOrderResponse.class);
+    }
+
+    public YanXuanOrderCancelResponse cancelOrder(String orderId) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("orderId", orderId);
+        return request("yanxuan.order.paid.cancel", params, YanXuanOrderCancelResponse.class);
+    }
+
+    public BaseYanXuanResponse confirmReceived(String orderId, String packageId) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("orderId", orderId);
+        return request("yanxuan.order.received.confirm", params, BaseYanXuanResponse.class);
+    }
+
+    public YanXuanExpressResponse getExpress(String orderId, String packageId, String expressCom,
+                                             String expressNo) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("orderId", orderId);
+        params.put("packageId", packageId);
+        params.put("expressCom", expressCom);
+        params.put("expressNo", expressNo);
+        return request("yanxuan.order.express.get", params, YanXuanExpressResponse.class);
+    }
+
+    public YanXuanRefundResponse applyRefund(YanXuanRefundRequest request) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("applyInfo", JacksonUtil.toString(request));
+        return request("yanxuan.order.refund.apply", params, YanXuanRefundResponse.class);
+    }
+
+    public BaseYanXuanResponse cancelRefund(String applyId) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("applyId", applyId);
+        return request("yanxuan.order.refund.cancel", params, BaseYanXuanResponse.class);
+    }
+
+    public BaseYanXuanResponse bindRefundExpress(String applyId, String trackingCompany,
+                                                 String trackingNum) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("applyId", applyId);
+        List<Map<String, String>> expressInfo = Lists.newArrayList();
+        Map<String, String> map = Maps.newHashMap();
+        map.put("trackingCompany", trackingCompany);
+        map.put("trackingNum", trackingNum);
+        expressInfo.add(map);
+        params.put("expressInfo", JacksonUtil.toString(expressInfo));
+        return request("yanxuan.order.refund.offer.express", params, BaseYanXuanResponse.class);
+    }
+
+    public CommonResponse registerCallbackMethods(String... methods) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("methods", StringUtils.join(methods, ","));
+        return request("yanxuan.callback.method.register", params, CommonResponse.class);
+    }
+
+    public CommonResponse getCallbackMethods() throws IOException {
+        return request("yanxuan.callback.method.list", null, CommonResponse.class);
+    }
+
+    public <T extends BaseYanXuanResponse> T request(String method, Map<String, String> params,
+                                                     Class<T> resultType) throws IOException {
+        if (params == null) {
+            params = Maps.newHashMap();
+        }
+        params.put("method", method);
+        params.put("appKey", appKey);
+        params.put("timestamp", DateUtil.formatTime(System.currentTimeMillis(), "yyyy-MM-dd HH:mm:ss"));
+        params.put("sign", getSign(params));
+        PrepareRequest request = httpClientService.preparePost(yanXuanApiHost + "/channel/api.json");
+        request.parameters(params);
+        CachedHttpResponse response = request.send();
+        if (response.isStatusCodeOK()) {
+            return JacksonUtil.readValue(response.getResponseText(), resultType);
+        }
+        String msg = String.format("yanxuan service error, statusCode:%s, responseText:%s", response.getStatusCode(),
+                                   response.getResponseText());
+        logger.error(msg);
+        throw new RuntimeException(msg);
+    }
+
+    public String getSign(Map<String, String> map) {
+        List<String> list = new ArrayList<String>();
+        for (Map.Entry<String, String> entry : map.entrySet()) {
+            String value = entry.getValue();
+            if (!"".equals(value)) {
+                list.add(entry.getKey() + "=" + value);
+            }
+        }
+        String[] arrayToSort = list.toArray(new String[0]);
+        Arrays.sort(arrayToSort, String.CASE_INSENSITIVE_ORDER);
+
+        StringBuilder builder = new StringBuilder();
+        builder.append(appSecret);
+        builder.append(StringUtils.join(arrayToSort, ""));
+        builder.append(appSecret);
+        return DigestUtils.md5Hex(builder.toString()).toUpperCase();
+    }
+
+    public static void main(String[] args) throws IOException {
+        HttpClientService httpClientService = new HttpClientService();
+        httpClientService.setHttpClient(HttpClients.createDefault());
+        YanXuanRequestService service = new YanXuanRequestService();
+        service.httpClientService = httpClientService;
+        service.yanXuanApiHost = "http://openapi-test.you.163.com";
+        service.appKey = "5e487f5a99c3402db20b335751b08927";
+        service.appSecret = "e7d67de9530a44cc86ccf1300c8e1f0e";
+        YanXuanSku response = service.getSkuInfo("100100");
+        System.out.println(response);
+    }
+}
