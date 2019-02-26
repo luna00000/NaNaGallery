@@ -14,7 +14,6 @@ import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
 import com.netease.snailreader.service.readtime.impl.business.facade.RechargeFacade;
-import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
@@ -28,7 +27,6 @@ import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
-import com.netease.snailreader.service.readtime.impl.entity.ExpireReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
@@ -55,9 +53,6 @@ public class PayCallbackSupport extends PaySupport {
 
     @Autowired
     private ReadTimeTradeService readTimeTradeService;
-
-    @Autowired
-    private ExpireReadTimeService expireReadTimeService;
 
     @Autowired
     private ReadTimeFacade readTimeFacade;
@@ -192,22 +187,11 @@ public class PayCallbackSupport extends PaySupport {
                     long payTime = notify.getPayTime();
                     UserWithholdGood withholdGood = userWithholdGoodService.getNextWithholdTime(userId);
                     long nextTime = withholdGood.getNextWithholdTime();
-                    long period = withholdGood.getDays() * DateConstants.MILLS_PER_DAY;
-                    if (nextTime == 0) {
-                        // 首次扣费
-                        nextTime = payTime + period;
-                    } else if (nextTime < payTime) {
-                        // 中间发生了续费中断（用户账户余额不足等）
-                        ExpireReadTime expireReadTime = expireReadTimeService.getExpireReadTime(userId, false);
-                        if (expireReadTime != null && expireReadTime.getExpireTime() > payTime) {
-                            nextTime = expireReadTime.getExpireTime();
-                        } else {
-                            nextTime = payTime + period;
-                        }
-                    } else {
-                        // 正常固定周期叠加
-                        nextTime += period;
+                    if (nextTime < payTime) {
+                        // 首次扣费或中间发生了续费中断（用户账户余额不足等）
+                        nextTime = payTime;
                     }
+                    nextTime += withholdGood.getDays() * DateConstants.MILLS_PER_DAY;
                     userWithholdGoodService.updateNextWithholdTime(userId, nextTime);
                 }
             }
