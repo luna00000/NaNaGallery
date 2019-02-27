@@ -62,7 +62,7 @@ public class YanXuanOrderRequest implements Serializable {
         return this;
     }
 
-    public YanXuanOrderRequest setSubmitTime(long submitTime) {
+    public YanXuanOrderRequest setSubmitTimeMills(long submitTime) {
         String time = new SimpleDateFormat("yyyy-MM-dd hh:mm:ss").format(new Date((submitTime)));
         return setSubmitTime(time);
     }
@@ -76,7 +76,7 @@ public class YanXuanOrderRequest implements Serializable {
         return this;
     }
 
-    public YanXuanOrderRequest setPayTime(long payTime) {
+    public YanXuanOrderRequest setPayTimeMills(long payTime) {
         String time = new SimpleDateFormat("yyyy-MM-dd hh:mm:ss").format(new Date((payTime)));
         return setPayTime(time);
     }
@@ -153,7 +153,7 @@ public class YanXuanOrderRequest implements Serializable {
         return this;
     }
 
-    public YanXuanOrderRequest setRealPrice(int realPriceInCents) {
+    public YanXuanOrderRequest setRealPriceInCents(int realPriceInCents) {
         return setRealPrice(BigDecimal.valueOf(realPriceInCents).divide(BigDecimal.valueOf(100)));
     }
 
@@ -166,7 +166,7 @@ public class YanXuanOrderRequest implements Serializable {
         return this;
     }
 
-    public YanXuanOrderRequest setExpFee(int expFeeInCents) {
+    public YanXuanOrderRequest setExpFeeInCents(int expFeeInCents) {
         return setExpFee(BigDecimal.valueOf(expFeeInCents).divide(BigDecimal.valueOf(100)));
     }
 

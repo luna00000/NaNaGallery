@@ -95,4 +95,5 @@ public enum PayMethod implements StringEnum {
             }
         }
         return null;
-    }}
+    }
+}

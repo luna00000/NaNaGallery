@@ -35,7 +35,7 @@ public class PayTest extends BaseTest {
     @Autowired
     private ReadTimeGoodService readTimeGoodService;
 
-    @Test
+    // @Test
     public void testWeixinPayRefund() {
         IWeixinpayConfig config = WeixinpayConfig.APP;
         WeixinpayRequest request = new WeixinpayRequest().setConfig(config).setBody("测试退款")
@@ -47,7 +47,7 @@ public class PayTest extends BaseTest {
         System.out.println(weixinpayPay.refund(request));
     }
 
-    @Test
+    // @Test
     public void testAlipayRefund() {
         IAlipayConfig config = AlipayConfig.REFUND;
         // AlipayRequest.GoodDetail goodDetail = new AlipayRequest.GoodDetail().setGoodsId("")
@@ -58,7 +58,7 @@ public class PayTest extends BaseTest {
         System.out.println(alipayPay.refund(request));
     }
 
-    @Test
+    // @Test
     public void testWeixinPrepay() throws Exception {
         ReadTimeGood readTimeGood = readTimeGoodService.getGood(1003L);
         ReadTimeTrade timeTrade = ReadTimeTrade

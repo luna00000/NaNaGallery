@@ -57,7 +57,7 @@ public class YanXuanOrderSku implements Serializable {
         return this;
     }
 
-    public YanXuanOrderSku setOriginPrice(int originPriceInCents) {
+    public YanXuanOrderSku setOriginPriceInCents(int originPriceInCents) {
         return setOriginPrice(BigDecimal.valueOf(originPriceInCents).divide(BigDecimal.valueOf(100)));
     }
 
@@ -70,7 +70,7 @@ public class YanXuanOrderSku implements Serializable {
         return this;
     }
 
-    public YanXuanOrderSku setSubtotalAmount(int subtotalAmountInCents) {
+    public YanXuanOrderSku setSubtotalAmountInCents(int subtotalAmountInCents) {
         return setSubtotalAmount(BigDecimal.valueOf(subtotalAmountInCents).divide(BigDecimal.valueOf(100)));
     }
 }

@@ -79,7 +79,7 @@ public class YanXuanApplySku implements Serializable {
         return this;
     }
 
-    public YanXuanApplySku setOriginalPrice(int originalPriceInCents) {
+    public YanXuanApplySku setOriginalPriceInCents(int originalPriceInCents) {
         return setOriginalPrice(BigDecimal.valueOf(originalPriceInCents).divide(BigDecimal.valueOf(100)));
     }
 
@@ -92,7 +92,7 @@ public class YanXuanApplySku implements Serializable {
         return this;
     }
 
-    public YanXuanApplySku setSubtotalPrice(int subtotalPriceInCents) {
+    public YanXuanApplySku setSubtotalPriceInCents(int subtotalPriceInCents) {
         return setSubtotalPrice(BigDecimal.valueOf(subtotalPriceInCents).divide(BigDecimal.valueOf(100)));
     }
 

@@ -1,0 +1,72 @@
+package com.netease.snailreader.service.readtime.impl.entity.mall;
+
+import java.io.Serializable;
+
+import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
+import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.entity.trade.TradeType;
+import com.netease.snailreader.service.readtime.impl.util.TradeUtil;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * @author xuqiang
+ * @since 2019-02-25
+ */
+@Getter
+@Setter
+public class MallOrder implements Serializable {
+
+    private static final long serialVersionUID = 2186197828922605737L;
+
+    private long orderId;
+
+    private String orderNo;
+
+    private long userId;
+
+    private int orderMoney;
+
+    private int expFee;
+
+    private TradeStatus tradeStatus;
+
+    private PayMethod payMethod;
+
+    private long payExpireTime;
+
+    private long payTime;
+
+    private String receiverInfo;
+
+    private int status;
+
+    private long createTime;
+
+    private long updateTime;
+
+    public static MallOrder newInstance(long userId, int orderMoney, int expFee, String receiverInfo) {
+        MallOrder mallOrder = new MallOrder();
+        long time = System.currentTimeMillis();
+        mallOrder.setOrderNo(TradeUtil.genTradeNo(userId, time, TradeType.MALL_TRADE));
+        mallOrder.setUserId(userId);
+        mallOrder.setOrderMoney(orderMoney);
+        mallOrder.setExpFee(expFee);
+        mallOrder.setReceiverInfo(receiverInfo);
+        mallOrder.setTradeStatus(TradeStatus.UNPAID);
+        mallOrder.setPayMethod(PayMethod.ALIPAY_SDK); // todo: remove this
+        mallOrder.setStatus(0);
+        mallOrder.setPayTime(0);
+        mallOrder.setPayExpireTime(time + 2 * DateConstants.MILLS_PER_HOUR);
+        mallOrder.setCreateTime(time);
+        mallOrder.setUpdateTime(time);
+        return mallOrder;
+    }
+
+    public static MallOrder newInstance(MallOrderRequest request) {
+        return newInstance(request.getUserId(), request.getOrderMoney(), request.getExpFee(),
+                           request.getReceiverInfo());
+    }
+}
