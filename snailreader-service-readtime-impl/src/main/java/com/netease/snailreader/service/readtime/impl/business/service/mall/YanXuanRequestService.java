@@ -88,6 +88,21 @@ public class YanXuanRequestService {
         return null;
     }
 
+    public int getInventory(String skuId) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("skuIds", JacksonUtil.toString(Lists.newArrayList(skuId)));
+        CommonResponse response = request("yanxuan.inventory.count.get", params, CommonResponse.class);
+        if (response.isSuccess()) {
+            JsonNode result = response.getResult();
+            for (JsonNode node : result) {
+                if (StringUtils.equals(node.get("skuId").asText(), skuId)) {
+                    return node.get("inventory").asInt();
+                }
+            }
+        }
+        return -1;
+    }
+
     public YanXuanOrderResponse preCreateOrder(YanXuanOrderRequest request) throws IOException {
         Map<String, String> params = Maps.newHashMap();
         params.put("order", JacksonUtil.toString(request));
