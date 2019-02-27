@@ -34,6 +34,11 @@ public class YanXuanServiceImpl implements YanXuanService {
     }
 
     @Override
+    public int getInventory(String skuId) throws IOException {
+        return yanXuanRequestService.getInventory(skuId);
+    }
+
+    @Override
     public YanXuanOrderResponse preCreateOrder(YanXuanOrderRequest request) throws IOException {
         return yanXuanRequestService.preCreateOrder(request);
     }

@@ -28,6 +28,14 @@ public interface YanXuanService {
     YanXuanSku getSkuInfo(String skuId) throws IOException;
 
     /**
+     * 获取严选sku库存信息接口
+     *
+     * @param skuId 严选系统的skuId
+     * @return 获取失败返回-1
+     */
+    int getInventory(String skuId) throws IOException;
+
+    /**
      * 严选系统预下单接口，用户下单未支付可以调用此接口占用库存，用户支付后需要通过preCreateOrderPaid通知严选发货
      *
      * @param request 创建订单请求参数
