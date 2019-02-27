@@ -79,6 +79,10 @@ public class YanXuanApplySku implements Serializable {
         return this;
     }
 
+    public YanXuanApplySku setOriginalPrice(int originalPriceInCents) {
+        return setOriginalPrice(BigDecimal.valueOf(originalPriceInCents).divide(BigDecimal.valueOf(100)));
+    }
+
     public BigDecimal getSubtotalPrice() {
         return subtotalPrice;
     }
@@ -86,6 +90,10 @@ public class YanXuanApplySku implements Serializable {
     public YanXuanApplySku setSubtotalPrice(BigDecimal subtotalPrice) {
         this.subtotalPrice = subtotalPrice;
         return this;
+    }
+
+    public YanXuanApplySku setSubtotalPrice(int subtotalPriceInCents) {
+        return setSubtotalPrice(BigDecimal.valueOf(subtotalPriceInCents).divide(BigDecimal.valueOf(100)));
     }
 
     public static class Reason implements Serializable {

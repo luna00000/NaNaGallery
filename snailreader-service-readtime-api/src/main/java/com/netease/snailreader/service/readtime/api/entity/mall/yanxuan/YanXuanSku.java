@@ -11,6 +11,7 @@ public class YanXuanSku implements Serializable {
 
     private String id;
 
+    //渠道售价，格式：50.00
     private BigDecimal channelPrice;
 
     private String picUrl;
@@ -27,6 +28,10 @@ public class YanXuanSku implements Serializable {
 
     public BigDecimal getChannelPrice() {
         return channelPrice;
+    }
+
+    public int getChannelPriceInCents() {
+        return getChannelPrice().multiply(BigDecimal.valueOf(100)).intValue();
     }
 
     public void setChannelPrice(BigDecimal channelPrice) {
