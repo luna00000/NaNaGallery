@@ -163,6 +163,16 @@ public class YanXuanRequestService {
         return request("yanxuan.callback.method.list", null, CommonResponse.class);
     }
 
+    public CommonResponse registerItemChangeFields(String... fields) throws IOException {
+        Map<String, String> params = Maps.newHashMap();
+        params.put("fields", StringUtils.join(fields, ","));
+        return request("yanxuan.callback.itemChange.register", params, CommonResponse.class);
+    }
+
+    public CommonResponse getItemChangeFields() throws IOException {
+        return request("yanxuan.itemChange.field.list", null, CommonResponse.class);
+    }
+
     public <T extends BaseYanXuanResponse> T request(String method, Map<String, String> params,
                                                      Class<T> resultType) throws IOException {
         if (params == null) {
@@ -217,9 +227,11 @@ public class YanXuanRequestService {
                                         "yanxuan.notification.order.refund.reject",
                                         "yanxuan.notification.order.refund.express.confirm",
                                         "yanxuan.notification.order.refund.system.cancel",
-                                        "yanxuan.notification.order.refund.result",
-                                        "yanxuan.notification.inventory.count.changed");
+                                        "yanxuan.notification.order.refund.result", "yanxuan.callback.item.change");
         CommonResponse response = service.getCallbackMethods();
+        service.registerItemChangeFields("item.skuList.channelSkuDetail.status",
+                                         "item.skuList.channelSkuDetail.channelPrice");
+        response = service.getItemChangeFields();
         System.out.println(response);
     }
 }
