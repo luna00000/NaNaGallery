@@ -16,4 +16,9 @@ public class YanXuanExpressResponse extends BaseYanXuanStringResponse<YanXuanExp
     public void setParsedResult(YanXuanExpressResult parsedResult) {
         this.parsedResult = parsedResult;
     }
+
+    @Override
+    public Class<YanXuanExpressResult> getResultClass() {
+        return YanXuanExpressResult.class;
+    }
 }

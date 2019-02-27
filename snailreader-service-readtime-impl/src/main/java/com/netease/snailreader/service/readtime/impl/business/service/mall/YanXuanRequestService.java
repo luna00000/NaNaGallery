@@ -204,7 +204,8 @@ public class YanXuanRequestService {
         CachedHttpResponse response = request.send();
         if (response.isStatusCodeOK()) {
             T t = JacksonUtil.readValue(response.getResponseText(), responseType);
-            if (t instanceof BaseYanXuanStringResponse && t.isSuccess()) {
+            if (t.isSuccess() && t instanceof BaseYanXuanStringResponse &&
+                ((BaseYanXuanStringResponse) t).getResultClass() != null) {
                 String result = ((BaseYanXuanStringResponse) t).getResult();
                 ((BaseYanXuanStringResponse) t).setParsedResult(
                         JacksonUtil.readValue(result, ((BaseYanXuanStringResponse) t).getResultClass()));
