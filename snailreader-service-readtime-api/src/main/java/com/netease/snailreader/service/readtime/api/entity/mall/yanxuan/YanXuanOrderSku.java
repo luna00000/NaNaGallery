@@ -15,47 +15,62 @@ public class YanXuanOrderSku implements Serializable {
 
     private int saleCount;
 
+    //单价，格式：50.00
     private BigDecimal originPrice;
 
+    //小计，格式：50.00
     private BigDecimal subtotalAmount;
 
     public String getSkuId() {
         return skuId;
     }
 
-    public void setSkuId(String skuId) {
+    public YanXuanOrderSku setSkuId(String skuId) {
         this.skuId = skuId;
+        return this;
     }
 
     public String getProductName() {
         return productName;
     }
 
-    public void setProductName(String productName) {
+    public YanXuanOrderSku setProductName(String productName) {
         this.productName = productName;
+        return this;
     }
 
     public int getSaleCount() {
         return saleCount;
     }
 
-    public void setSaleCount(int saleCount) {
+    public YanXuanOrderSku setSaleCount(int saleCount) {
         this.saleCount = saleCount;
+        return this;
     }
 
     public BigDecimal getOriginPrice() {
         return originPrice;
     }
 
-    public void setOriginPrice(BigDecimal originPrice) {
+    public YanXuanOrderSku setOriginPrice(BigDecimal originPrice) {
         this.originPrice = originPrice;
+        return this;
+    }
+
+    public YanXuanOrderSku setOriginPrice(int originPriceInCents) {
+        return setOriginPrice(BigDecimal.valueOf(originPriceInCents).divide(BigDecimal.valueOf(100)));
     }
 
     public BigDecimal getSubtotalAmount() {
         return subtotalAmount;
     }
 
-    public void setSubtotalAmount(BigDecimal subtotalAmount) {
+    public YanXuanOrderSku setSubtotalAmount(BigDecimal subtotalAmount) {
         this.subtotalAmount = subtotalAmount;
+        return this;
+    }
+
+    public YanXuanOrderSku setSubtotalAmount(int subtotalAmountInCents) {
+        return setSubtotalAmount(BigDecimal.valueOf(subtotalAmountInCents).divide(BigDecimal.valueOf(100)));
     }
 }
