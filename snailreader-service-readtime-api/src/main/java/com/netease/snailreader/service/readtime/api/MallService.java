@@ -18,6 +18,7 @@ public interface MallService {
      *
      * <p>
      * 此接口不会检查商品和sku的有效性，也不会验证商品的价格和邮费，请在调用端做好验证
+     * @return 内部订单号（非orderNo）
      */
-    void createOrder(MallOrderRequest request) throws MallOrderException;
+    long createOrder(MallOrderRequest request) throws MallOrderException;
 }

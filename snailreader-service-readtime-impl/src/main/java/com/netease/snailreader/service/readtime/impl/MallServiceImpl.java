@@ -2,7 +2,6 @@ package com.netease.snailreader.service.readtime.impl;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,12 +38,8 @@ public class MallServiceImpl implements MallService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void createOrder(MallOrderRequest orderRequest) throws MallOrderException {
+    public long createOrder(MallOrderRequest orderRequest) throws MallOrderException {
         List<MallOrderSkuDetail> skuDetails = orderRequest.getSkuDetails();
-        // 内部锁库存 -> 库存不足，报错，不生成订单
-        // 生成并保存订单
-        // 严选锁库存 -> 库存不足，报错
-        // 更新sku库存
         for (MallOrderSkuDetail skuDetail : skuDetails) {
             int count = mallSkuService.decInventory(skuDetail.getSkuId(), skuDetail.getBuyCount());
             if (count != 1) {
@@ -56,9 +51,10 @@ public class MallServiceImpl implements MallService {
         try {
             YanXuanOrderResponse response = yanXuanService.preCreateOrder(request);
             if (!response.isSuccess()) {
+                // todo: 部分错误码处理
                 throw new MallOrderException();
             }
-            // todo
+            return order.getOrderId();
         } catch (IOException ex) {
             throw new MallOrderException();
         }
