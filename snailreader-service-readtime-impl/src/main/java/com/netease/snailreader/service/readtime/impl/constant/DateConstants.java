@@ -19,4 +19,6 @@ public interface DateConstants {
     int SECONDS_OF_TWO_WEEKS = 14 * SECONDS_PER_DAY;
 
     int SECONDS_PER_YEAR = 365 * SECONDS_PER_DAY;
+
+    int MILLS_PER_HOUR = SECONDS_PER_HOUR * 1000;
 }
