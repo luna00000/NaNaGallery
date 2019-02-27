@@ -72,19 +72,19 @@ public class MallServiceImpl implements MallService {
         request.setReceiverCityName(orderRequest.getReceiverCityName());
         request.setReceiverDistrictName(orderRequest.getReceiverDistrictName());
         request.setReceiverAddressDetail(orderRequest.getReceiverAddressDetail());
-        request.setRealPrice(order.getOrderMoney() + order.getExpFee());
-        request.setExpFee(order.getExpFee());
-        request.setSubmitTime(order.getCreateTime());
-        request.setPayTime(order.getCreateTime());
+        request.setRealPriceInCents(order.getOrderMoney() + order.getExpFee());
+        request.setExpFeeInCents(order.getExpFee());
+        request.setSubmitTimeMills(order.getCreateTime());
+        request.setPayTimeMills(order.getCreateTime());
         request.setPayMethod("unknown");
 
         List<YanXuanOrderSku> orderSkus = orderRequest.getSkuDetails().stream().map(skuDetail -> {
             YanXuanOrderSku yxOrderSku = new YanXuanOrderSku();
             yxOrderSku.setSkuId(skuDetail.getSkuId());
             yxOrderSku.setProductName(skuDetail.getProductName());
-            yxOrderSku.setOriginPrice(skuDetail.getUnitMoney());
+            yxOrderSku.setOriginPriceInCents(skuDetail.getUnitMoney());
             yxOrderSku.setSaleCount(skuDetail.getBuyCount());
-            yxOrderSku.setSubtotalAmount(skuDetail.getUnitMoney() * skuDetail.getBuyCount());
+            yxOrderSku.setSubtotalAmountInCents(skuDetail.getUnitMoney() * skuDetail.getBuyCount());
             return yxOrderSku;
         }).collect(Collectors.toList());
         request.setOrderSkus(orderSkus);
