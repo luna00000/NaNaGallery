@@ -40,13 +40,13 @@ public class YanXuanRequestService {
 
     private Logger logger = LoggerFactory.getLogger(getClass());
 
-    @Value("yanxuan.api.host")
+    @Value("${yanxuan.api.host}")
     private String yanXuanApiHost;
 
-    @Value("yanxuan.api.appKey")
+    @Value("${yanxuan.api.appKey}")
     private String appKey;
 
-    @Value("yanxuan.api.appSecret")
+    @Value("${yanxuan.api.appSecret}")
     private String appSecret;
 
     @Autowired
