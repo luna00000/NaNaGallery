@@ -2,6 +2,7 @@ package com.netease.snailreader.service.readtime.impl.entity.mall;
 
 import java.io.Serializable;
 
+import com.netease.snailreader.common.ext.mybatis.annotation.KeyProperty;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -21,6 +22,7 @@ public class MallOrder implements Serializable {
 
     private static final long serialVersionUID = 2186197828922605737L;
 
+    @KeyProperty
     private long orderId;
 
     private String orderNo;
@@ -56,7 +58,7 @@ public class MallOrder implements Serializable {
         mallOrder.setExpFee(expFee);
         mallOrder.setReceiverInfo(receiverInfo);
         mallOrder.setTradeStatus(TradeStatus.UNPAID);
-        mallOrder.setPayMethod(PayMethod.ALIPAY_SDK); // todo: remove this
+        mallOrder.setPayMethod(null);
         mallOrder.setStatus(0);
         mallOrder.setPayTime(0);
         mallOrder.setPayExpireTime(time + 2 * DateConstants.MILLS_PER_HOUR);
