@@ -24,6 +24,7 @@ import com.netease.snailreader.common.component.http.httpclient.PrepareRequest;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.BaseYanXuanResponse;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.BaseYanXuanStringResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExpressResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderRequest;
@@ -188,8 +189,9 @@ public class YanXuanRequestService {
         return request("yanxuan.itemChange.field.list", null, CommonResponse.class);
     }
 
+    @SuppressWarnings({ "unchecked", "rawtypes" })
     public <T extends BaseYanXuanResponse> T request(String method, Map<String, String> params,
-                                                     Class<T> resultType) throws IOException {
+                                                     Class<T> responseType) throws IOException {
         if (params == null) {
             params = Maps.newHashMap();
         }
@@ -201,7 +203,13 @@ public class YanXuanRequestService {
         request.parameters(params);
         CachedHttpResponse response = request.send();
         if (response.isStatusCodeOK()) {
-            return JacksonUtil.readValue(response.getResponseText(), resultType);
+            T t = JacksonUtil.readValue(response.getResponseText(), responseType);
+            if (t instanceof BaseYanXuanStringResponse && t.isSuccess()) {
+                String result = ((BaseYanXuanStringResponse) t).getResult();
+                ((BaseYanXuanStringResponse) t).setParsedResult(
+                        JacksonUtil.readValue(result, ((BaseYanXuanStringResponse) t).getResultClass()));
+            }
+            return t;
         }
         String msg = String.format("yanxuan service error, statusCode:%s, responseText:%s", response.getStatusCode(),
                                    response.getResponseText());
@@ -249,6 +257,7 @@ public class YanXuanRequestService {
         service.registerItemChangeFields("item.skuList.channelSkuDetail.status",
                                          "item.skuList.channelSkuDetail.channelPrice");
         response = service.getItemChangeFields();
+
         System.out.println(response);
     }
 }

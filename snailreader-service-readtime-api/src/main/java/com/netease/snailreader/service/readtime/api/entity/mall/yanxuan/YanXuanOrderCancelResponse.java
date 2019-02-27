@@ -3,16 +3,17 @@ package com.netease.snailreader.service.readtime.api.entity.mall.yanxuan;
 /**
  * @author baizhichao
  */
-public class YanXuanOrderCancelResponse extends BaseYanXuanResponse {
+public class YanXuanOrderCancelResponse extends BaseYanXuanStringResponse<YanXuanOrderCancelResult> {
     private static final long serialVersionUID = 7258352496406441374L;
 
-    private YanXuanOrderCancelResult result;
+    private YanXuanOrderCancelResult parsedResult;
 
-    public YanXuanOrderCancelResult getResult() {
-        return result;
+    public YanXuanOrderCancelResult getParsedResult() {
+        return parsedResult;
     }
 
-    public void setResult(YanXuanOrderCancelResult result) {
-        this.result = result;
+    @Override
+    public void setParsedResult(YanXuanOrderCancelResult parsedResult) {
+        this.parsedResult = parsedResult;
     }
 }
