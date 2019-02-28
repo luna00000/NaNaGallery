@@ -10,7 +10,7 @@ public enum TradeStatus implements IntEnum {
     //未付款
     UNPAID(0),
 
-    //已付款
+    //已付款, 且处理完毕
     PAID(10),
 
     //超时未支付关闭

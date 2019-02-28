@@ -18,6 +18,7 @@ import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFac
 import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
+import com.netease.snailreader.service.readtime.impl.business.service.OutTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGrantService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
@@ -27,6 +28,7 @@ import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
+import com.netease.snailreader.service.readtime.impl.entity.OutTrade;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeGrant;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
@@ -173,6 +175,13 @@ public class ReadTimeServiceImpl implements ReadTimeService {
         delegate.buyReadTime(userId, good, platform, deviceId, readTimeGainWay, balanceGainWay);
     }
 
+    @Override
+    public void outBuy(String partnerId, String outTradeNo, long userId, int money, int amount, int days, long goodId,
+                       long payTime) {
+        ReadTimeGainWay gainWay = ReadTimeGainWay.OUT_BUY;
+        delegate.outBuyReadTime(partnerId, outTradeNo, userId, money, amount, days, goodId, payTime, gainWay);
+    }
+
     @Service
     static class Delegate {
 
@@ -184,6 +193,9 @@ public class ReadTimeServiceImpl implements ReadTimeService {
 
         @Autowired
         private ReadTimeTradeService readTimeTradeService;
+
+        @Autowired
+        private OutTradeService outTradeService;
 
         @SuppressWarnings("deprecation")
         @Transactional(rollbackFor = Exception.class)
@@ -215,6 +227,20 @@ public class ReadTimeServiceImpl implements ReadTimeService {
             map.put("userId", userId);
             map.put("relatedId", relatedId);
             return map;
+        }
+
+        @Transactional(rollbackFor = Exception.class)
+        public void outBuyReadTime(String partnerId, String outTradeNo, long userId, int money, int amount, int days,
+                                   long goodId, long payTime, ReadTimeGainWay readTimeGainWay) {
+            PayMethod payMethod = PayMethod.APP_OUT;
+            String clientPlatform = ClientPlatform.CLIENT.getStringValue();
+            ReadTimeTrade trade = ReadTimeTrade
+                    .newPaidInstance(userId, goodId, amount, days, money, payTime, payMethod, clientPlatform, null);
+            readTimeTradeService.addReadTimeTrade(trade);
+            OutTrade outTrade = OutTrade.newPaidInstance(trade, partnerId, outTradeNo);
+            outTradeService.addOutTrade(outTrade);
+            readTimeFacade.addDeadLineReadTime(userId, days, readTimeGainWay.getIntValue(), payTime, outTradeNo,
+                                               clientPlatform, null);
         }
     }
 }
