@@ -70,6 +70,8 @@ public class ReadTimeTrade implements Serializable, PayTrade {
     @JsonIgnore
     private String relatedId;
 
+    private int amount;
+
     @Override
     public long getUserId() {
         return userId;
@@ -124,6 +126,29 @@ public class ReadTimeTrade implements Serializable, PayTrade {
         trade.setUpdateTime(time);
         trade.setStatus(0);
         trade.setGoodId(good.getGoodId());
+        trade.setWithhold(false);
+        trade.setAmount(1);
+        return trade;
+    }
+
+    public static ReadTimeTrade newPaidInstance(long userId, long goodId, int amount, int days, int money, long payTime,
+                                                PayMethod payMethod, String platform, String deviceId) {
+        long time = System.currentTimeMillis();
+        ReadTimeTrade trade = new ReadTimeTrade();
+        trade.setTradeNo(TradeUtil.genTradeNo(userId, time, TradeType.READ_TIME_TRADE));
+        trade.setUserId(userId);
+        trade.setDays(days);
+        trade.setMoney(money);
+        trade.setAmount(amount);
+        trade.setTradeStatus(TradeStatus.PAID);
+        trade.setPayMethod(payMethod);
+        trade.setPlatform(platform);
+        trade.setDeviceId(deviceId);
+        trade.setPayTime(payTime);
+        trade.setCreateTime(time);
+        trade.setUpdateTime(time);
+        trade.setStatus(0);
+        trade.setGoodId(goodId);
         trade.setWithhold(false);
         return trade;
     }
