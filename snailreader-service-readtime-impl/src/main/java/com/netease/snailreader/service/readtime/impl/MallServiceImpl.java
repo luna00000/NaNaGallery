@@ -15,6 +15,8 @@ import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderSkuDeta
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderSku;
+import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.exception.MallOrderException;
 import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
@@ -25,7 +27,7 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
  * @since 2019-02-25
  */
 @Service
-public class MallServiceImpl implements MallService {
+public class MallServiceImpl extends PaySupport implements MallService {
 
     @Autowired
     private YanXuanService yanXuanService;
@@ -38,12 +40,8 @@ public class MallServiceImpl implements MallService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void createOrder(MallOrderRequest orderRequest) throws MallOrderException {
+    public long createOrder(MallOrderRequest orderRequest) throws MallOrderException {
         List<MallOrderSkuDetail> skuDetails = orderRequest.getSkuDetails();
-        // 内部锁库存 -> 库存不足，报错，不生成订单
-        // 生成并保存订单
-        // 严选锁库存 -> 库存不足，报错
-        // 更新sku库存
         for (MallOrderSkuDetail skuDetail : skuDetails) {
             int count = mallSkuService.decInventory(skuDetail.getSkuId(), skuDetail.getBuyCount());
             if (count != 1) {
@@ -55,12 +53,18 @@ public class MallServiceImpl implements MallService {
         try {
             YanXuanOrderResponse response = yanXuanService.preCreateOrder(request);
             if (!response.isSuccess()) {
+                // todo: 部分错误码处理
                 throw new MallOrderException();
             }
-            // todo
+            return order.getOrderId();
         } catch (IOException ex) {
             throw new MallOrderException();
         }
+    }
+
+    @Override
+    public PayInfo getMallPayParams(MallPayRequest payRequest) {
+        return getPayParams(payRequest);
     }
 
     private static YanXuanOrderRequest buildOrderRequest(MallOrder order, MallOrderRequest orderRequest) {

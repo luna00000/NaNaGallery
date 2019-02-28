@@ -10,6 +10,7 @@ import com.netease.snailreader.common.component.pay.huawei.HuaweipayPay;
 import com.netease.snailreader.common.component.pay.huawei.HuaweipayRequest;
 import com.netease.snailreader.common.component.pay.huawei.IHuaweipayConfig;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
+import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
@@ -49,6 +50,11 @@ public class HuaweipayPayHelper implements PayHelper {
                    .setMoneyInCents(trade.getTradeMoneyInCents()).setExtraMap(extraMap);
             return huaweipayPay.getPayParams(request);
         }
+    }
+
+    @Override
+    public Object getPayParams(MallPayRequest payRequest, PayMethod payMethod) {
+        return null;
     }
 
     @Override

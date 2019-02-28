@@ -1,7 +1,11 @@
 package com.netease.snailreader.service.readtime.api;
 
+import java.util.Map;
+
 import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
+import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.exception.MallOrderException;
 
 /**
@@ -18,6 +22,15 @@ public interface MallService {
      *
      * <p>
      * 此接口不会检查商品和sku的有效性，也不会验证商品的价格和邮费，请在调用端做好验证
+     *
+     * @return 内部订单号（非orderNo）
      */
-    void createOrder(MallOrderRequest request) throws MallOrderException;
+    long createOrder(MallOrderRequest request) throws MallOrderException;
+
+    /**
+     * 获取支付参数
+     * <p>
+     * 此接口不会检查订单的状态和价格，请在调用端做好验证
+     */
+    PayInfo getMallPayParams(MallPayRequest payRequest);
 }

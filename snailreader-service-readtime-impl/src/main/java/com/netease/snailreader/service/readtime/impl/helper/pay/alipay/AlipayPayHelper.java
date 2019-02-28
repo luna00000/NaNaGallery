@@ -12,6 +12,7 @@ import com.netease.snailreader.common.component.pay.alipay2.AlipayRequestV1;
 import com.netease.snailreader.common.component.pay.alipay2.AlipaySignType;
 import com.netease.snailreader.common.component.pay.alipay2.IAlipayConfig;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
+import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
@@ -81,6 +82,19 @@ public class AlipayPayHelper implements PayHelper {
                                                        .setNotifyUrl(notifyUrl).setExtraBiz(extraMap);
             return alipayPay.getAppPayParams(request);
         }
+    }
+
+    @Override
+    public Object getPayParams(MallPayRequest payRequest, PayMethod payMethod) {
+        IAlipayConfig config = (IAlipayConfig) payMethod.getPayConfig();
+        String name = AlipayConstants.GOODS_NAME;
+        AlipayRequest request = new AlipayRequest().setConfig(config).setBody(name).setTradeNo(payRequest.getOrderNo())
+                                                   .setMoneyInCents(payRequest.getMoneyInCents())
+                                                   .setNotifyUrl(payRequest.getNotifyUrl())
+                                                   .setSignType(AlipaySignType.RSA)
+                                                   .setTradeTime(System.currentTimeMillis())
+                                                   .setExtraBiz(payRequest.getExtraMap());
+        return alipayPay.getAppPayParams(request);
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.netease.snailreader.service.readtime.impl.entity.mall;
 
 import java.io.Serializable;
 
+import com.netease.snailreader.common.ext.mybatis.annotation.KeyProperty;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderSkuDetail;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,6 +17,7 @@ public class MallOrderDetail implements Serializable {
 
     private static final long serialVersionUID = -1962376446612957010L;
 
+    @KeyProperty
     private long id;
 
     private long userId;

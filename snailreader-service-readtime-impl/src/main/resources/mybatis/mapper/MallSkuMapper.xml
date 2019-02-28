@@ -4,7 +4,7 @@
 <mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.mall.MallSkuMapper">
     <update id="decInventory">
         <![CDATA[
-            update Mall_Sku set inventory = inventory - #{count} where skuId = #{skuId} and inventory - #{count} >= 0;
+            update Mall_Sku set inventory = inventory - #{count} where skuId = #{skuId} and inventory >= #{count};
         ]]>
     </update>
 
