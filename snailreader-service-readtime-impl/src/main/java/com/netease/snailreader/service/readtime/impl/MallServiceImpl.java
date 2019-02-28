@@ -15,6 +15,8 @@ import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderSkuDeta
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderSku;
+import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.exception.MallOrderException;
 import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
@@ -25,7 +27,7 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
  * @since 2019-02-25
  */
 @Service
-public class MallServiceImpl implements MallService {
+public class MallServiceImpl extends PaySupport implements MallService {
 
     @Autowired
     private YanXuanService yanXuanService;
@@ -58,6 +60,11 @@ public class MallServiceImpl implements MallService {
         } catch (IOException ex) {
             throw new MallOrderException();
         }
+    }
+
+    @Override
+    public PayInfo getMallPayParams(MallPayRequest payRequest) {
+        return getPayParams(payRequest);
     }
 
     private static YanXuanOrderRequest buildOrderRequest(MallOrder order, MallOrderRequest orderRequest) {

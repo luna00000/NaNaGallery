@@ -8,7 +8,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
+import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
+import com.netease.snailreader.service.readtime.api.exception.MallOrderException;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
@@ -50,6 +52,18 @@ public class PaySupport {
         try {
             Object payParams = payHelper.getPayParams(trade, good, notifyUrl, extraMap);
             return new PayInfo(trade.getPlatformTradeNo(), payParams);
+        } catch (Exception e) {
+            logger.error("get pay params error", e);
+            throw new ReadTimeServiceException(e);
+        }
+    }
+
+    public PayInfo getPayParams(MallPayRequest payRequest) {
+        PayMethod payMethod = PayMethod.parse(payRequest.getPayMethod());
+        PayHelper payHelper = getPayHelper(payMethod);
+        try {
+            Object payParams = payHelper.getPayParams(payRequest, payMethod);
+            return new PayInfo(payRequest.getOrderNo(), payParams);
         } catch (Exception e) {
             logger.error("get pay params error", e);
             throw new ReadTimeServiceException(e);

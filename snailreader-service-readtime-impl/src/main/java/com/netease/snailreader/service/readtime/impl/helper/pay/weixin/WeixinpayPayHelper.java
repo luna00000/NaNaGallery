@@ -10,6 +10,7 @@ import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
+import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
@@ -82,6 +83,18 @@ public class WeixinpayPayHelper implements PayHelper {
             return weixinpayPay.getJsapiParams(request);
         }
         throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public Object getPayParams(MallPayRequest payRequest, PayMethod payMethod) throws Exception {
+        IWeixinpayConfig config = (IWeixinpayConfig) payMethod.getPayConfig();
+        WeixinpayRequest request = new WeixinpayRequest().setConfig(config).setTradeNo(payRequest.getOrderNo())
+                                                         .setMoneyInCents(payRequest.getMoneyInCents())
+                                                         .setUserIp(payRequest.getUserIp())
+                                                         .setBody(WeixinpayConstants.BODY)
+                                                         .setNotifyUrl(payRequest.getNotifyUrl())
+                                                         .setExtraMap(payRequest.getExtraMap());
+        return weixinpayPay.getAppPayParams(request);
     }
 
     @Override

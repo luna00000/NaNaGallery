@@ -10,6 +10,7 @@ import com.netease.snailreader.common.component.pay.meizu.MeizuPay;
 import com.netease.snailreader.common.component.pay.meizu.MeizuPayRequest;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
+import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.entity.pay.RechargeGood;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -46,6 +47,11 @@ public class MeizuPayHelper implements PayHelper {
                                                        .setProductBody(MeizuPayConstants.GOODS_NAME)
                                                        .setProductName(MeizuPayConstants.GOODS_NAME).setAttach(attach);
         return meizuPay.getPayParams(request);
+    }
+
+    @Override
+    public Object getPayParams(MallPayRequest payRequest, PayMethod payMethod) {
+        return null;
     }
 
     @Override
