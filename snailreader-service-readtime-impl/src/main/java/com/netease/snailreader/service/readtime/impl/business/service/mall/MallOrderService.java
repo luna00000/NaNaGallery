@@ -4,6 +4,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.sql.SqlInsert;
+import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.common.component.sql.SqlUpdate;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.mall.MallOrderMapper;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 
@@ -21,5 +24,36 @@ public class MallOrderService {
         SqlInsert sqlInsert = new SqlInsert().mappingAllFields(MallOrder.class, "orderId")
                                              .mappingLiteral("orderId", "seq");
         return mallOrderMapper.insertOne(sqlInsert, mallOrder);
+    }
+
+    public MallOrder getMallOrder(String orderNo) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("orderNo", orderNo);
+        return mallOrderMapper.selectOne(sqlQuery);
+    }
+
+    public MallOrder getMallOrder(long orderId) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("orderId", orderId);
+        return mallOrderMapper.selectOne(sqlQuery);
+    }
+
+    public void updateMallOrderAsPaid(MallOrder order) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "payTime")
+                                             .whereEquals("orderId", order.getOrderId())
+                                             .andEquals("tradeStatus", TradeStatus.UNPAID.getIntValue());
+        int count = mallOrderMapper.update(sqlUpdate, order);
+        if (count != 1) {
+            throw new IllegalStateException(String.format("update mall order as paid error, orderId: %s, count: %d",
+                                                          order.getOrderId(), count));
+        }
+    }
+
+    public void updateMallOrderAsDelivered(long orderId) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", TradeStatus.DELIVERED.getIntValue())
+                                             .whereEquals("orderId", orderId)
+                                             .andEquals("tradeStatus", TradeStatus.PAID.getIntValue());
+        int count = mallOrderMapper.update(sqlUpdate, null);
+        if (count != 1) {
+            throw new IllegalStateException("update mall order as delivered error, order: " + orderId);
+        }
     }
 }

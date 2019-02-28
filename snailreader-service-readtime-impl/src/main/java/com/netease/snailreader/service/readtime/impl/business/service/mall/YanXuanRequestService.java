@@ -218,6 +218,20 @@ public class YanXuanRequestService {
         throw new RuntimeException(msg);
     }
 
+    public BaseYanXuanResponse mockRequest(String method, Map<String, String> params) throws IOException {
+        if (params == null) {
+            params = Maps.newHashMap();
+        }
+        params.put("method", method);
+        params.put("appKey", appKey);
+        params.put("timestamp", DateUtil.formatTime(System.currentTimeMillis(), "yyyy-MM-dd HH:mm:ss"));
+        params.put("sign", getSign(params));
+        PrepareRequest request = httpClientService.preparePost(yanXuanApiHost + "/mock/api/v1" + method);
+        request.parameters(params);
+        CachedHttpResponse response = request.send();
+        return JacksonUtil.readValue(response.getResponseText(), BaseYanXuanResponse.class);
+    }
+
     public String getSign(Map<String, String> map) {
         List<String> list = new ArrayList<String>();
         for (Map.Entry<String, String> entry : map.entrySet()) {

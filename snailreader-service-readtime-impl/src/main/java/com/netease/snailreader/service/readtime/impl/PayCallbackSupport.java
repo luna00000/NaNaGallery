@@ -12,12 +12,14 @@ import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackR
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
+import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
 import com.netease.snailreader.service.readtime.impl.business.facade.RechargeFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.RechargeTradeService;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdRecordService;
@@ -27,6 +29,8 @@ import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallPayment;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
 import com.netease.snailreader.service.readtime.impl.entity.trade.RechargeTrade;
@@ -61,6 +65,12 @@ public class PayCallbackSupport extends PaySupport {
 
     @Autowired
     private RechargeFacade rechargeFacade;
+
+    @Autowired
+    private MallOrderService mallOrderService;
+
+    @Autowired
+    private MallOrderFacade mallOrderFacade;
 
     @Autowired
     private ItunesService itunesService;
@@ -124,6 +134,8 @@ public class PayCallbackSupport extends PaySupport {
             return readTimeTradeCallback(notify, successMsg);
         } else if (notify.getTradeNo().startsWith(TradeType.RECHARGE_TRADE.getPrefix())) {
             return rechargeTradeCallback(notify, successMsg);
+        } else if (notify.getTradeNo().startsWith(TradeType.MALL_TRADE.getPrefix())) {
+            return mallTradeCallback(notify, successMsg);
         }
         throw new IllegalStateException("trade of " + notify.getTradeNo() + " not support");
     }
@@ -246,6 +258,29 @@ public class PayCallbackSupport extends PaySupport {
 
         RechargePayment payment = RechargePayment.newInstance(trade, notify);
         rechargeFacade.updateRechargeTradeAsPaid(trade, payment, notify.getPayTime());
+
+        return result.setSuccess(true).setReturnMsg(successMsg);
+    }
+
+    private PayCallbackResult mallTradeCallback(AbstractPayNotify notify, String successMsg) {
+        String orderNo = notify.getTradeNo();
+        PayCallbackResult result = new PayCallbackResult(orderNo);
+        MallOrder order = mallOrderService.getMallOrder(orderNo);
+        if (order == null) {
+            logger.error("can not find mall order of orderNo: {}", orderNo);
+            return result;
+        }
+        if (order.getOrderMoney() + order.getExpFee() != notify.getMoneyInCents()) {
+            logger.error("order money not match, orderNo: {}", orderNo);
+            return result;
+        }
+        if (order.getTradeStatus() != TradeStatus.UNPAID) {
+            return result.setReturnMsg(successMsg);
+        }
+        MallPayment payment = MallPayment.newInstance(order, notify);
+        order.setPayTime(notify.getPayTime());
+        order.setTradeStatus(TradeStatus.PAID);
+        mallOrderFacade.mallOrderPaid(order, payment);
 
         return result.setSuccess(true).setReturnMsg(successMsg);
     }
