@@ -132,6 +132,8 @@ public class YanXuanRequestService {
     public BaseYanXuanResponse confirmReceived(String orderId, String packageId) throws IOException {
         Map<String, String> params = Maps.newHashMap();
         params.put("orderId", orderId);
+        params.put("packageId", packageId);
+        params.put("confirmTime", DateUtil.formatTime(System.currentTimeMillis(), "yyyy-MM-dd HH:mm:ss"));
         return request("yanxuan.order.received.confirm", params, BaseYanXuanResponse.class);
     }
 

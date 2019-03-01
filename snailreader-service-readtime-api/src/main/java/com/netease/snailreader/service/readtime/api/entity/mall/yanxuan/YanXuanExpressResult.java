@@ -3,6 +3,8 @@ package com.netease.snailreader.service.readtime.api.entity.mall.yanxuan;
 import java.io.Serializable;
 import java.util.List;
 
+import com.netease.snailreader.service.readtime.api.util.Util;
+
 /**
  * @author baizhichao
  */
@@ -49,6 +51,10 @@ public class YanXuanExpressResult implements Serializable {
 
         public String getTime() {
             return time;
+        }
+
+        public long getTimeMills() {
+            return Util.parseTime(time, "yyyy-MM-dd hh:mm:ss");
         }
 
         public void setTime(String time) {

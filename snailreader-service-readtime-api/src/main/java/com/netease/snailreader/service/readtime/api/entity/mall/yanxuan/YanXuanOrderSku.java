@@ -3,6 +3,8 @@ package com.netease.snailreader.service.readtime.api.entity.mall.yanxuan;
 import java.io.Serializable;
 import java.math.BigDecimal;
 
+import com.netease.snailreader.service.readtime.api.util.Util;
+
 /**
  * @author baizhichao
  */
@@ -58,7 +60,7 @@ public class YanXuanOrderSku implements Serializable {
     }
 
     public YanXuanOrderSku setOriginPriceInCents(int originPriceInCents) {
-        return setOriginPrice(BigDecimal.valueOf(originPriceInCents).divide(BigDecimal.valueOf(100)));
+        return setOriginPrice(Util.centsToYuan(originPriceInCents));
     }
 
     public BigDecimal getSubtotalAmount() {
@@ -71,6 +73,6 @@ public class YanXuanOrderSku implements Serializable {
     }
 
     public YanXuanOrderSku setSubtotalAmountInCents(int subtotalAmountInCents) {
-        return setSubtotalAmount(BigDecimal.valueOf(subtotalAmountInCents).divide(BigDecimal.valueOf(100)));
+        return setSubtotalAmount(Util.centsToYuan(subtotalAmountInCents));
     }
 }

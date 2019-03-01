@@ -2,9 +2,9 @@ package com.netease.snailreader.service.readtime.api.entity.mall.yanxuan;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.List;
+
+import com.netease.snailreader.service.readtime.api.util.Util;
 
 /**
  * @author baizhichao
@@ -63,8 +63,7 @@ public class YanXuanOrderRequest implements Serializable {
     }
 
     public YanXuanOrderRequest setSubmitTimeMills(long submitTime) {
-        String time = new SimpleDateFormat("yyyy-MM-dd hh:mm:ss").format(new Date((submitTime)));
-        return setSubmitTime(time);
+        return setSubmitTime(Util.formatTime(submitTime, "yyyy-MM-dd hh:mm:ss"));
     }
 
     public String getPayTime() {
@@ -77,8 +76,7 @@ public class YanXuanOrderRequest implements Serializable {
     }
 
     public YanXuanOrderRequest setPayTimeMills(long payTime) {
-        String time = new SimpleDateFormat("yyyy-MM-dd hh:mm:ss").format(new Date((payTime)));
-        return setPayTime(time);
+        return setPayTime(Util.formatTime(payTime, "yyyy-MM-dd hh:mm:ss"));
     }
 
     public String getReceiverName() {
@@ -154,7 +152,7 @@ public class YanXuanOrderRequest implements Serializable {
     }
 
     public YanXuanOrderRequest setRealPriceInCents(int realPriceInCents) {
-        return setRealPrice(BigDecimal.valueOf(realPriceInCents).divide(BigDecimal.valueOf(100)));
+        return setRealPrice(Util.centsToYuan(realPriceInCents));
     }
 
     public BigDecimal getExpFee() {
@@ -167,7 +165,7 @@ public class YanXuanOrderRequest implements Serializable {
     }
 
     public YanXuanOrderRequest setExpFeeInCents(int expFeeInCents) {
-        return setExpFee(BigDecimal.valueOf(expFeeInCents).divide(BigDecimal.valueOf(100)));
+        return setExpFee(Util.centsToYuan(expFeeInCents));
     }
 
     public String getPayMethod() {
