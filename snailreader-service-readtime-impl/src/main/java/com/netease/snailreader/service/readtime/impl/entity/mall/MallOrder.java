@@ -57,7 +57,7 @@ public class MallOrder implements Serializable {
         mallOrder.setOrderMoney(orderMoney);
         mallOrder.setExpFee(expFee);
         mallOrder.setReceiverInfo(receiverInfo);
-        mallOrder.setTradeStatus(TradeStatus.UNPAID);
+        mallOrder.setTradeStatus(TradeStatus.CREATE);
         mallOrder.setPayMethod(null);
         mallOrder.setStatus(0);
         mallOrder.setPayTime(0);

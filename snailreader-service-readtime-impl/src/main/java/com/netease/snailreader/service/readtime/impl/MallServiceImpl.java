@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.service.readtime.api.MallService;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
-import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderSkuDetail;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.BaseYanXuanResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResult;
@@ -23,9 +22,9 @@ import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.exception.MallOrderException;
 import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
-import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
+import com.netease.snailreader.service.readtime.impl.util.MallOrderUtil;
 
 /**
  * @author xuqiang
@@ -43,27 +42,17 @@ public class MallServiceImpl extends PaySupport implements MallService {
     @Autowired
     private MallOrderFacade mallOrderFacade;
 
-    @Autowired
-    private MallSkuService mallSkuService;
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public long createOrder(MallOrderRequest orderRequest) throws MallOrderException {
-        List<MallOrderSkuDetail> skuDetails = orderRequest.getSkuDetails();
-        for (MallOrderSkuDetail skuDetail : skuDetails) {
-            int count = mallSkuService.decInventory(skuDetail.getSkuId(), skuDetail.getBuyCount());
-            if (count != 1) {
-                throw new MallOrderException();
-            }
-        }
-        MallOrder order = mallOrderFacade.insertOrder(orderRequest);
+        MallOrder order = mallOrderFacade.createOrder(orderRequest);
         YanXuanOrderRequest request = buildOrderRequest(order, orderRequest);
         try {
             YanXuanOrderResponse response = yanXuanService.preCreateOrder(request);
             if (!response.isSuccess()) {
-                // todo: 部分错误码处理
-                throw new MallOrderException();
+                MallOrderUtil.handleYanXuanError(response);
             }
+            mallOrderService.updateMallOrderAsUnpaid(order.getOrderId());
             return order.getOrderId();
         } catch (IOException ex) {
             throw new MallOrderException();

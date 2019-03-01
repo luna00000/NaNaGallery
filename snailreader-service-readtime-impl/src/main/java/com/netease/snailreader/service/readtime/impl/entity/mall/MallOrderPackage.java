@@ -2,10 +2,6 @@ package com.netease.snailreader.service.readtime.impl.entity.mall;
 
 import java.io.Serializable;
 
-import org.joda.time.DateTime;
-import org.joda.time.format.DateTimeFormat;
-import org.joda.time.format.DateTimeFormatter;
-
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackage;
 import lombok.Getter;
 import lombok.Setter;
@@ -51,14 +47,8 @@ public class MallOrderPackage implements Serializable {
         mallOrderPackage.setPackageStatus(orderPackage.getPackageStatus());
         mallOrderPackage.setCreateTime(time);
         mallOrderPackage.setUpdateTime(time);
-        // todo: expTime and confirmTime
+        mallOrderPackage.setConfirmTime(orderPackage.getConfirmTimeMills());
+        mallOrderPackage.setExpCreateTime(orderPackage.getExpCreateTimeMills());
         return mallOrderPackage;
-    }
-
-    public static void main(String[] args) {
-        String time = "2019-02-28 17:39:20";
-        DateTimeFormatter formatter = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm:ss");
-        DateTime dt = formatter.parseDateTime(time);
-        System.out.println(dt.getMillis());
     }
 }

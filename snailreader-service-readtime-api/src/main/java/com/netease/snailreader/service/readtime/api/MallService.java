@@ -1,7 +1,5 @@
 package com.netease.snailreader.service.readtime.api;
 
-import java.util.List;
-
 import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResult;

@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,13 +13,16 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
+import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderSkuDetail;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResult;
+import com.netease.snailreader.service.readtime.api.exception.MallOrderException;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.mall.MallMessageListener;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderDetailService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderPackageService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallPaymentService;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail;
@@ -30,6 +35,8 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallPayment;
  */
 @Service
 public class MallOrderFacade implements MallMessageListener {
+
+    private static final Logger logger = LoggerFactory.getLogger("MALL");
 
     @Autowired
     private MallOrderService mallOrderService;
@@ -46,8 +53,18 @@ public class MallOrderFacade implements MallMessageListener {
     @Autowired
     private YanXuanService yanXuanService;
 
+    @Autowired
+    private MallSkuService mallSkuService;
+
     @Transactional(rollbackFor = Exception.class)
-    public MallOrder insertOrder(MallOrderRequest orderRequest) {
+    public MallOrder createOrder(MallOrderRequest orderRequest) {
+        List<MallOrderSkuDetail> skuDetails = orderRequest.getSkuDetails();
+        for (MallOrderSkuDetail skuDetail : skuDetails) {
+            int count = mallSkuService.decInventory(skuDetail.getSkuId(), skuDetail.getBuyCount());
+            if (count != 1) {
+                throw new MallOrderException();
+            }
+        }
         MallOrder mallOrder = MallOrder.newInstance(orderRequest);
         int insertCount = mallOrderService.insertOrder(mallOrder);
         if (insertCount != 1) {
@@ -66,8 +83,8 @@ public class MallOrderFacade implements MallMessageListener {
     @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                  routingKey = "mall.order.paid",
                  body = "#order.getOrderId()")
-    public void mallOrderPaid(MallOrder order, MallPayment payment) {
-        mallOrderService.updateMallOrderAsPaid(order);
+    public void mallOrderPaid(MallOrder order, MallPayment payment, long payTime) {
+        mallOrderService.updateMallOrderAsPaid(order.getOrderId(), payTime);
         mallPaymentService.addMallPayment(payment);
     }
 
@@ -90,9 +107,9 @@ public class MallOrderFacade implements MallMessageListener {
                                                                           .newInstance(mallOrder, orderPackage)))
                                                                   .collect(Collectors.toList());
                 mallOrderPackageService.addOrderPackages(orderPackages);
-                // todo: express handle
+                // todo: 是否需要遍历
             }
-            mallOrderService.updateMallOrderAsDelivered(orderId);
+            // todo: 是否需要判断状态
         } catch (Exception ex) {
             throw new RuntimeException(ex);
         }

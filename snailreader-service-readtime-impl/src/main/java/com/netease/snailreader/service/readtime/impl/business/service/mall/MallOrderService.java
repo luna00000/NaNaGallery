@@ -1,8 +1,15 @@
 package com.netease.snailreader.service.readtime.impl.business.service.mall;
 
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.google.common.collect.Lists;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
@@ -16,6 +23,8 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
  */
 @Service
 public class MallOrderService {
+
+    private static final Logger logger = LoggerFactory.getLogger("MALL");
 
     @Autowired
     private MallOrderMapper mallOrderMapper;
@@ -36,42 +45,51 @@ public class MallOrderService {
         return mallOrderMapper.selectOne(sqlQuery);
     }
 
-    public void updateMallOrderAsPaid(MallOrder order) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "payTime")
-                                             .whereEquals("orderId", order.getOrderId())
-                                             .andEquals("tradeStatus", TradeStatus.UNPAID.getIntValue());
-        int count = mallOrderMapper.update(sqlUpdate, order);
-        if (count != 1) {
-            throw new IllegalStateException(String.format("update mall order as paid error, orderId: %s, count: %d",
-                                                          order.getOrderId(), count));
+    public void updateTradeStatus(long orderId, TradeStatus targetStatus, Collection<TradeStatus> sourceStatuses,
+                                  boolean checkCount) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", targetStatus)
+                                             .whereEquals("orderId", orderId)
+                                             .andIn("tradeStatus", sourceStatuses);
+        int count = mallOrderMapper.update(sqlUpdate, null);
+        if (checkCount && count != 1) {
+            logger.error(
+                    "update mall order tradeStatus error, orderId: {}, fromStatus: {}, targetStatus: {}, updatedCount: {}",
+                    orderId, sourceStatuses.toString(), targetStatus, count);
+            throw new IllegalStateException("update mall order tradeStatus error");
         }
     }
 
-    // todo: tradeStatus fits more
+    public void updateTradeStatus(long orderId, TradeStatus targetStatus, TradeStatus sourceStatus,
+                                  boolean checkCount) {
+        updateTradeStatus(orderId, targetStatus, Collections.singleton(sourceStatus), checkCount);
+    }
 
-    public void updateMallOrderAsDelivered(long orderId) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", TradeStatus.DELIVERED.getIntValue())
+    public void updateMallOrderAsUnpaid(long orderId) {
+        updateTradeStatus(orderId, TradeStatus.UNPAID, TradeStatus.CREATE, true);
+    }
+
+    public void updateMallOrderAsPaid(long orderId, long payTime) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", TradeStatus.PAID.getIntValue())
+                                             .setLiteral("payTime", payTime)
                                              .whereEquals("orderId", orderId)
-                                             .andEquals("tradeStatus", TradeStatus.PAID.getIntValue());
+                                             .andEquals("tradeStatus", TradeStatus.UNPAID.getIntValue());
         int count = mallOrderMapper.update(sqlUpdate, null);
         if (count != 1) {
-            throw new IllegalStateException("update mall order as delivered error, order: " + orderId);
+            logger.error("update mall order tradeStatus as paid error, orderId: {}, updatedCount: {}", orderId, count);
+            throw new IllegalStateException("update mall order tradeStatus error");
         }
+    }
+
+    public void updateMallOrderAsDelivered(long orderId) {
+        updateTradeStatus(orderId, TradeStatus.DELIVERED, TradeStatus.PAID, true);
     }
 
     public void updateMallOrderAsReceived(long orderId) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", TradeStatus.RECEIVED.getIntValue())
-                                             .whereEquals("orderId", orderId)
-                                             .andEquals("tradeStatus", TradeStatus.DELIVERED.getIntValue());
-        int count = mallOrderMapper.update(sqlUpdate, null);
-        if (count != 1) {
-            throw new IllegalStateException("update mall order as received error, order: " + orderId);
-        }
+        updateTradeStatus(orderId, TradeStatus.DELIVERED, TradeStatus.RECEIVED, true);
     }
 
     public void updateMallOrderAsCancelAudit(long orderId) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", TradeStatus.CANCEL_AUDIT.getIntValue())
-                                             .whereEquals("orderId", orderId);
-        mallOrderMapper.update(sqlUpdate, null);
+        List<TradeStatus> sourceStatus = Lists.newArrayList(TradeStatus.UNPAID, TradeStatus.PAID);
+        updateTradeStatus(orderId, TradeStatus.CANCEL_AUDIT, sourceStatus, true);
     }
 }

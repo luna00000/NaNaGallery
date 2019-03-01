@@ -7,6 +7,10 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  * @author baizhichao
  */
 public enum TradeStatus implements IntEnum {
+
+    //已创建（但未经合作方确认）
+    CREATE(-1),
+
     //未付款
     UNPAID(0),
 

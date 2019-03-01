@@ -2,7 +2,6 @@ package com.netease.snailreader.service.readtime.impl.business.message.listener.
 
 import java.util.List;
 
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.amqp.core.ExchangeTypes;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.Exchange;
@@ -41,5 +40,17 @@ public class MallMessageListeners extends BaseListener {
                 listener.onOrderPaid(orderId);
             }
         }
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.MallMessageListeners.onOrderDelivered",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "yanxuan.notification.order.delivered"))
+    public void onOrderDelivered(Message message) {
+        String body = getMessageBody(message);
+        System.out.println(body);
     }
 }
