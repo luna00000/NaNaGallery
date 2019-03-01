@@ -47,6 +47,8 @@ public class MallOrderService {
         }
     }
 
+    // todo: tradeStatus fits more
+
     public void updateMallOrderAsDelivered(long orderId) {
         SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", TradeStatus.DELIVERED.getIntValue())
                                              .whereEquals("orderId", orderId)
@@ -55,5 +57,21 @@ public class MallOrderService {
         if (count != 1) {
             throw new IllegalStateException("update mall order as delivered error, order: " + orderId);
         }
+    }
+
+    public void updateMallOrderAsReceived(long orderId) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", TradeStatus.RECEIVED.getIntValue())
+                                             .whereEquals("orderId", orderId)
+                                             .andEquals("tradeStatus", TradeStatus.DELIVERED.getIntValue());
+        int count = mallOrderMapper.update(sqlUpdate, null);
+        if (count != 1) {
+            throw new IllegalStateException("update mall order as received error, order: " + orderId);
+        }
+    }
+
+    public void updateMallOrderAsCancelAudit(long orderId) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", TradeStatus.CANCEL_AUDIT.getIntValue())
+                                             .whereEquals("orderId", orderId);
+        mallOrderMapper.update(sqlUpdate, null);
     }
 }

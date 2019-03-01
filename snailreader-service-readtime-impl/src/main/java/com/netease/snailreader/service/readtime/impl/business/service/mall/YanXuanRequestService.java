@@ -3,6 +3,7 @@ package com.netease.snailreader.service.readtime.impl.business.service.mall;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -259,6 +260,13 @@ public class YanXuanRequestService {
         service.appKey = "5e487f5a99c3402db20b335751b08927";
         service.appSecret = "e7d67de9530a44cc86ccf1300c8e1f0e";
 
+        String method = "/callbackAuditCancelOrder";
+        Map<String, String> params = new HashMap<>();
+        params.put("orderId", "YX20190228184820480034664");
+        params.put("cancel", "true");
+        BaseYanXuanResponse response = service.mockRequest(method, params);
+        System.out.println(JacksonUtil.toPrettyString(response));
+        /*
         service.registerCallbackMethods("yanxuan.callback.order.cancel", "yanxuan.notification.order.delivered",
                                         "yanxuan.notification.order.exceptional",
                                         "yanxuan.notification.inventory.count.check",
@@ -274,5 +282,6 @@ public class YanXuanRequestService {
         response = service.getItemChangeFields();
 
         System.out.println(response);
+        */
     }
 }
