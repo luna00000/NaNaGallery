@@ -9,10 +9,9 @@ import java.util.Map;
 
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.impl.client.HttpClients;
+import org.apache.http.client.HttpClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +20,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.netease.snailreader.common.component.http.HttpClientService;
 import com.netease.snailreader.common.component.http.httpclient.CachedHttpResponse;
+import com.netease.snailreader.common.component.http.httpclient.HttpClientUtil;
 import com.netease.snailreader.common.component.http.httpclient.PrepareRequest;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
@@ -51,8 +51,14 @@ public class YanXuanRequestService {
     @Value("${yanxuan.api.appSecret}")
     private String appSecret;
 
-    @Autowired
     private HttpClientService httpClientService;
+
+    public YanXuanRequestService() {
+        HttpClient httpClient = HttpClientUtil
+                .makeHttpClient(null, null, null, null, null, null, 100, 5, 10, 3, true, true, true);
+        httpClientService = new HttpClientService();
+        httpClientService.setHttpClient(httpClient);
+    }
 
     public static class CommonResponse extends BaseYanXuanResponse {
 
@@ -254,10 +260,7 @@ public class YanXuanRequestService {
     }
 
     public static void main(String[] args) throws IOException {
-        HttpClientService httpClientService = new HttpClientService();
-        httpClientService.setHttpClient(HttpClients.createDefault());
         YanXuanRequestService service = new YanXuanRequestService();
-        service.httpClientService = httpClientService;
         service.yanXuanApiHost = "http://openapi-test.you.163.com";
         service.appKey = "5e487f5a99c3402db20b335751b08927";
         service.appSecret = "e7d67de9530a44cc86ccf1300c8e1f0e";
