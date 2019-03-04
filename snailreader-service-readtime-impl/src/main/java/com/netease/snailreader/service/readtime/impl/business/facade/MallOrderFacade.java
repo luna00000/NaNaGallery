@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.facade;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.apache.commons.collections.CollectionUtils;
@@ -14,18 +15,26 @@ import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderSkuDetail;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExpressDetailInfo;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackage;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResult;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderSku;
 import com.netease.snailreader.service.readtime.api.exception.MallOrderException;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.mall.MallMessageListener;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderDetailService;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderExpressService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderPackageService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallPaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
+import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.YanXuanPackageStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderExpress;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderPackage;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallPayment;
 
@@ -51,10 +60,16 @@ public class MallOrderFacade implements MallMessageListener {
     private MallOrderPackageService mallOrderPackageService;
 
     @Autowired
+    private MallOrderExpressService mallOrderExpressService;
+
+    @Autowired
     private YanXuanService yanXuanService;
 
     @Autowired
     private MallSkuService mallSkuService;
+
+    @Autowired
+    private TransactionSupport transactionSupport;
 
     @Transactional(rollbackFor = Exception.class)
     public MallOrder createOrder(MallOrderRequest orderRequest) {
@@ -94,24 +109,67 @@ public class MallOrderFacade implements MallMessageListener {
         try {
             MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
             if (mallOrder == null) {
-                throw new IllegalStateException("mallOrder not found, orderId: " + orderId);
+                throw new IllegalStateException("mall order not found, orderId: " + orderId);
             }
             YanXuanOrderResponse response = yanXuanService.preCreateOrderPaid(mallOrder.getOrderNo());
             if (!response.isSuccess()) {
                 throw new RuntimeException("preCreateOrderPaid error");
             }
             YanXuanOrderResult orderResult = response.getParsedResult();
-            if (orderResult != null && CollectionUtils.isNotEmpty(orderResult.getOrderPackages())) {
-                List<MallOrderPackage> orderPackages = orderResult.getOrderPackages().stream()
-                                                                  .map((orderPackage -> MallOrderPackage
-                                                                          .newInstance(mallOrder, orderPackage)))
-                                                                  .collect(Collectors.toList());
-                mallOrderPackageService.addOrderPackages(orderPackages);
-                // todo: 是否需要遍历
+            if (orderResult == null || CollectionUtils.isNotEmpty(orderResult.getOrderPackages())) {
+                throw new MallOrderException();
             }
-            // todo: 是否需要判断状态
+            // todo: 测试是否需要检查订单状态
+            List<MallOrderPackage> orderPackages = orderResult.getOrderPackages().stream()
+                                                              .map((orderPackage -> MallOrderPackage
+                                                                      .newInstance(mallOrder, orderPackage)))
+                                                              .collect(Collectors.toList());
+            mallOrderPackageService.addOrderPackages(orderPackages);
+            Map<String, MallOrderPackage> packageMap = orderPackages.stream().collect(
+                    Collectors.toMap(MallOrderPackage::getPackageId, orderPackage -> orderPackage));
+            for (YanXuanOrderPackage orderPackage : orderResult.getOrderPackages()) {
+                handleExpressDetails(packageMap.get(orderPackage.getPackageId()), orderPackage.getExpressDetailInfos());
+            }
         } catch (Exception ex) {
             throw new RuntimeException(ex);
         }
+    }
+
+    @Override
+    @Transactional
+    public void onOrderDelivered(YanXuanOrderPackageCallback callback) {
+        MallOrderPackage orderPackage = mallOrderPackageService.getPackage(callback.getPackageId());
+        if (orderPackage == null) {
+            throw new IllegalStateException("orderPackage not found, packageId: " + callback.getPackageId());
+        }
+        if (YanXuanPackageStatus.START_DELIVERY.getStringValue().equalsIgnoreCase(orderPackage.getPackageStatus())) {
+            return;
+        }
+        mallOrderPackageService.updatePackageAsDelivered(orderPackage);
+        handleExpressDetails(orderPackage, callback.getExpressDetailInfos());
+    }
+
+    public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
+        transactionSupport.doWithTransaction(() -> {
+            if (CollectionUtils.isEmpty(expressDetailInfos)) {
+                return;
+            }
+            List<MallOrderExpress> orderExpresses = expressDetailInfos.stream()
+                                                                      .map(expressDetailInfo -> MallOrderExpress
+                                                                              .newInstance(orderPackage,
+                                                                                           expressDetailInfo))
+                                                                      .collect(Collectors.toList());
+            mallOrderExpressService.addMallOrderExpresses(orderExpresses);
+            for (YanXuanExpressDetailInfo expressDetailInfo : expressDetailInfos) {
+                if (CollectionUtils.isEmpty(expressDetailInfo.getSkus())) {
+                    continue;
+                }
+                List<String> skuIds = expressDetailInfo.getSkus().stream().map(YanXuanOrderSku::getSkuId)
+                                                       .collect(Collectors.toList());
+                mallOrderDetailService.updateExpressInfo(orderPackage.getOrderId(), skuIds, orderPackage.getPackageId(),
+                                                         expressDetailInfo.getExpressCompany(),
+                                                         expressDetailInfo.getExpressNo());
+            }
+        });
     }
 }
