@@ -69,4 +69,12 @@ public class MallOrderDetail implements Serializable {
         orderDetail.setRefundStatus(0);
         return orderDetail;
     }
+
+    public static MallOrderDetail newInstance(String packageId, String expressCompany, String expressNo) {
+        MallOrderDetail orderDetail = new MallOrderDetail();
+        orderDetail.setPackageId(packageId);
+        orderDetail.setExpressCompany(expressCompany);
+        orderDetail.setExpressNo(expressNo);
+        return orderDetail;
+    }
 }

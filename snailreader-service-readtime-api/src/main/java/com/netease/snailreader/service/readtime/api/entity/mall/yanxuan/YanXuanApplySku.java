@@ -4,6 +4,8 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.List;
 
+import com.netease.snailreader.service.readtime.api.util.Util;
+
 /**
  * @author baizhichao
  */
@@ -80,7 +82,7 @@ public class YanXuanApplySku implements Serializable {
     }
 
     public YanXuanApplySku setOriginalPriceInCents(int originalPriceInCents) {
-        return setOriginalPrice(BigDecimal.valueOf(originalPriceInCents).divide(BigDecimal.valueOf(100)));
+        return setOriginalPrice(Util.centsToYuan(originalPriceInCents));
     }
 
     public BigDecimal getSubtotalPrice() {
@@ -93,7 +95,7 @@ public class YanXuanApplySku implements Serializable {
     }
 
     public YanXuanApplySku setSubtotalPriceInCents(int subtotalPriceInCents) {
-        return setSubtotalPrice(BigDecimal.valueOf(subtotalPriceInCents).divide(BigDecimal.valueOf(100)));
+        return setSubtotalPrice(Util.centsToYuan(subtotalPriceInCents));
     }
 
     public static class Reason implements Serializable {

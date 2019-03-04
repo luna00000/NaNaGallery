@@ -3,15 +3,15 @@ package com.netease.snailreader.service.readtime.impl.business.service.mall;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.impl.client.HttpClients;
+import org.apache.http.client.HttpClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +20,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.netease.snailreader.common.component.http.HttpClientService;
 import com.netease.snailreader.common.component.http.httpclient.CachedHttpResponse;
+import com.netease.snailreader.common.component.http.httpclient.HttpClientUtil;
 import com.netease.snailreader.common.component.http.httpclient.PrepareRequest;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
@@ -50,8 +51,14 @@ public class YanXuanRequestService {
     @Value("${yanxuan.api.appSecret}")
     private String appSecret;
 
-    @Autowired
     private HttpClientService httpClientService;
+
+    public YanXuanRequestService() {
+        HttpClient httpClient = HttpClientUtil
+                .makeHttpClient(null, null, null, null, null, null, 100, 5, 10, 3, true, true, true);
+        httpClientService = new HttpClientService();
+        httpClientService.setHttpClient(httpClient);
+    }
 
     public static class CommonResponse extends BaseYanXuanResponse {
 
@@ -131,6 +138,8 @@ public class YanXuanRequestService {
     public BaseYanXuanResponse confirmReceived(String orderId, String packageId) throws IOException {
         Map<String, String> params = Maps.newHashMap();
         params.put("orderId", orderId);
+        params.put("packageId", packageId);
+        params.put("confirmTime", DateUtil.formatTime(System.currentTimeMillis(), "yyyy-MM-dd HH:mm:ss"));
         return request("yanxuan.order.received.confirm", params, BaseYanXuanResponse.class);
     }
 
@@ -218,6 +227,20 @@ public class YanXuanRequestService {
         throw new RuntimeException(msg);
     }
 
+    public BaseYanXuanResponse mockRequest(String method, Map<String, String> params) throws IOException {
+        if (params == null) {
+            params = Maps.newHashMap();
+        }
+        params.put("method", method);
+        params.put("appKey", appKey);
+        params.put("timestamp", DateUtil.formatTime(System.currentTimeMillis(), "yyyy-MM-dd HH:mm:ss"));
+        params.put("sign", getSign(params));
+        PrepareRequest request = httpClientService.preparePost(yanXuanApiHost + "/mock/api/v1" + method);
+        request.parameters(params);
+        CachedHttpResponse response = request.send();
+        return JacksonUtil.readValue(response.getResponseText(), BaseYanXuanResponse.class);
+    }
+
     public String getSign(Map<String, String> map) {
         List<String> list = new ArrayList<String>();
         for (Map.Entry<String, String> entry : map.entrySet()) {
@@ -237,14 +260,18 @@ public class YanXuanRequestService {
     }
 
     public static void main(String[] args) throws IOException {
-        HttpClientService httpClientService = new HttpClientService();
-        httpClientService.setHttpClient(HttpClients.createDefault());
         YanXuanRequestService service = new YanXuanRequestService();
-        service.httpClientService = httpClientService;
         service.yanXuanApiHost = "http://openapi-test.you.163.com";
         service.appKey = "5e487f5a99c3402db20b335751b08927";
         service.appSecret = "e7d67de9530a44cc86ccf1300c8e1f0e";
 
+        String method = "/callbackAuditCancelOrder";
+        Map<String, String> params = new HashMap<>();
+        params.put("orderId", "YX20190228184820480034664");
+        params.put("cancel", "true");
+        BaseYanXuanResponse response = service.mockRequest(method, params);
+        System.out.println(JacksonUtil.toPrettyString(response));
+        /*
         service.registerCallbackMethods("yanxuan.callback.order.cancel", "yanxuan.notification.order.delivered",
                                         "yanxuan.notification.order.exceptional",
                                         "yanxuan.notification.inventory.count.check",
@@ -260,5 +287,6 @@ public class YanXuanRequestService {
         response = service.getItemChangeFields();
 
         System.out.println(response);
+        */
     }
 }

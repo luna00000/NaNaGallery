@@ -24,7 +24,7 @@
         <![CDATA[
             update ReadTimeTrade
             set TradeStatus = 10, PayTime = #{payTime}, UpdateTime = unix_timestamp() * 1000
-            where TradeId = #{tradeId} and TradeStatus in (0, 9)
+            where TradeId = #{tradeId} and TradeStatus = 0
         ]]>
     </update>
 

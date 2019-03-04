@@ -1,0 +1,54 @@
+package com.netease.snailreader.service.readtime;
+
+import org.junit.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.service.readtime.api.MallService;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
+import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderPackageService;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderPackage;
+
+/**
+ * @author xuqiang
+ * @since 2019-02-28
+ */
+public class MallOrderTest extends BaseTest {
+
+    @Autowired
+    private MallOrderFacade mallOrderFacade;
+
+    @Autowired
+    private MallService mallService;
+
+    @Autowired
+    private MallOrderPackageService mallOrderPackageService;
+
+    @Test
+    public void test() {
+        mallOrderFacade.onOrderPaid(50);
+    }
+
+    @Test
+    public void test2() {
+        mallService.cancelOrder("YX20190228184820480034664");
+    }
+
+    @Test
+    public void test3() {
+        MallOrderPackage mallOrderPackage = new MallOrderPackage();
+        mallOrderPackage.setPackageId("5001451422");
+        mallOrderPackage.setOrderId(50);
+        mallOrderPackageService.updatePackageAsDelivered(mallOrderPackage);
+    }
+
+    @Test
+    public void test4() {
+        String test = "{\"sign\":\"C8648FB37860D090BE93430AB2AF7656\",\"orderPackage\":\"{\\\"expCreateTime\\\":1551442438971,\\\"expressDetailInfos\\\":[{\\\"expressCompany\\\":\\\"EMS\\\",\\\"expressNo\\\":\\\"613079\\\",\\\"skus\\\":[{\\\"activityTotalAmount\\\":0.00,\\\"couponTotalAmount\\\":0.00,\\\"originPrice\\\":10.00,\\\"productName\\\":\\\"openapi专用勿改10038001\\\",\\\"saleCount\\\":1,\\\"skuId\\\":\\\"10038001\\\",\\\"subtotalAmount\\\":10.00}],\\\"storeHouseName\\\":\\\"EMS杭州仓\\\"}],\\\"expressInfos\\\":[{\\\"expressCompany\\\":\\\"EMS\\\",\\\"expressNos\\\":[\\\"613079\\\"]}],\\\"orderId\\\":\\\"YX20190301144509904257664\\\",\\\"packageId\\\":5001451390}\",\"appKey\":\"5e487f5a99c3402db20b335751b08927\",\"method\":\"yanxuan.notification.order.delivered\",\"timestamp\":\"2019-03-01 20:13:59\"}\n";
+        YanXuanOrderPackageCallback callback = JacksonUtil
+                .readValue(JacksonUtil.readTree(test).get("orderPackage").asText(), YanXuanOrderPackageCallback.class);
+
+        mallOrderFacade.onOrderDelivered(callback);
+    }
+}

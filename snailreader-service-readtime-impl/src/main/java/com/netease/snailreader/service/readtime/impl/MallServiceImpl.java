@@ -11,7 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.service.readtime.api.MallService;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
-import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderSkuDetail;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.BaseYanXuanResponse;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResponse;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResult;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderSku;
@@ -19,8 +21,10 @@ import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.exception.MallOrderException;
 import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
-import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
+import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
+import com.netease.snailreader.service.readtime.impl.util.MallOrderUtil;
 
 /**
  * @author xuqiang
@@ -33,33 +37,62 @@ public class MallServiceImpl extends PaySupport implements MallService {
     private YanXuanService yanXuanService;
 
     @Autowired
-    private MallOrderFacade mallOrderFacade;
+    private MallOrderService mallOrderService;
 
     @Autowired
-    private MallSkuService mallSkuService;
+    private MallOrderFacade mallOrderFacade;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public long createOrder(MallOrderRequest orderRequest) throws MallOrderException {
-        List<MallOrderSkuDetail> skuDetails = orderRequest.getSkuDetails();
-        for (MallOrderSkuDetail skuDetail : skuDetails) {
-            int count = mallSkuService.decInventory(skuDetail.getSkuId(), skuDetail.getBuyCount());
-            if (count != 1) {
-                throw new MallOrderException();
-            }
-        }
-        MallOrder order = mallOrderFacade.insertOrder(orderRequest);
+        MallOrder order = mallOrderFacade.createOrder(orderRequest);
         YanXuanOrderRequest request = buildOrderRequest(order, orderRequest);
         try {
             YanXuanOrderResponse response = yanXuanService.preCreateOrder(request);
             if (!response.isSuccess()) {
-                // todo: 部分错误码处理
-                throw new MallOrderException();
+                MallOrderUtil.handleYanXuanError(response);
             }
+            mallOrderService.updateMallOrderAsUnpaid(order.getOrderId());
             return order.getOrderId();
         } catch (IOException ex) {
             throw new MallOrderException();
         }
+    }
+
+    @Override
+    public YanXuanOrderCancelResult cancelOrder(String orderNo) throws MallOrderException {
+        try {
+            YanXuanOrderCancelResponse response = yanXuanService.cancelOrder(orderNo);
+            if (!response.isSuccess() || response.getParsedResult() == null) {
+                // todo:
+                throw new MallOrderException();
+            }
+            int cancelStatus = response.getParsedResult().getCancelStatus();
+            if (cancelStatus == YanXuanCancelStatus.ALLOWED.getIntValue()) {
+                // 修改状态
+                // 增加库存
+                //
+            } else if (cancelStatus == YanXuanCancelStatus.AUDIT.getIntValue()) {
+                mallOrderService.updateMallOrderAsCancelAudit(0);
+            }
+            return response.getParsedResult();
+        } catch (Exception ex) {
+            throw new MallOrderException();
+        }
+    }
+
+    @Override
+    public void confirmOrder(String orderNo, String packageId) throws MallOrderException {
+        BaseYanXuanResponse response;
+        try {
+            response = yanXuanService.confirmReceived(orderNo, packageId);
+        } catch (Exception ex) {
+            throw new MallOrderException();
+        }
+        if (!response.isSuccess()) {
+            throw new MallOrderException();
+        }
+        mallOrderService.updateMallOrderAsReceived(0);
     }
 
     @Override

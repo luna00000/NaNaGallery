@@ -3,6 +3,8 @@ package com.netease.snailreader.service.readtime.api.entity.mall.yanxuan;
 import java.io.Serializable;
 import java.util.List;
 
+import com.netease.snailreader.service.readtime.api.util.Util;
+
 /**
  * @author baizhichao
  */
@@ -53,12 +55,20 @@ public class YanXuanOrderPackage implements Serializable {
         return expCreateTime;
     }
 
+    public long getExpCreateTimeMills() {
+        return Util.parseTime(getExpCreateTime(), "yyyy-MM-dd hh:mm:ss");
+    }
+
     public void setExpCreateTime(String expCreateTime) {
         this.expCreateTime = expCreateTime;
     }
 
     public String getConfirmTime() {
         return confirmTime;
+    }
+
+    public long getConfirmTimeMills() {
+        return Util.parseTime(getConfirmTime(), "yyyy-MM-dd hh:mm:ss");
     }
 
     public void setConfirmTime(String confirmTime) {

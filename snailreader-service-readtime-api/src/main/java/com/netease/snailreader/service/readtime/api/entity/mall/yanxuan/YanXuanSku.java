@@ -3,6 +3,8 @@ package com.netease.snailreader.service.readtime.api.entity.mall.yanxuan;
 import java.io.Serializable;
 import java.math.BigDecimal;
 
+import com.netease.snailreader.service.readtime.api.util.Util;
+
 /**
  * @author baizhichao
  */
@@ -31,7 +33,7 @@ public class YanXuanSku implements Serializable {
     }
 
     public int getChannelPriceInCents() {
-        return getChannelPrice().multiply(BigDecimal.valueOf(100)).intValue();
+        return Util.yuanToCents(getChannelPrice());
     }
 
     public void setChannelPrice(BigDecimal channelPrice) {

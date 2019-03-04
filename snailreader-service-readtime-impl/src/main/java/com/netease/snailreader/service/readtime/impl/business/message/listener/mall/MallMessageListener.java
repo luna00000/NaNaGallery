@@ -1,0 +1,14 @@
+package com.netease.snailreader.service.readtime.impl.business.message.listener.mall;
+
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
+
+/**
+ * @author xuqiang
+ * @since 2019-02-28
+ */
+public interface MallMessageListener {
+
+    void onOrderPaid(long orderId);
+
+    void onOrderDelivered(YanXuanOrderPackageCallback callback);
+}
