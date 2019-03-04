@@ -41,7 +41,7 @@ public class MallOrderService {
     }
 
     public MallOrder getMallOrder(long orderId) {
-        SqlQuery sqlQuery = new SqlQuery().whereEquals("orderId", orderId);
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("orderId", orderId).andEquals("status", 0);
         return mallOrderMapper.selectOne(sqlQuery);
     }
 

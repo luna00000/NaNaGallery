@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.service.readtime.api.MallService;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
+import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.BaseYanXuanResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResponse;
@@ -93,6 +94,16 @@ public class MallServiceImpl extends PaySupport implements MallService {
             throw new MallOrderException();
         }
         mallOrderService.updateMallOrderAsReceived(0);
+    }
+
+    @Override
+    public void confirmOrder(String orderNo) throws MallOrderException {
+
+    }
+
+    @Override
+    public List<MallOrderExpress> getExpress(long orderId) throws MallOrderException {
+        return mallOrderFacade.pullAndUpdateExpressTrack(orderId);
     }
 
     @Override
