@@ -222,8 +222,13 @@ public class YanXuanRequestService {
         PrepareRequest request = httpClientService.preparePost(yanXuanApiHost + "/channel/api.json");
         request.parameters(params);
         CachedHttpResponse response = request.send();
+        String msg = String.format("yanxuan service error, statusCode:%s, responseText:%s", response.getStatusCode(),
+                                   response.getResponseText());
         if (response.isStatusCodeOK()) {
             T t = JacksonUtil.readValue(response.getResponseText(), responseType);
+            if (!t.isSuccess()) {
+                logger.error(msg);
+            }
             if (t.isSuccess() && t instanceof BaseYanXuanStringResponse &&
                 ((BaseYanXuanStringResponse) t).getResultClass() != null) {
                 String result = ((BaseYanXuanStringResponse) t).getResult();
@@ -232,8 +237,6 @@ public class YanXuanRequestService {
             }
             return t;
         }
-        String msg = String.format("yanxuan service error, statusCode:%s, responseText:%s", response.getStatusCode(),
-                                   response.getResponseText());
         logger.error(msg);
         throw new RuntimeException(msg);
     }
