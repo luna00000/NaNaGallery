@@ -36,7 +36,6 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanO
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResult;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderSku;
-import com.netease.snailreader.service.readtime.api.exception.MallException;
 import com.netease.snailreader.service.readtime.api.exception.MallNetworkException;
 import com.netease.snailreader.service.readtime.api.exception.MallSkuOutOfStockException;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.mall.MallMessageListener;
