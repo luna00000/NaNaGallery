@@ -98,20 +98,8 @@ public class MallServiceImpl extends PaySupport implements MallService {
     }
 
     @Override
-    public void confirmOrder(String orderNo, String packageId) throws MallException {
-        BaseYanXuanResponse response;
-        try {
-            response = yanXuanService.confirmReceived(orderNo, packageId);
-        } catch (Exception ex) {
-            throw new MallNetworkException(ex);
-        }
-        MallUtil.handleYanXuanResponse(response);
-        mallOrderService.updateMallOrderAsReceived(0);
-    }
-
-    @Override
-    public void confirmOrder(String orderNo) throws MallException {
-
+    public void confirmOrder(long orderId) throws MallException {
+        mallOrderFacade.confirmOrder(orderId);
     }
 
     @Override

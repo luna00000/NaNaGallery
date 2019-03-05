@@ -85,7 +85,8 @@ public class MallOrderService {
     }
 
     public void updateMallOrderAsReceived(long orderId) {
-        updateTradeStatus(orderId, TradeStatus.DELIVERED, TradeStatus.RECEIVED, true);
+        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.DELIVERED, TradeStatus.RECEIVED);
+        updateTradeStatus(orderId, TradeStatus.DELIVERED, updatableStatus, true);
     }
 
     public void updateMallOrderAsCancelAudit(long orderId) {

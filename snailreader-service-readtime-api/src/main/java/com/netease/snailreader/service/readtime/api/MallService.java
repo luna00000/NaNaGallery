@@ -38,12 +38,7 @@ public interface MallService {
     /**
      * 确认收货
      */
-    void confirmOrder(String orderNo, String packageId) throws MallException;
-
-    /**
-     * 确认收货
-     */
-    void confirmOrder(String orderNo) throws MallException;
+    void confirmOrder(long orderId) throws MallException;
 
     /**
      * 获取物流轨迹
