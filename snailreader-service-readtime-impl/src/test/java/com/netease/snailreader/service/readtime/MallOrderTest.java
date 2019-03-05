@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.MallService;
+import com.netease.snailreader.service.readtime.api.entity.mall.MallRefundRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
 import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderPackageService;
@@ -55,5 +56,16 @@ public class MallOrderTest extends BaseTest {
     @Test
     public void test5() {
         mallOrderFacade.pullAndUpdateExpressTrack(49);
+    }
+
+    @Test
+    public void test6() {
+        MallRefundRequest request = new MallRefundRequest();
+        request.setCount(2);
+        request.setOrderId(49);
+        request.setRefundReason("测试");
+        request.setRefundReasonDesc("测试描述");
+        request.setSkuId("10038001");
+        mallService.applyRefund(request);
     }
 }

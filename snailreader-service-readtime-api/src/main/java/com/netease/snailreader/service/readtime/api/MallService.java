@@ -5,6 +5,7 @@ import java.util.List;
 import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
+import com.netease.snailreader.service.readtime.api.entity.mall.MallRefundRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
@@ -50,4 +51,9 @@ public interface MallService {
      * 此接口不会检查订单的状态和价格，请在调用端做好验证
      */
     PayInfo getMallPayParams(MallPayRequest payRequest);
+
+    /**
+     * 发起售后申请，调用方确认售后条件
+     */
+    void applyRefund(MallRefundRequest refundRequest) throws MallException;
 }

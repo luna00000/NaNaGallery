@@ -15,6 +15,12 @@ public class YanXuanRefundResult implements Serializable {
 
     private List<YanXuanApplySku> applySkuList;
 
+    private int returnType;
+
+    private int status;
+
+    private String denyReason;
+
     public String getApplyId() {
         return applyId;
     }
@@ -37,5 +43,29 @@ public class YanXuanRefundResult implements Serializable {
 
     public void setApplySkuList(List<YanXuanApplySku> applySkuList) {
         this.applySkuList = applySkuList;
+    }
+
+    public int getReturnType() {
+        return returnType;
+    }
+
+    public void setReturnType(int returnType) {
+        this.returnType = returnType;
+    }
+
+    public int getStatus() {
+        return status;
+    }
+
+    public void setStatus(int status) {
+        this.status = status;
+    }
+
+    public String getDenyReason() {
+        return denyReason;
+    }
+
+    public void setDenyReason(String denyReason) {
+        this.denyReason = denyReason;
     }
 }
