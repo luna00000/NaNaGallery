@@ -16,12 +16,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.google.common.collect.Lists;
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.message.SendMessage;
+import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderSkuDetail;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.BaseYanXuanResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExceptionInfo;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExpressDetailInfo;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExpressResponse;
@@ -32,7 +36,6 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanO
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResult;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderSku;
-import com.netease.snailreader.service.readtime.api.exception.MallException;
 import com.netease.snailreader.service.readtime.api.exception.MallNetworkException;
 import com.netease.snailreader.service.readtime.api.exception.MallSkuOutOfStockException;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.mall.MallMessageListener;
@@ -44,7 +47,9 @@ import com.netease.snailreader.service.readtime.impl.business.service.mall.MallP
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.constant.YanXuanOrderStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanPackageStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail;
@@ -60,6 +65,8 @@ import com.netease.snailreader.service.readtime.impl.util.MallUtil;
 public class MallOrderFacade implements MallMessageListener {
 
     private static final Logger logger = LoggerFactory.getLogger("MALL");
+
+    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(MallOrderFacade.class);
 
     @Autowired
     private MallOrderService mallOrderService;
@@ -84,6 +91,9 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Autowired
     private TransactionSupport transactionSupport;
+
+    @Autowired
+    private NkvService nkvService;
 
     @Transactional(rollbackFor = Exception.class)
     public MallOrder createOrder(MallOrderRequest orderRequest) {
@@ -133,10 +143,14 @@ public class MallOrderFacade implements MallMessageListener {
         }
         MallUtil.handleYanXuanResponse(response);
         YanXuanOrderResult orderResult = response.getParsedResult();
-        if (orderResult == null || CollectionUtils.isNotEmpty(orderResult.getOrderPackages())) {
-            throw new MallException();
+        if (orderResult == null || CollectionUtils.isEmpty(orderResult.getOrderPackages())) {
+            throw new MallNetworkException();
         }
-        // todo: 测试是否需要检查订单状态
+        if (!YanXuanOrderStatus.PAYED.getStringValue().equalsIgnoreCase(orderResult.getOrderStatus())) {
+            logger.error("yanXuanOrderStatus not expected, expected 'PAYED' but actual: {}",
+                         orderResult.getOrderStatus());
+            throw new IllegalStateException("yanXuanOrderStatus not expected");
+        }
         List<MallOrderPackage> orderPackages = orderResult.getOrderPackages().stream()
                                                           .map((orderPackage -> MallOrderPackage
                                                                   .newInstance(mallOrder, orderPackage)))
@@ -221,6 +235,7 @@ public class MallOrderFacade implements MallMessageListener {
         });
     }
 
+    @Transactional
     public List<MallOrderExpress> pullAndUpdateExpressTrack(long orderId) {
         MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
         if (mallOrder == null) {
@@ -231,8 +246,11 @@ public class MallOrderFacade implements MallMessageListener {
         if (CollectionUtils.isEmpty(expresses)) {
             return Collections.emptyList();
         }
-        // todo: 或许可以加个锁来控制更新频率
         if (System.currentTimeMillis() - mallOrder.getCreateTime() > Duration.ofDays(15).toMillis()) {
+            return expresses;
+        }
+        String lockKey = keyMaker.make("mallExpressUpdateFrequencyLock");
+        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             return expresses;
         }
         String orderNo = mallOrder.getOrderNo();
@@ -246,6 +264,7 @@ public class MallOrderFacade implements MallMessageListener {
                 response = yanXuanService.getExpress(orderNo, express.getPackageId(), express.getExpressCompany(),
                                                      express.getExpressNo());
             } catch (IOException ex) {
+                nkvService.remove(lockKey);
                 throw new MallNetworkException(ex);
             }
             MallUtil.handleYanXuanResponse(response);
@@ -256,6 +275,31 @@ public class MallOrderFacade implements MallMessageListener {
             }
         }
         return expresses;
+    }
+
+    @Transactional
+    public void confirmOrder(long orderId) {
+        MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
+        if (mallOrder == null) {
+            throw new IllegalStateException("mall order not found");
+        }
+        if (mallOrder.getTradeStatus() == TradeStatus.RECEIVED) {
+            return;
+        }
+        List<MallOrderPackage> orderPackages = mallOrderPackageService.getPackages(orderId);
+        if (CollectionUtils.isEmpty(orderPackages)) {
+            return;
+        }
+        for (MallOrderPackage orderPackage : orderPackages) {
+            BaseYanXuanResponse response;
+            try {
+                response = yanXuanService.confirmReceived(mallOrder.getOrderNo(), orderPackage.getPackageId());
+            } catch (IOException ex) {
+                throw new MallNetworkException(ex);
+            }
+            MallUtil.handleYanXuanResponse(response);
+        }
+        mallOrderService.updateMallOrderAsReceived(orderId);
     }
 
     public MallOrderExpress buildMallOrderExpress(MallOrderPackage orderPackage,
