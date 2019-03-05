@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.service.mall;
 
 import java.io.IOException;
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -33,6 +34,7 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanO
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanRefundRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanRefundResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanSku;
+import lombok.Data;
 
 /**
  * @author baizhichao
@@ -102,13 +104,22 @@ public class YanXuanRequestService {
         CommonResponse response = request("yanxuan.inventory.count.get", params, CommonResponse.class);
         if (response.isSuccess()) {
             JsonNode result = response.getResult();
-            for (JsonNode node : result) {
-                if (StringUtils.equals(node.get("skuId").asText(), skuId)) {
-                    return node.get("inventory").asInt();
+            for (Inventory node : JacksonUtil.readValue(result.asText(), Inventory[].class)) {
+                if (StringUtils.equals(node.getSkuId(), skuId)) {
+                    return node.getInventory();
                 }
             }
         }
         return -1;
+    }
+
+    @Data
+    static class Inventory implements Serializable {
+        private static final long serialVersionUID = 813834564392787294L;
+
+        private String skuId;
+
+        private int inventory;
     }
 
     public YanXuanOrderResponse preCreateOrder(YanXuanOrderRequest request) throws IOException {
