@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.sql.SqlInsert;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.mall.MallOrderDetailMapper;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail;
@@ -37,5 +38,16 @@ public class MallOrderDetailService {
         SqlUpdate sqlUpdate = new SqlUpdate().setFields("packageId", "expressCompany", "expressNo")
                                              .whereEquals("orderId", orderId).andIn("skuId", skuIds);
         mallOrderDetailMapper.update(sqlUpdate, orderDetail);
+    }
+
+    public void updateRefundStatus(long id, int refundStatus) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("refundStatus", refundStatus).whereEquals("id", id);
+        mallOrderDetailMapper.update(sqlUpdate, null);
+    }
+
+    public MallOrderDetail getMallOrderDetail(long userId, long orderId, String skuId) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("orderId", orderId)
+                                          .andEquals("skuId", skuId);
+        return mallOrderDetailMapper.selectOne(sqlQuery);
     }
 }
