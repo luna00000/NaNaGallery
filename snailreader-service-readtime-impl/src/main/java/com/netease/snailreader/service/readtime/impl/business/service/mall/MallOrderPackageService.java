@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.service.mall;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
@@ -63,5 +64,10 @@ public class MallOrderPackageService {
     public MallOrderPackage getPackage(long packageId) {
         SqlQuery sqlQuery = new SqlQuery().whereEquals("packageId", packageId);
         return mallOrderPackageMapper.selectOne(sqlQuery);
+    }
+
+    public List<MallOrderPackage> getPackages(long orderId) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("orderId", orderId);
+        return mallOrderPackageMapper.partiallySelectListNoLimit(sqlQuery);
     }
 }
