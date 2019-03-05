@@ -8,7 +8,7 @@ import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
-import com.netease.snailreader.service.readtime.api.exception.MallOrderException;
+import com.netease.snailreader.service.readtime.api.exception.MallException;
 
 /**
  * @author xuqiang
@@ -27,27 +27,27 @@ public interface MallService {
      *
      * @return 内部订单号（非orderNo）
      */
-    long createOrder(MallOrderRequest request) throws MallOrderException;
+    long createOrder(MallOrderRequest request) throws MallException;
 
     /**
      * 取消订单
      */
-    YanXuanOrderCancelResult cancelOrder(String orderNo) throws MallOrderException;
+    YanXuanOrderCancelResult cancelOrder(String orderNo) throws MallException;
 
     /**
      * 确认收货
      */
-    void confirmOrder(String orderNo, String packageId) throws MallOrderException;
+    void confirmOrder(String orderNo, String packageId) throws MallException;
 
     /**
      * 确认收货
      */
-    void confirmOrder(String orderNo) throws MallOrderException;
+    void confirmOrder(String orderNo) throws MallException;
 
     /**
      * 获取物流轨迹
      */
-    List<MallOrderExpress> getExpress(long orderId) throws MallOrderException;
+    List<MallOrderExpress> getExpress(long orderId) throws MallException;
 
     /**
      * 获取支付参数
