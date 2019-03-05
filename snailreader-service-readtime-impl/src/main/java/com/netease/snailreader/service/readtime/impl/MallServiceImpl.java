@@ -14,7 +14,6 @@ import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallRefundRequest;
-import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.BaseYanXuanResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanApplySku;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResult;
@@ -146,7 +145,7 @@ public class MallServiceImpl extends PaySupport implements MallService {
         MallOrder order = mallOrderService.getMallOrder(refundRequest.getOrderId());
         if (order.getTradeStatus() == TradeStatus.DELIVERED) {
             //未确认收货的自动确认收货
-            confirmOrder(order.getOrderNo());
+            confirmOrder(order.getOrderId());
         }
         MallOrderDetail orderDetail = mallOrderDetailService
                 .getMallOrderDetail(order.getUserId(), order.getOrderId(), refundRequest.getSkuId());
