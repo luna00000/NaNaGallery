@@ -1,6 +1,9 @@
 package com.netease.snailreader.service.readtime.api;
 
+import java.util.List;
+
 import com.netease.comic.commons.dubbo.annotation.DubboService;
+import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
@@ -35,6 +38,16 @@ public interface MallService {
      * 确认收货
      */
     void confirmOrder(String orderNo, String packageId) throws MallOrderException;
+
+    /**
+     * 确认收货
+     */
+    void confirmOrder(String orderNo) throws MallOrderException;
+
+    /**
+     * 获取物流轨迹
+     */
+    List<MallOrderExpress> getExpress(long orderId) throws MallOrderException;
 
     /**
      * 获取支付参数

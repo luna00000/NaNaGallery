@@ -1,21 +1,32 @@
 package com.netease.snailreader.service.readtime.impl.business.facade;
 
+import java.io.IOException;
+import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.google.common.collect.Lists;
 import com.netease.snailreader.common.component.message.SendMessage;
+import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
+import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderSkuDetail;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExceptionInfo;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExpressDetailInfo;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExpressResponse;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExpressResult;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelCallback;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackage;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
@@ -31,10 +42,10 @@ import com.netease.snailreader.service.readtime.impl.business.service.mall.MallP
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanPackageStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail;
-import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderExpress;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderPackage;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallPayment;
 
@@ -136,6 +147,18 @@ public class MallOrderFacade implements MallMessageListener {
     }
 
     @Override
+    public void onOrderCancel(YanXuanOrderCancelCallback callback) {
+        MallOrder mallOrder = mallOrderService.getMallOrder(callback.getOrderId());
+        if (mallOrder == null) {
+            return;
+        }
+        long orderId = mallOrder.getOrderId();
+        mallOrderService.updateMallOrderAsCanceled(orderId);
+        // refund if payed
+        // sync inventory
+    }
+
+    @Override
     @Transactional
     public void onOrderDelivered(YanXuanOrderPackageCallback callback) {
         MallOrderPackage orderPackage = mallOrderPackageService.getPackage(callback.getPackageId());
@@ -149,15 +172,37 @@ public class MallOrderFacade implements MallMessageListener {
         handleExpressDetails(orderPackage, callback.getExpressDetailInfos());
     }
 
+    @Override
+    @Transactional
+    public void onOrderExceptional(YanXuanExceptionInfo exceptionInfo) {
+        MallOrder mallOrder = mallOrderService.getMallOrder(exceptionInfo.getOrderId());
+        if (mallOrder == null) {
+            return;
+        }
+        TradeStatus tradeStatus = mallOrder.getTradeStatus();
+        long orderId = mallOrder.getOrderId();
+        if (tradeStatus == TradeStatus.UNPAID || tradeStatus == TradeStatus.CREATE) {
+            mallOrderService.updateMallOrderAsChannelCancel(orderId,
+                                                            Lists.newArrayList(TradeStatus.CREATE, TradeStatus.UNPAID));
+            // sync inventory
+        } else if (tradeStatus == TradeStatus.PAID) {
+            mallOrderService.updateMallOrderAsChannelCancel(orderId, Lists.newArrayList(TradeStatus.PAID));
+            // lock
+            // refund
+            // sync inventory
+        } else {
+            logger.warn("unexpected tradeStatus: {}, orderId: {}", tradeStatus, orderId);
+        }
+    }
+
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
         transactionSupport.doWithTransaction(() -> {
             if (CollectionUtils.isEmpty(expressDetailInfos)) {
                 return;
             }
             List<MallOrderExpress> orderExpresses = expressDetailInfos.stream()
-                                                                      .map(expressDetailInfo -> MallOrderExpress
-                                                                              .newInstance(orderPackage,
-                                                                                           expressDetailInfo))
+                                                                      .map(expressDetailInfo -> buildMallOrderExpress(
+                                                                              orderPackage, expressDetailInfo))
                                                                       .collect(Collectors.toList());
             mallOrderExpressService.addMallOrderExpresses(orderExpresses);
             for (YanXuanExpressDetailInfo expressDetailInfo : expressDetailInfos) {
@@ -171,5 +216,58 @@ public class MallOrderFacade implements MallMessageListener {
                                                          expressDetailInfo.getExpressNo());
             }
         });
+    }
+
+    public List<MallOrderExpress> pullAndUpdateExpressTrack(long orderId) {
+        MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
+        if (mallOrder == null) {
+            return Collections.emptyList();
+        }
+        List<MallOrderExpress> expresses = mallOrderExpressService
+                .getOrderExpresses(orderId, mallOrder.getUserId());
+        if (CollectionUtils.isEmpty(expresses)) {
+            return Collections.emptyList();
+        }
+        // todo: 或许可以加个锁来控制更新频率
+        if (System.currentTimeMillis() - mallOrder.getCreateTime() > Duration.ofDays(15).toMillis()) {
+            return expresses;
+        }
+        String orderNo = mallOrder.getOrderNo();
+        for (MallOrderExpress express : expresses) {
+            if (StringUtils.isEmpty(express.getPackageId()) || StringUtils.isEmpty(express.getExpressCompany()) ||
+                StringUtils.isEmpty(express.getExpressNo())) {
+                continue;
+            }
+            try {
+                YanXuanExpressResponse response = yanXuanService
+                        .getExpress(orderNo, express.getPackageId(), express.getExpressCompany(),
+                                    express.getExpressNo());
+                if (!response.isSuccess()) {
+                    // todo:
+                }
+                YanXuanExpressResult expressResult = response.getParsedResult();
+                if (expressResult != null && CollectionUtils.isNotEmpty(expressResult.getContent())) {
+                    express.setExpressTrack(JacksonUtil.toString(expressResult.getContent()));
+                    mallOrderExpressService.updateExpressTrack(express);
+                }
+            } catch (IOException ex) {
+                throw new MallOrderException();
+            }
+        }
+        return expresses;
+    }
+
+    public MallOrderExpress buildMallOrderExpress(MallOrderPackage orderPackage,
+                                                  YanXuanExpressDetailInfo expressDetailInfo) {
+        MallOrderExpress orderExpress = new MallOrderExpress();
+        long time = System.currentTimeMillis();
+        orderExpress.setUserId(orderPackage.getUserId());
+        orderExpress.setOrderId(orderPackage.getOrderId());
+        orderExpress.setPackageId(orderPackage.getPackageId());
+        orderExpress.setExpressCompany(expressDetailInfo.getExpressCompany());
+        orderExpress.setExpressNo(expressDetailInfo.getExpressNo());
+        orderExpress.setCreateTime(time);
+        orderExpress.setUpdateTime(time);
+        return orderExpress;
     }
 }

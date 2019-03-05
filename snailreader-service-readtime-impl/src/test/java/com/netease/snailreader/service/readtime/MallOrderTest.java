@@ -51,4 +51,9 @@ public class MallOrderTest extends BaseTest {
 
         mallOrderFacade.onOrderDelivered(callback);
     }
+
+    @Test
+    public void test5() {
+        mallOrderFacade.pullAndUpdateExpressTrack(49);
+    }
 }
