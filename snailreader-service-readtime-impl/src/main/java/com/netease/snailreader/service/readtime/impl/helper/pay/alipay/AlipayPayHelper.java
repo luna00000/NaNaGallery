@@ -88,11 +88,12 @@ public class AlipayPayHelper implements PayHelper {
     public Object getPayParams(MallPayRequest payRequest, PayMethod payMethod) {
         IAlipayConfig config = (IAlipayConfig) payMethod.getPayConfig();
         String name = AlipayConstants.GOODS_NAME;
-        AlipayRequest request = new AlipayRequest().setConfig(config).setBody(name).setTradeNo(payRequest.getOrderNo())
+        AlipayRequest request = new AlipayRequest().setConfig(config).setSubject(name).setBody(name)
+                                                   .setTradeNo(payRequest.getOrderNo())
+                                                   .setTradeTime(System.currentTimeMillis())
+                                                   .setSignType(AlipaySignType.RSA)
                                                    .setMoneyInCents(payRequest.getMoneyInCents())
                                                    .setNotifyUrl(payRequest.getNotifyUrl())
-                                                   .setSignType(AlipaySignType.RSA)
-                                                   .setTradeTime(System.currentTimeMillis())
                                                    .setExtraBiz(payRequest.getExtraMap());
         return alipayPay.getAppPayParams(request);
     }

@@ -20,12 +20,13 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanO
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderSku;
 import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
-import com.netease.snailreader.service.readtime.api.exception.MallOrderException;
+import com.netease.snailreader.service.readtime.api.exception.MallException;
+import com.netease.snailreader.service.readtime.api.exception.MallNetworkException;
 import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
-import com.netease.snailreader.service.readtime.impl.util.MallOrderUtil;
+import com.netease.snailreader.service.readtime.impl.util.MallUtil;
 
 /**
  * @author xuqiang
@@ -45,64 +46,59 @@ public class MallServiceImpl extends PaySupport implements MallService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public long createOrder(MallOrderRequest orderRequest) throws MallOrderException {
+    public long createOrder(MallOrderRequest orderRequest) throws MallException {
         MallOrder order = mallOrderFacade.createOrder(orderRequest);
         YanXuanOrderRequest request = buildOrderRequest(order, orderRequest);
+        YanXuanOrderResponse response;
         try {
-            YanXuanOrderResponse response = yanXuanService.preCreateOrder(request);
-            if (!response.isSuccess()) {
-                MallOrderUtil.handleYanXuanError(response);
-            }
-            mallOrderService.updateMallOrderAsUnpaid(order.getOrderId());
-            return order.getOrderId();
+            response = yanXuanService.preCreateOrder(request);
         } catch (IOException ex) {
-            throw new MallOrderException();
+            throw new MallNetworkException(ex);
         }
+        MallUtil.handleYanXuanResponse(response);
+        mallOrderService.updateMallOrderAsUnpaid(order.getOrderId());
+        return order.getOrderId();
     }
 
     @Override
-    public YanXuanOrderCancelResult cancelOrder(String orderNo) throws MallOrderException {
+    public YanXuanOrderCancelResult cancelOrder(String orderNo) throws MallException {
+        YanXuanOrderCancelResponse response;
         try {
-            YanXuanOrderCancelResponse response = yanXuanService.cancelOrder(orderNo);
-            if (!response.isSuccess() || response.getParsedResult() == null) {
-                // todo:
-                throw new MallOrderException();
-            }
-            int cancelStatus = response.getParsedResult().getCancelStatus();
-            if (cancelStatus == YanXuanCancelStatus.ALLOWED.getIntValue()) {
-                // 修改状态
-                // 增加库存
-                //
-            } else if (cancelStatus == YanXuanCancelStatus.AUDIT.getIntValue()) {
-                mallOrderService.updateMallOrderAsCancelAudit(0);
-            }
-            return response.getParsedResult();
-        } catch (Exception ex) {
-            throw new MallOrderException();
+            response = yanXuanService.cancelOrder(orderNo);
+        } catch (IOException ex) {
+            throw new MallNetworkException(ex);
         }
+        MallUtil.handleYanXuanResponse(response);
+        int cancelStatus = response.getParsedResult().getCancelStatus();
+        if (cancelStatus == YanXuanCancelStatus.ALLOWED.getIntValue()) {
+            // 修改状态
+            // 增加库存
+            //
+        } else if (cancelStatus == YanXuanCancelStatus.AUDIT.getIntValue()) {
+            mallOrderService.updateMallOrderAsCancelAudit(0);
+        }
+        return response.getParsedResult();
     }
 
     @Override
-    public void confirmOrder(String orderNo, String packageId) throws MallOrderException {
+    public void confirmOrder(String orderNo, String packageId) throws MallException {
         BaseYanXuanResponse response;
         try {
             response = yanXuanService.confirmReceived(orderNo, packageId);
         } catch (Exception ex) {
-            throw new MallOrderException();
+            throw new MallNetworkException(ex);
         }
-        if (!response.isSuccess()) {
-            throw new MallOrderException();
-        }
+        MallUtil.handleYanXuanResponse(response);
         mallOrderService.updateMallOrderAsReceived(0);
     }
 
     @Override
-    public void confirmOrder(String orderNo) throws MallOrderException {
+    public void confirmOrder(String orderNo) throws MallException {
 
     }
 
     @Override
-    public List<MallOrderExpress> getExpress(long orderId) throws MallOrderException {
+    public List<MallOrderExpress> getExpress(long orderId) throws MallException {
         return mallOrderFacade.pullAndUpdateExpressTrack(orderId);
     }
 
