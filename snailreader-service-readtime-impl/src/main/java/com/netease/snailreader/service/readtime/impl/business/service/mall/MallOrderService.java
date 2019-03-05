@@ -45,16 +45,16 @@ public class MallOrderService {
         return mallOrderMapper.selectOne(sqlQuery);
     }
 
-    public void updateTradeStatus(long orderId, TradeStatus targetStatus, Collection<TradeStatus> sourceStatuses,
+    public void updateTradeStatus(long orderId, TradeStatus targetStatus, Collection<TradeStatus> updatableStatus,
                                   boolean checkCount) {
         SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", targetStatus)
                                              .whereEquals("orderId", orderId)
-                                             .andIn("tradeStatus", sourceStatuses);
+                                             .andIn("tradeStatus", updatableStatus);
         int count = mallOrderMapper.update(sqlUpdate, null);
         if (checkCount && count != 1) {
             logger.error(
-                    "update mall order tradeStatus error, orderId: {}, fromStatus: {}, targetStatus: {}, updatedCount: {}",
-                    orderId, sourceStatuses.toString(), targetStatus, count);
+                    "update mall order tradeStatus error, orderId: {}, updatableStatus: {}, targetStatus: {}, updatedCount: {}",
+                    orderId, updatableStatus.toString(), targetStatus, count);
             throw new IllegalStateException("update mall order tradeStatus error");
         }
     }
@@ -89,7 +89,16 @@ public class MallOrderService {
     }
 
     public void updateMallOrderAsCancelAudit(long orderId) {
-        List<TradeStatus> sourceStatus = Lists.newArrayList(TradeStatus.UNPAID, TradeStatus.PAID);
-        updateTradeStatus(orderId, TradeStatus.CANCEL_AUDIT, sourceStatus, true);
+        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.UNPAID, TradeStatus.PAID);
+        updateTradeStatus(orderId, TradeStatus.CANCEL_AUDIT, updatableStatus, true);
+    }
+
+    public void updateMallOrderAsChannelCancel(long orderId, List<TradeStatus> updatableStatus) {
+        updateTradeStatus(orderId, TradeStatus.CHANNEL_CANCEL, updatableStatus, true);
+    }
+
+    public void updateMallOrderAsCanceled(long orderId) {
+        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.CANCEL_AUDIT, TradeStatus.CANCELED);
+        updateTradeStatus(orderId, TradeStatus.CANCELED, updatableStatus, true);
     }
 }

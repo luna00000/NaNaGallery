@@ -15,15 +15,18 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.google.common.collect.Lists;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderSkuDetail;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExceptionInfo;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExpressDetailInfo;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExpressResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExpressResult;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelCallback;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackage;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
@@ -39,6 +42,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.mall.MallP
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanPackageStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail;
@@ -143,6 +147,18 @@ public class MallOrderFacade implements MallMessageListener {
     }
 
     @Override
+    public void onOrderCancel(YanXuanOrderCancelCallback callback) {
+        MallOrder mallOrder = mallOrderService.getMallOrder(callback.getOrderId());
+        if (mallOrder == null) {
+            return;
+        }
+        long orderId = mallOrder.getOrderId();
+        mallOrderService.updateMallOrderAsCanceled(orderId);
+        // refund if payed
+        // sync inventory
+    }
+
+    @Override
     @Transactional
     public void onOrderDelivered(YanXuanOrderPackageCallback callback) {
         MallOrderPackage orderPackage = mallOrderPackageService.getPackage(callback.getPackageId());
@@ -154,6 +170,29 @@ public class MallOrderFacade implements MallMessageListener {
         }
         mallOrderPackageService.updatePackageAsDelivered(orderPackage);
         handleExpressDetails(orderPackage, callback.getExpressDetailInfos());
+    }
+
+    @Override
+    @Transactional
+    public void onOrderExceptional(YanXuanExceptionInfo exceptionInfo) {
+        MallOrder mallOrder = mallOrderService.getMallOrder(exceptionInfo.getOrderId());
+        if (mallOrder == null) {
+            return;
+        }
+        TradeStatus tradeStatus = mallOrder.getTradeStatus();
+        long orderId = mallOrder.getOrderId();
+        if (tradeStatus == TradeStatus.UNPAID || tradeStatus == TradeStatus.CREATE) {
+            mallOrderService.updateMallOrderAsChannelCancel(orderId,
+                                                            Lists.newArrayList(TradeStatus.CREATE, TradeStatus.UNPAID));
+            // sync inventory
+        } else if (tradeStatus == TradeStatus.PAID) {
+            mallOrderService.updateMallOrderAsChannelCancel(orderId, Lists.newArrayList(TradeStatus.PAID));
+            // lock
+            // refund
+            // sync inventory
+        } else {
+            logger.warn("unexpected tradeStatus: {}, orderId: {}", tradeStatus, orderId);
+        }
     }
 
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
