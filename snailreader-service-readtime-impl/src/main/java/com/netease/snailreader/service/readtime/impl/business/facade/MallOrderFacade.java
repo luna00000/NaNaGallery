@@ -281,6 +281,9 @@ public class MallOrderFacade implements MallMessageListener {
     public void confirmOrder(long orderId) {
         MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
         if (mallOrder == null) {
+            throw new IllegalStateException("mall order not found");
+        }
+        if (mallOrder.getTradeStatus() == TradeStatus.RECEIVED) {
             return;
         }
         List<MallOrderPackage> orderPackages = mallOrderPackageService.getPackages(orderId);
@@ -296,7 +299,7 @@ public class MallOrderFacade implements MallMessageListener {
             }
             MallUtil.handleYanXuanResponse(response);
         }
-        mallOrderService.updateMallOrderAsDelivered(orderId);
+        mallOrderService.updateMallOrderAsReceived(orderId);
     }
 
     public MallOrderExpress buildMallOrderExpress(MallOrderPackage orderPackage,
