@@ -61,7 +61,7 @@ public class MallOrderTest extends BaseTest {
     @Test
     public void test6() {
         MallRefundRequest request = new MallRefundRequest();
-        request.setCount(2);
+        request.setCount(1);
         request.setOrderId(49);
         request.setRefundReason("测试");
         request.setRefundReasonDesc("测试描述");
