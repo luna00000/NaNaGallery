@@ -135,6 +135,9 @@ public class MallOrderFacade implements MallMessageListener {
         if (mallOrder == null) {
             throw new IllegalStateException("mall order not found, orderId: " + orderId);
         }
+        if (mallOrder.getTradeStatus() != TradeStatus.PAID) {
+            return;
+        }
         YanXuanOrderResponse response;
         try {
             response = yanXuanService.preCreateOrderPaid(mallOrder.getOrderNo());
@@ -187,6 +190,12 @@ public class MallOrderFacade implements MallMessageListener {
         }
         mallOrderPackageService.updatePackageAsDelivered(orderPackage);
         handleExpressDetails(orderPackage, callback.getExpressDetailInfos());
+        List<MallOrderPackage> packages = mallOrderPackageService.getPackages(orderPackage.getOrderId());
+        if (packages.size() > 1 &&
+            packages.stream().anyMatch(aPackage -> StringUtils.isEmpty(aPackage.getPackageStatus()))) {
+            return;
+        }
+        mallOrderService.updateMallOrderAsDelivered(orderPackage.getOrderId());
     }
 
     @Override
