@@ -288,8 +288,10 @@ public class PayCallbackSupport extends PaySupport {
         if (order.getTradeStatus() != TradeStatus.UNPAID) {
             return result.setReturnMsg(successMsg);
         }
+        order.setPayTime(notify.getPayTime());
+        order.setPayNo(notify.getTransactionId());
         MallPayment payment = MallPayment.newInstance(order, notify);
-        mallOrderFacade.mallOrderPaid(order, payment, notify.getPayTime());
+        mallOrderFacade.mallOrderPaid(order, payment);
 
         return result.setSuccess(true).setReturnMsg(successMsg);
     }

@@ -77,21 +77,27 @@ public class MallServiceImpl extends PaySupport implements MallService {
     }
 
     @Override
-    public YanXuanOrderCancelResult cancelOrder(String orderNo) throws MallException {
+    public YanXuanOrderCancelResult cancelOrder(long orderId, String cancelReason) throws MallException {
+        MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
+        if (mallOrder == null) {
+            throw new IllegalStateException("mall order not found");
+        }
         YanXuanOrderCancelResponse response;
         try {
-            response = yanXuanService.cancelOrder(orderNo);
+            response = yanXuanService.cancelOrder(mallOrder.getOrderNo());
         } catch (IOException ex) {
             throw new MallNetworkException(ex);
         }
         MallUtil.handleYanXuanResponse(response);
         int cancelStatus = response.getParsedResult().getCancelStatus();
         if (cancelStatus == YanXuanCancelStatus.ALLOWED.getIntValue()) {
-            // 修改状态
-            // 增加库存
-            //
+            mallOrderService.updateMallOrderAsCanceled(orderId);
+            if (mallOrder.getTradeStatus() == TradeStatus.PAID) {
+                // refund
+                // sync inventory
+            }
         } else if (cancelStatus == YanXuanCancelStatus.AUDIT.getIntValue()) {
-            mallOrderService.updateMallOrderAsCancelAudit(0);
+            mallOrderService.updateMallOrderAsCancelAudit(orderId);
         }
         return response.getParsedResult();
     }
@@ -164,37 +170,19 @@ public class MallServiceImpl extends PaySupport implements MallService {
         mallRefund.setRefundReasonDesc(refundRequest.getRefundReasonDesc());
         mallRefundService.insert(mallRefund);
         //向严选发起退货请求
-        YanXuanRefundRequest yanXuanRefundRequest = new YanXuanRefundRequest().setOrderId(order.getOrderNo())
-                                                                              .setRequestId(String.valueOf(
-                                                                                      mallRefund.getRequestId()))
-                                                                              .setApplyUser(
-                                                                                      new YanXuanRefundRequest.ApplyUser()
-                                                                                              .setName(mallRefund
-                                                                                                               .getApplyUserName())
-                                                                                              .setMobile(mallRefund
-                                                                                                                 .getApplyUserPhone()))
-                                                                              .setApplySku(new YanXuanApplySku()
-                                                                                                   .setPackageId(
-                                                                                                           mallRefund
-                                                                                                                   .getPackageId())
-                                                                                                   .setSkuId(mallRefund
-                                                                                                                     .getSkuId())
-                                                                                                   .setCount(mallRefund
-                                                                                                                     .getCount())
-                                                                                                   .setApplySkuReason(
-                                                                                                           new YanXuanApplySku.Reason()
-                                                                                                                   .setReason(
-                                                                                                                           mallRefund
-                                                                                                                                   .getRefundReason())
-                                                                                                                   .setReasonDesc(
-                                                                                                                           mallRefund
-                                                                                                                                   .getRefundReasonDesc()))
-                                                                                                   .setOriginalPriceInCents(
-                                                                                                           mallRefund
-                                                                                                                   .getUnitMoney())
-                                                                                                   .setSubtotalPriceInCents(
-                                                                                                           mallRefund
-                                                                                                                   .getTotalMoney()));
+        YanXuanRefundRequest yanXuanRefundRequest = new YanXuanRefundRequest();
+        yanXuanRefundRequest.setOrderId(order.getOrderNo()).setRequestId(String.valueOf(mallRefund.getRequestId()))
+                            .setApplyUser(new YanXuanRefundRequest.ApplyUser().setName(mallRefund.getApplyUserName())
+                                                                              .setMobile(
+                                                                                      mallRefund.getApplyUserPhone()))
+                            .setApplySku(new YanXuanApplySku().setPackageId(mallRefund.getPackageId())
+                                                              .setSkuId(mallRefund.getSkuId())
+                                                              .setCount(mallRefund.getCount()).setApplySkuReason(
+                                            new YanXuanApplySku.Reason().setReason(mallRefund.getRefundReason())
+                                                                        .setReasonDesc(
+                                                                                mallRefund.getRefundReasonDesc()))
+                                                              .setOriginalPriceInCents(mallRefund.getUnitMoney())
+                                                              .setSubtotalPriceInCents(mallRefund.getTotalMoney()));
         try {
             YanXuanRefundResult refundResult = yanXuanService.applyRefund(yanXuanRefundRequest).getParsedResult();
             mallRefund.setRefundStatus(refundResult.getStatus() == 0 ? MallOrderRefundStatus.WAIT_DELIVERY.getIntValue()
