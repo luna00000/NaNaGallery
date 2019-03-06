@@ -279,10 +279,9 @@ public class YanXuanRequestService {
         service.appKey = "5e487f5a99c3402db20b335751b08927";
         service.appSecret = "e7d67de9530a44cc86ccf1300c8e1f0e";
 
-        String method = "/callbackAuditCancelOrder";
+        String method = "/callbackDeliveryOrder";
         Map<String, String> params = new HashMap<>();
-        params.put("orderId", "YX20190228184820480034664");
-        params.put("cancel", "true");
+        params.put("orderId", "YX20190306134012289203664");
         BaseYanXuanResponse response = service.mockRequest(method, params);
         System.out.println(JacksonUtil.toPrettyString(response));
         /*
