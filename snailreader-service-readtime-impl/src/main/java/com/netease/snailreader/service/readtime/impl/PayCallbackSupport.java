@@ -290,6 +290,7 @@ public class PayCallbackSupport extends PaySupport {
         }
         order.setPayTime(notify.getPayTime());
         order.setPayNo(notify.getTransactionId());
+        order.setTradeStatus(TradeStatus.PAID);
         MallPayment payment = MallPayment.newInstance(order, notify);
         mallOrderFacade.mallOrderPaid(order, payment);
 

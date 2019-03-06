@@ -18,7 +18,7 @@ public class MallPaymentService {
     private MallPaymentMapper mallPaymentMapper;
 
     public int addMallPayment(MallPayment payment) {
-        SqlInsert sqlInsert = new SqlInsert().mappingAllFields(MallPayment.class, "id").mappingField("id", "seq");
+        SqlInsert sqlInsert = new SqlInsert().mappingAllFields(MallPayment.class, "id").mappingLiteral("id", "seq");
         return mallPaymentMapper.insertOne(sqlInsert, payment);
     }
 }
