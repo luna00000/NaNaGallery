@@ -28,7 +28,7 @@ public class MallOrderTest extends BaseTest {
 
     @Test
     public void test() {
-        mallOrderFacade.onOrderPaid(134);
+        mallOrderFacade.onOrderPaid(151);
     }
 
     @Test
