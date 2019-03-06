@@ -140,7 +140,7 @@ public class MallOrderFacade implements MallMessageListener {
         }
         YanXuanOrderResponse response;
         try {
-            response = yanXuanService.preCreateOrderPaid(mallOrder.getOrderNo());
+            response = yanXuanService.preCreateOrderPaid(mallOrder.getOrderIdInString());
         } catch (Exception ex) {
             throw new MallNetworkException(ex);
         }
@@ -168,7 +168,7 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Override
     public void onOrderCancel(YanXuanOrderCancelCallback callback) {
-        MallOrder mallOrder = mallOrderService.getMallOrder(callback.getOrderId());
+        MallOrder mallOrder = mallOrderService.getMallOrder(Long.parseLong(callback.getOrderId()));
         if (mallOrder == null) {
             return;
         }
@@ -201,7 +201,7 @@ public class MallOrderFacade implements MallMessageListener {
     @Override
     @Transactional
     public void onOrderExceptional(YanXuanExceptionInfo exceptionInfo) {
-        MallOrder mallOrder = mallOrderService.getMallOrder(exceptionInfo.getOrderId());
+        MallOrder mallOrder = mallOrderService.getMallOrder(Long.parseLong(exceptionInfo.getOrderId()));
         if (mallOrder == null) {
             return;
         }
@@ -288,14 +288,6 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Transactional
     public void confirmOrder(long orderId) {
-        MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
-        if (mallOrder == null) {
-            logger.error("mall order not found, orderId: {}", orderId);
-            throw new IllegalStateException("mall order not found");
-        }
-        if (mallOrder.getTradeStatus() == TradeStatus.RECEIVED) {
-            return;
-        }
         List<MallOrderPackage> orderPackages = mallOrderPackageService.getPackages(orderId);
         if (CollectionUtils.isEmpty(orderPackages)) {
             return;
@@ -303,7 +295,7 @@ public class MallOrderFacade implements MallMessageListener {
         for (MallOrderPackage orderPackage : orderPackages) {
             BaseYanXuanResponse response;
             try {
-                response = yanXuanService.confirmReceived(mallOrder.getOrderNo(), orderPackage.getPackageId());
+                response = yanXuanService.confirmReceived(String.valueOf(orderId), orderPackage.getPackageId());
             } catch (IOException ex) {
                 throw new MallNetworkException(ex);
             }

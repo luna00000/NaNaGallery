@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.service.mall;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 import org.apache.commons.collections.CollectionUtils;
@@ -40,6 +41,15 @@ public class MallOrderExpressService {
 
     public List<MallOrderExpress> getOrderExpresses(long orderId, long userId) {
         SqlQuery sqlQuery = new SqlQuery().whereEquals("orderId", orderId).andEquals("userId", userId)
+                                          .orderAsc("createTime");
+        return mallOrderExpressMapper.partiallySelectListNoLimit(sqlQuery);
+    }
+
+    public List<MallOrderExpress> getExpressesByPackageIds(long userId, Collection<String> packageIds) {
+        if (CollectionUtils.isEmpty(packageIds)) {
+            return Collections.emptyList();
+        }
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andIn("packageId", packageIds)
                                           .orderAsc("createTime");
         return mallOrderExpressMapper.partiallySelectListNoLimit(sqlQuery);
     }

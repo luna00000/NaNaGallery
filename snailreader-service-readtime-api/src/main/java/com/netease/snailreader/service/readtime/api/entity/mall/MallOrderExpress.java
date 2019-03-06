@@ -2,6 +2,8 @@ package com.netease.snailreader.service.readtime.api.entity.mall;
 
 import java.io.Serializable;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 /**
  * @author xuqiang
  * @since 2019-03-04
@@ -22,10 +24,13 @@ public class MallOrderExpress implements Serializable {
 
     private String expressNo;
 
+    @JsonIgnore
     private String expressTrack;
 
+    @JsonIgnore
     private long createTime;
 
+    @JsonIgnore
     private long updateTime;
 
     public long getId() {

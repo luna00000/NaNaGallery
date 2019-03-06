@@ -84,7 +84,7 @@ public class MallServiceImpl extends PaySupport implements MallService {
         }
         YanXuanOrderCancelResponse response;
         try {
-            response = yanXuanService.cancelOrder(mallOrder.getOrderNo());
+            response = yanXuanService.cancelOrder(mallOrder.getOrderIdInString());
         } catch (IOException ex) {
             throw new MallNetworkException(ex);
         }
@@ -119,7 +119,7 @@ public class MallServiceImpl extends PaySupport implements MallService {
 
     private static YanXuanOrderRequest buildOrderRequest(MallOrder order, MallOrderRequest orderRequest) {
         YanXuanOrderRequest request = new YanXuanOrderRequest();
-        request.setOrderId(order.getOrderNo());
+        request.setOrderId(order.getOrderIdInString());
         request.setReceiverName(orderRequest.getReceiverName());
         request.setReceiverPhone(orderRequest.getReceiverPhone());
         request.setReceiverProvinceName(orderRequest.getReceiverProvinceName());
