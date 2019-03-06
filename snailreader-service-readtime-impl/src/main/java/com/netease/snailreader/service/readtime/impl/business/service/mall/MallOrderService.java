@@ -68,12 +68,12 @@ public class MallOrderService {
         updateTradeStatus(orderId, TradeStatus.UNPAID, TradeStatus.CREATE, true);
     }
 
-    public void updateMallOrderAsPaid(long orderId, long payTime) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", TradeStatus.PAID.getIntValue())
-                                             .setLiteral("payTime", payTime)
+    public void updateMallOrderAsPaid(MallOrder mallOrder) {
+        long orderId = mallOrder.getOrderId();
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "payTime", "payNo")
                                              .whereEquals("orderId", orderId)
                                              .andEquals("tradeStatus", TradeStatus.UNPAID.getIntValue());
-        int count = mallOrderMapper.update(sqlUpdate, null);
+        int count = mallOrderMapper.update(sqlUpdate, mallOrder);
         if (count != 1) {
             logger.error("update mall order tradeStatus as paid error, orderId: {}, updatedCount: {}", orderId, count);
             throw new IllegalStateException("update mall order tradeStatus error");

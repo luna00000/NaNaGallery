@@ -124,8 +124,8 @@ public class MallOrderFacade implements MallMessageListener {
     @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                  routingKey = "mall.order.paid",
                  body = "#order.getOrderId()")
-    public void mallOrderPaid(MallOrder order, MallPayment payment, long payTime) {
-        mallOrderService.updateMallOrderAsPaid(order.getOrderId(), payTime);
+    public void mallOrderPaid(MallOrder order, MallPayment payment) {
+        mallOrderService.updateMallOrderAsPaid(order);
         mallPaymentService.addMallPayment(payment);
     }
 
@@ -282,6 +282,7 @@ public class MallOrderFacade implements MallMessageListener {
     public void confirmOrder(long orderId) {
         MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
         if (mallOrder == null) {
+            logger.error("mall order not found, orderId: {}", orderId);
             throw new IllegalStateException("mall order not found");
         }
         if (mallOrder.getTradeStatus() == TradeStatus.RECEIVED) {

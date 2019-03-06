@@ -33,7 +33,7 @@ public interface MallService {
     /**
      * 取消订单
      */
-    YanXuanOrderCancelResult cancelOrder(String orderNo) throws MallException;
+    YanXuanOrderCancelResult cancelOrder(long orderId, String cancelReason) throws MallException;
 
     /**
      * 确认收货
