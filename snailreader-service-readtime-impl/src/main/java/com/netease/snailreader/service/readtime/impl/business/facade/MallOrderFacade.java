@@ -210,7 +210,7 @@ public class MallOrderFacade implements MallMessageListener {
         doOrderCancel(mallOrder, YanXuanCancelStatus.ALLOWED, true, "由于系统原因，此订单已被取消，具体原因请咨询客服");
     }
 
-    public void doOrderCancel(MallOrder mallOrder, YanXuanCancelStatus cancelStatus, boolean channelChancel,
+    public void doOrderCancel(MallOrder mallOrder, YanXuanCancelStatus cancelStatus, boolean channelCancel,
                               String reason) {
         transactionSupport.doWithTransaction(() -> {
             long userId = mallOrder.getUserId();
@@ -232,9 +232,9 @@ public class MallOrderFacade implements MallMessageListener {
                     refundRequest.setUserId(userId).setReason(reason).setTradeNo(mallOrder.getOrderNo())
                                  .setPayMethod(mallOrder.getPayMethod().getStringValue()).setMoney(money)
                                  .setType(RefundType.USER_CANCEL_ORDER.getIntValue());
-                    payService.refund(refundRequest);
+                    payService.refund(refundRequest); // todo: 退款失败处理
                 }
-                if (channelChancel) {
+                if (channelCancel) {
                     mallOrderService.updateMallOrderAsChannelCancel(orderId);
                 } else {
                     mallOrderService.updateMallOrderAsCanceled(orderId);
