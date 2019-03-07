@@ -14,6 +14,7 @@ import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallRefundRequest;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.BaseYanXuanResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanApplySku;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResult;
@@ -21,6 +22,7 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanO
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderSku;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanRefundRequest;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanRefundResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanRefundResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
@@ -61,7 +63,6 @@ public class MallServiceImpl extends PaySupport implements MallService {
     private MallRefundService mallRefundService;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public long createOrder(MallOrderRequest orderRequest) throws MallException {
         MallOrder order = mallOrderFacade.createOrder(orderRequest);
         YanXuanOrderRequest request = buildOrderRequest(order, orderRequest);
@@ -182,7 +183,13 @@ public class MallServiceImpl extends PaySupport implements MallService {
                                      .setOriginalPriceInCents(mallRefund.getUnitMoney())
                                      .setSubtotalPriceInCents(mallRefund.getTotalMoney()));
         try {
-            YanXuanRefundResult refundResult = yanXuanService.applyRefund(yanXuanRefundRequest).getParsedResult();
+            YanXuanRefundResponse response = yanXuanService.applyRefund(yanXuanRefundRequest);
+            if (!response.isSuccess()) {
+                String msg = String
+                        .format("yanxuan service error, statusCode:%s, msg:%s", response.getCode(), response.getMsg());
+                throw new MallException(msg);
+            }
+            YanXuanRefundResult refundResult = response.getParsedResult();
             mallRefund.setRefundStatus(refundResult.getStatus() == 0 ? MallOrderRefundStatus.WAIT_DELIVERY.getIntValue()
                                                                      : refundResult.getStatus());
             mallRefund.setApplyId(refundResult.getApplyId());
@@ -193,6 +200,36 @@ public class MallServiceImpl extends PaySupport implements MallService {
             throw new MallNetworkException(e);
         }
         //更新orderDetail退货状态
+        mallOrderDetailService.updateRefundStatus(orderDetail.getId(), mallRefund.getRefundStatus());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void bindRefundExpress(String trackingCompany, String trackingNum, long requestId) {
+        MallRefund mallRefund = mallRefundService.getMallRefund(requestId);
+        if (mallRefund == null) {
+            throw new IllegalStateException("mall refund not found");
+        }
+        //严选绑定售后物流
+        try {
+            BaseYanXuanResponse response = yanXuanService
+                    .bindRefundExpress(mallRefund.getApplyId(), trackingCompany, trackingNum);
+            if (!response.isSuccess()) {
+                String msg = String
+                        .format("yanxuan service error, statusCode:%s, msg:%s", response.getCode(), response.getMsg());
+                throw new MallException(msg);
+            }
+        } catch (IOException e) {
+            throw new MallNetworkException(e);
+        }
+        //更新蜗牛库，状态变为已寄送
+        mallRefund.setRefundStatus(MallOrderRefundStatus.DELIVERED.getIntValue());
+        mallRefund.setTrackingCompany(trackingCompany);
+        mallRefund.setTrackingNum(trackingNum);
+        mallRefundService.update(mallRefund);
+        //更新orderDetail退货状态
+        MallOrderDetail orderDetail = mallOrderDetailService
+                .getMallOrderDetail(mallRefund.getUserId(), mallRefund.getOrderId(), mallRefund.getSkuId());
         mallOrderDetailService.updateRefundStatus(orderDetail.getId(), mallRefund.getRefundStatus());
     }
 }

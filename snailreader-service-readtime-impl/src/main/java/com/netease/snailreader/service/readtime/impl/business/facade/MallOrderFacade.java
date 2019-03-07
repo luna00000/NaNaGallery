@@ -130,14 +130,7 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void onOrderPaid(long orderId) {
-        MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
-        if (mallOrder == null) {
-            throw new IllegalStateException("mall order not found, orderId: " + orderId);
-        }
-        if (mallOrder.getTradeStatus() != TradeStatus.PAID) {
-            return;
-        }
+    public void onOrderPaid(MallOrder mallOrder) {
         YanXuanOrderResponse response;
         try {
             response = yanXuanService.preCreateOrderPaid(mallOrder.getOrderIdInString());
@@ -228,10 +221,10 @@ public class MallOrderFacade implements MallMessageListener {
     }
 
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
+        if (CollectionUtils.isEmpty(expressDetailInfos)) {
+            return;
+        }
         transactionSupport.doWithTransaction(() -> {
-            if (CollectionUtils.isEmpty(expressDetailInfos)) {
-                return;
-            }
             List<MallOrderExpress> orderExpresses = expressDetailInfos.stream()
                                                                       .map(expressDetailInfo -> buildMallOrderExpress(
                                                                               orderPackage, expressDetailInfo))
@@ -259,14 +252,12 @@ public class MallOrderFacade implements MallMessageListener {
         });
     }
 
-    @Transactional
     public List<MallOrderExpress> pullAndUpdateExpressTrack(long orderId) {
         MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
         if (mallOrder == null) {
             return Collections.emptyList();
         }
-        List<MallOrderExpress> expresses = mallOrderExpressService
-                .getOrderExpresses(orderId, mallOrder.getUserId());
+        List<MallOrderExpress> expresses = mallOrderExpressService.getOrderExpresses(orderId, mallOrder.getUserId());
         if (CollectionUtils.isEmpty(expresses)) {
             return Collections.emptyList();
         }
@@ -301,7 +292,6 @@ public class MallOrderFacade implements MallMessageListener {
         return expresses;
     }
 
-    @Transactional
     public void confirmOrder(long orderId) {
         List<MallOrderPackage> orderPackages = mallOrderPackageService.getPackages(orderId);
         if (CollectionUtils.isEmpty(orderPackages)) {

@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.sql.SqlInsert;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.mall.MallRefundMapper;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallRefund;
@@ -28,5 +29,10 @@ public class MallRefundService {
                            "denyReason").setLiteral("updateTime", "unix_timestamp()*1000")
                 .whereEquals("requestId", mallRefund.getRequestId());
         mallRefundMapper.update(sqlupdate, mallRefund);
+    }
+
+    public MallRefund getMallRefund(long requestId) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("requestId", requestId);
+        return mallRefundMapper.selectOne(sqlQuery);
     }
 }
