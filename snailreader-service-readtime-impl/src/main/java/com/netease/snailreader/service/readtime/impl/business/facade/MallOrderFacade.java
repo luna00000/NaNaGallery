@@ -206,18 +206,24 @@ public class MallOrderFacade implements MallMessageListener {
             return;
         }
         TradeStatus tradeStatus = mallOrder.getTradeStatus();
+        long userId = mallOrder.getUserId();
         long orderId = mallOrder.getOrderId();
         if (tradeStatus == TradeStatus.UNPAID || tradeStatus == TradeStatus.CREATE) {
             mallOrderService.updateMallOrderAsChannelCancel(orderId,
                                                             Lists.newArrayList(TradeStatus.CREATE, TradeStatus.UNPAID));
+            freeInventory(userId, orderId);
             // sync inventory
+            // mallOrder.isPaid();
         } else if (tradeStatus == TradeStatus.PAID) {
             mallOrderService.updateMallOrderAsChannelCancel(orderId, Lists.newArrayList(TradeStatus.PAID));
             // lock
             // refund
+            freeInventory(userId, orderId);
             // sync inventory
+            // update
         } else {
-            logger.warn("unexpected tradeStatus: {}, orderId: {}", tradeStatus, orderId);
+            logger.error("unexpected tradeStatus: {}, orderId: {}", tradeStatus, orderId);
+            throw new IllegalStateException("unexpected tradeStatus");
         }
     }
 
@@ -240,6 +246,15 @@ public class MallOrderFacade implements MallMessageListener {
                 mallOrderDetailService.updateExpressInfo(orderPackage.getOrderId(), skuIds, orderPackage.getPackageId(),
                                                          expressDetailInfo.getExpressCompany(),
                                                          expressDetailInfo.getExpressNo());
+            }
+        });
+    }
+
+    public void freeInventory(long userId, long orderId) {
+        transactionSupport.doWithTransaction(() -> {
+            List<MallOrderDetail> mallOrderDetails = mallOrderDetailService.getMallOrderDetails(userId, orderId);
+            for (MallOrderDetail orderDetail : mallOrderDetails) {
+                mallSkuService.incInventory(orderDetail.getSkuId(), orderDetail.getBuyCount());
             }
         });
     }
