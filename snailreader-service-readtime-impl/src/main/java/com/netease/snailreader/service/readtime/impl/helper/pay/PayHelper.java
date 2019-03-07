@@ -5,6 +5,7 @@ import java.util.Map;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 
 /**
@@ -19,4 +20,6 @@ public interface PayHelper {
     Object getPayParams(MallPayRequest payRequest, PayMethod payMethod) throws Exception;
 
     String getPayUrl(PayTrade trade, String notifyUrl, String returnUrl, Map<String, String> extraMap) throws Exception;
+
+    boolean refund(RefundTrade refundTrade, int totalMoney);
 }

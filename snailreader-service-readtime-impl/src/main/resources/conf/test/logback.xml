@@ -39,6 +39,18 @@
         </appender>
     </logger>
 
+    <logger name="MALL_MESSAGE" level="INFO" additivity="false">
+        <appender class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>${catalina.base}/logs/mall/mall_message.log</file>
+            <encoder>
+                <pattern>%date %5level \(%file:%line\)[%method] - %msg%n</pattern>
+            </encoder>
+            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+                <fileNamePattern>${catalina.base}/logs/mall/mall_message.log-%d{yyyyMMdd}</fileNamePattern>
+            </rollingPolicy>
+        </appender>
+    </logger>
+
     <root level="INFO">
         <appender class="ch.qos.logback.core.ConsoleAppender">
             <encoder>

@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.service.mall;
 
 import java.util.Collection;
+import java.util.List;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,11 @@ public class MallOrderDetailService {
     public void updateRefundStatus(long id, int refundStatus) {
         SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("refundStatus", refundStatus).whereEquals("id", id);
         mallOrderDetailMapper.update(sqlUpdate, null);
+    }
+
+    public List<MallOrderDetail> getMallOrderDetails(long userId, long orderId) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("orderId", orderId);
+        return mallOrderDetailMapper.partiallySelectListNoLimit(sqlQuery);
     }
 
     public MallOrderDetail getMallOrderDetail(long userId, long orderId, String skuId) {

@@ -10,6 +10,9 @@ public enum TradeType {
     RECHARGE_TRADE("CZ"),
 
     MALL_TRADE("YX"),
+
+    REFUND_TRADE("TK"),
+
     ;
 
     private String prefix;

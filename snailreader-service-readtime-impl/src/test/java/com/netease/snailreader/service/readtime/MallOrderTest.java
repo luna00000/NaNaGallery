@@ -9,6 +9,8 @@ import com.netease.snailreader.service.readtime.api.entity.mall.MallRefundReques
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
 import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderPackageService;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderPackage;
 
 /**
@@ -26,9 +28,13 @@ public class MallOrderTest extends BaseTest {
     @Autowired
     private MallOrderPackageService mallOrderPackageService;
 
+    @Autowired
+    private MallOrderService mallOrderService;
+
     @Test
     public void test() {
-        mallOrderFacade.onOrderPaid(151);
+        MallOrder mallOrder = mallOrderService.getMallOrder(151);
+        mallOrderFacade.onOrderPaid(mallOrder);
     }
 
     @Test

@@ -44,6 +44,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.mall.MallO
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderPackageService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallPaymentService;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallRefundService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
@@ -55,6 +56,8 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderPackage;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallPayment;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallRefund;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
 import com.netease.snailreader.service.readtime.impl.util.MallUtil;
 
 /**
@@ -95,6 +98,9 @@ public class MallOrderFacade implements MallMessageListener {
     @Autowired
     private NkvService nkvService;
 
+    @Autowired
+    private MallRefundService mallRefundService;
+
     @Transactional(rollbackFor = Exception.class)
     public MallOrder createOrder(MallOrderRequest orderRequest) {
         List<MallOrderSkuDetail> skuDetails = orderRequest.getSkuDetails();
@@ -130,14 +136,7 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void onOrderPaid(long orderId) {
-        MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
-        if (mallOrder == null) {
-            throw new IllegalStateException("mall order not found, orderId: " + orderId);
-        }
-        if (mallOrder.getTradeStatus() != TradeStatus.PAID) {
-            return;
-        }
+    public void onOrderPaid(MallOrder mallOrder) {
         YanXuanOrderResponse response;
         try {
             response = yanXuanService.preCreateOrderPaid(mallOrder.getOrderIdInString());
@@ -206,26 +205,43 @@ public class MallOrderFacade implements MallMessageListener {
             return;
         }
         TradeStatus tradeStatus = mallOrder.getTradeStatus();
+        long userId = mallOrder.getUserId();
         long orderId = mallOrder.getOrderId();
         if (tradeStatus == TradeStatus.UNPAID || tradeStatus == TradeStatus.CREATE) {
             mallOrderService.updateMallOrderAsChannelCancel(orderId,
                                                             Lists.newArrayList(TradeStatus.CREATE, TradeStatus.UNPAID));
+            freeInventory(userId, orderId);
             // sync inventory
+            // mallOrder.isPaid();
         } else if (tradeStatus == TradeStatus.PAID) {
             mallOrderService.updateMallOrderAsChannelCancel(orderId, Lists.newArrayList(TradeStatus.PAID));
             // lock
             // refund
+            freeInventory(userId, orderId);
             // sync inventory
+            // update
         } else {
-            logger.warn("unexpected tradeStatus: {}, orderId: {}", tradeStatus, orderId);
+            logger.error("unexpected tradeStatus: {}, orderId: {}", tradeStatus, orderId);
+            throw new IllegalStateException("unexpected tradeStatus");
         }
     }
 
+    @Override
+    public void onRefundAddress(YanXuanRefundAddress refundAddress) {
+        MallRefund refund = mallRefundService.getMallRefund(refundAddress.getApplyId());
+        if (refund == null) {
+            return;
+        }
+        refund.setReturnType(refundAddress.getType());
+        refund.setReturnAddress(JacksonUtil.toString(refundAddress.getReturnAddr()));
+        mallRefundService.update(refund);
+    }
+
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
+        if (CollectionUtils.isEmpty(expressDetailInfos)) {
+            return;
+        }
         transactionSupport.doWithTransaction(() -> {
-            if (CollectionUtils.isEmpty(expressDetailInfos)) {
-                return;
-            }
             List<MallOrderExpress> orderExpresses = expressDetailInfos.stream()
                                                                       .map(expressDetailInfo -> buildMallOrderExpress(
                                                                               orderPackage, expressDetailInfo))
@@ -244,14 +260,21 @@ public class MallOrderFacade implements MallMessageListener {
         });
     }
 
-    @Transactional
+    public void freeInventory(long userId, long orderId) {
+        transactionSupport.doWithTransaction(() -> {
+            List<MallOrderDetail> mallOrderDetails = mallOrderDetailService.getMallOrderDetails(userId, orderId);
+            for (MallOrderDetail orderDetail : mallOrderDetails) {
+                mallSkuService.incInventory(orderDetail.getSkuId(), orderDetail.getBuyCount());
+            }
+        });
+    }
+
     public List<MallOrderExpress> pullAndUpdateExpressTrack(long orderId) {
         MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
         if (mallOrder == null) {
             return Collections.emptyList();
         }
-        List<MallOrderExpress> expresses = mallOrderExpressService
-                .getOrderExpresses(orderId, mallOrder.getUserId());
+        List<MallOrderExpress> expresses = mallOrderExpressService.getOrderExpresses(orderId, mallOrder.getUserId());
         if (CollectionUtils.isEmpty(expresses)) {
             return Collections.emptyList();
         }
@@ -286,7 +309,6 @@ public class MallOrderFacade implements MallMessageListener {
         return expresses;
     }
 
-    @Transactional
     public void confirmOrder(long orderId) {
         List<MallOrderPackage> orderPackages = mallOrderPackageService.getPackages(orderId);
         if (CollectionUtils.isEmpty(orderPackages)) {

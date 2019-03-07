@@ -63,7 +63,6 @@ public class MallServiceImpl extends PaySupport implements MallService {
     private MallRefundService mallRefundService;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public long createOrder(MallOrderRequest orderRequest) throws MallException {
         MallOrder order = mallOrderFacade.createOrder(orderRequest);
         YanXuanOrderRequest request = buildOrderRequest(order, orderRequest);

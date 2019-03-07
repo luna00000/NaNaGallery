@@ -35,4 +35,9 @@ public class MallRefundService {
         SqlQuery sqlQuery = new SqlQuery().whereEquals("requestId", requestId);
         return mallRefundMapper.selectOne(sqlQuery);
     }
+
+    public MallRefund getMallRefund(String applyId) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("applyId", applyId);
+        return mallRefundMapper.selectOne(sqlQuery);
+    }
 }
