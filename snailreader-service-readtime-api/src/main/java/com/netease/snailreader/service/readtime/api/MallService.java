@@ -56,4 +56,9 @@ public interface MallService {
      * 发起售后申请，调用方确认售后条件
      */
     void applyRefund(MallRefundRequest refundRequest) throws MallException;
+
+    /**
+     * 填写售后物流
+     */
+    void bindRefundExpress(String trackingCompany, String trackingNum, long requestId);
 }
