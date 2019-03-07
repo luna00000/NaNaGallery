@@ -3,6 +3,8 @@ package com.netease.snailreader.service.readtime.impl.business.message.listener.
 import java.util.List;
 
 import org.apache.commons.lang.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.ExchangeTypes;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.Exchange;
@@ -13,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.common.util.NumberUtil;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExceptionInfo;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelCallback;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
@@ -26,6 +29,8 @@ import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 @Service
 public class MallMessageListeners extends BaseListener {
 
+    private Logger logger = LoggerFactory.getLogger("MALL_MESSAGE");
+
     @Autowired(required = false)
     private List<MallMessageListener> mallMessageListeners;
 
@@ -38,12 +43,12 @@ public class MallMessageListeners extends BaseListener {
                                              key = "mall.order.paid"))
     public void onOrderPaid(Message message) {
         String body = getMessageBody(message);
-        if (StringUtils.isEmpty(body)) {
+        long orderId = NumberUtil.parseLong(body, 0, false);
+        if (orderId <= 0) {
             return;
         }
-        long orderId = Long.parseLong(body);
 
-        if (mallMessageListeners != null && orderId > 0) {
+        if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
                 listener.onOrderPaid(orderId);
             }
@@ -59,16 +64,18 @@ public class MallMessageListeners extends BaseListener {
                                              key = "yanxuan.callback.order.cancel"))
     public void onOrderCancel(Message message) {
         String body = getMessageBody(message);
-        if (StringUtils.isEmpty(body)) {
+
+        YanXuanOrderCancelCallback callback = null;
+        try {
+            callback = JacksonUtil.readValue(JacksonUtil.readTree(body).get("orderCancelResult").asText(),
+                                             YanXuanOrderCancelCallback.class);
+        } catch (Exception e) {
+            logger.error("error parse message:{}", message, e);
             return;
         }
-
-        YanXuanOrderCancelCallback callback = JacksonUtil
-                .readValue(JacksonUtil.readTree(body).get("orderCancelResult").asText(),
-                           YanXuanOrderCancelCallback.class);
         if (callback == null || StringUtils.isEmpty(callback.getOrderId())) {
-            logger.error("invalid yanXuanOrderCancelCallback, message: {}", body);
-            throw new IllegalStateException("invalid yanXuanOrderCancelCallback");
+            logger.error("invalid yanXuanOrderCancelCallback, message: {}", message);
+            return;
         }
         if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
@@ -86,14 +93,18 @@ public class MallMessageListeners extends BaseListener {
                                              key = "yanxuan.notification.order.delivered"))
     public void onOrderDelivered(Message message) {
         String body = getMessageBody(message);
-        if (StringUtils.isEmpty(body)) {
+
+        YanXuanOrderPackageCallback callback = null;
+        try {
+            callback = JacksonUtil.readValue(JacksonUtil.readTree(body).get("orderPackage").asText(),
+                                             YanXuanOrderPackageCallback.class);
+        } catch (Exception e) {
+            logger.error("error parse message:{}", message, e);
             return;
         }
-        YanXuanOrderPackageCallback callback = JacksonUtil
-                .readValue(JacksonUtil.readTree(body).get("orderPackage").asText(), YanXuanOrderPackageCallback.class);
         if (callback == null || callback.getPackageId() <= 0) {
-            logger.error("invalid yanXuanOrderPackageCallback, message: {}", body);
-            throw new IllegalStateException("invalid yanXuanOrderPackageCallback");
+            logger.error("invalid yanXuanOrderPackageCallback, message: {}", message);
+            return;
         }
         if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
@@ -111,14 +122,18 @@ public class MallMessageListeners extends BaseListener {
                                              key = "yanxuan.notification.order.exceptional"))
     public void onOrderExceptional(Message message) {
         String body = getMessageBody(message);
-        if (StringUtils.isEmpty(body)) {
+
+        YanXuanExceptionInfo exceptionInfo = null;
+        try {
+            exceptionInfo = JacksonUtil
+                    .readValue(JacksonUtil.readTree(body).get("exceptionInfo").asText(), YanXuanExceptionInfo.class);
+        } catch (Exception e) {
+            logger.error("error parse message:{}", message, e);
             return;
         }
-        YanXuanExceptionInfo exceptionInfo = JacksonUtil
-                .readValue(JacksonUtil.readTree(body).get("exceptionInfo").asText(), YanXuanExceptionInfo.class);
         if (exceptionInfo == null) {
             logger.error("invalid yanXuanNotificationOrderExceptional, message: {}", body);
-            throw new IllegalStateException("invalid yanXuanNotificationOrderExceptional");
+            return;
         }
         if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
