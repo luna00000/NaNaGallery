@@ -32,4 +32,13 @@ public enum YanXuanCancelStatus implements IntEnum {
     public boolean isNull() {
         return false;
     }
+
+    public static YanXuanCancelStatus parse(int intValue) {
+        for (YanXuanCancelStatus status : values()) {
+            if (intValue == status.getIntValue()) {
+                return status;
+            }
+        }
+        return null;
+    }
 }

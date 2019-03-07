@@ -91,16 +91,21 @@ public class MallOrderService {
     }
 
     public void updateMallOrderAsCancelAudit(long orderId) {
-        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.UNPAID, TradeStatus.PAID);
+        List<TradeStatus> updatableStatus = Lists
+                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT);
         updateTradeStatus(orderId, TradeStatus.CANCEL_AUDIT, updatableStatus, true);
     }
 
-    public void updateMallOrderAsChannelCancel(long orderId, List<TradeStatus> updatableStatus) {
+    public void updateMallOrderAsChannelCancel(long orderId) {
+        List<TradeStatus> updatableStatus = Lists
+                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT,
+                              TradeStatus.CHANNEL_CANCEL);
         updateTradeStatus(orderId, TradeStatus.CHANNEL_CANCEL, updatableStatus, true);
     }
 
     public void updateMallOrderAsCanceled(long orderId) {
-        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.CANCEL_AUDIT, TradeStatus.CANCELED);
+        List<TradeStatus> updatableStatus = Lists
+                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT, TradeStatus.CANCELED);
         updateTradeStatus(orderId, TradeStatus.CANCELED, updatableStatus, true);
     }
 }
