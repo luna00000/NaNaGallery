@@ -25,6 +25,7 @@ import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundExpressConfirm;
 
 /**
  * @author xuqiang
@@ -178,6 +179,34 @@ public class MallMessageListeners extends BaseListener {
         if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
                 listener.onRefundAddress(refundAddress);
+            }
+        }
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.MallMessageListeners.onRefundExpressConfirm",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "yanxuan.notification.order.refund.express.confirm"))
+    public void onRefundExpressConfirm(Message message) {
+        String body = getMessageBody(message);
+        YanXuanRefundExpressConfirm expressConfirm = null;
+        try {
+            expressConfirm = JacksonUtil.readValue(JacksonUtil.readTree(body).get("expressConfirm").asText(),
+                                                   YanXuanRefundExpressConfirm.class);
+        } catch (Exception e) {
+            logger.error("error parse message:{}", message, e);
+            return;
+        }
+        if (expressConfirm == null) {
+            logger.error("invalid YanXuanRefundExpressConfirm, message: {}", body);
+            return;
+        }
+        if (mallMessageListeners != null) {
+            for (MallMessageListener listener : mallMessageListeners) {
+                listener.onRefundExpressConfirm(expressConfirm);
             }
         }
     }

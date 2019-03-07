@@ -50,6 +50,8 @@ import com.netease.snailreader.service.readtime.impl.business.service.mall.MallS
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
+import com.netease.snailreader.service.readtime.impl.constant.MallOrderRefundStatus;
+import com.netease.snailreader.service.readtime.impl.constant.RefundStatus;
 import com.netease.snailreader.service.readtime.impl.constant.RefundType;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanOrderStatus;
@@ -60,6 +62,7 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderPackag
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallPayment;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallRefund;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundExpressConfirm;
 import com.netease.snailreader.service.readtime.impl.util.MallUtil;
 
 /**
@@ -255,6 +258,22 @@ public class MallOrderFacade implements MallMessageListener {
         refund.setReturnType(refundAddress.getType());
         refund.setReturnAddress(JacksonUtil.toString(refundAddress.getReturnAddr()));
         mallRefundService.update(refund);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void onRefundExpressConfirm(YanXuanRefundExpressConfirm expressConfirm) {
+        MallRefund refund = mallRefundService.getMallRefund(expressConfirm.getApplyId());
+        if (refund == null) {
+            return;
+        }
+        //修改售后单状态
+        refund.setRefundStatus(MallOrderRefundStatus.SUCCESS.getIntValue());
+        mallRefundService.update(refund);
+        //同步detail状态
+        MallOrderDetail orderDetail = mallOrderDetailService
+                .getMallOrderDetail(refund.getUserId(), refund.getOrderId(), refund.getSkuId());
+        mallOrderDetailService.updateRefundStatus(orderDetail.getId(), refund.getRefundStatus());
     }
 
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
