@@ -15,10 +15,10 @@ import org.springframework.stereotype.Service;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExceptionInfo;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelCallback;
-import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResult;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.BaseListener;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
 
 /**
  * @author xuqiang
@@ -124,6 +124,31 @@ public class MallMessageListeners extends BaseListener {
         if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
                 listener.onOrderExceptional(exceptionInfo);
+            }
+        }
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.MallMessageListeners.onRefundAddress",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "yanxuan.notification.order.refund.address"))
+    public void onRefundAddress(Message message) {
+        String body = getMessageBody(message);
+        if (StringUtils.isEmpty(body)) {
+            return;
+        }
+        YanXuanRefundAddress refundAddress = JacksonUtil
+                .readValue(JacksonUtil.readTree(body).get("refundAddress").asText(), YanXuanRefundAddress.class);
+        if (refundAddress == null) {
+            logger.error("invalid YanXuanRefundAddress, message: {}", body);
+            throw new IllegalStateException("invalid YanXuanRefundAddress");
+        }
+        if (mallMessageListeners != null) {
+            for (MallMessageListener listener : mallMessageListeners) {
+                listener.onRefundAddress(refundAddress);
             }
         }
     }
