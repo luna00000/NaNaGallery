@@ -3,6 +3,7 @@ package com.netease.snailreader.service.readtime.impl.business.message.listener.
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExceptionInfo;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelCallback;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 
 /**
  * @author xuqiang
@@ -10,7 +11,7 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanO
  */
 public interface MallMessageListener {
 
-    void onOrderPaid(long orderId);
+    void onOrderPaid(MallOrder mallOrder);
 
     void onOrderCancel(YanXuanOrderCancelCallback callback);
 

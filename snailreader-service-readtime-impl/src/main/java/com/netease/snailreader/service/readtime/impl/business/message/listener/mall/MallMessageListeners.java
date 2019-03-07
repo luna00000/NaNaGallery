@@ -20,7 +20,10 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanE
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelCallback;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.BaseListener;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 
 /**
  * @author xuqiang
@@ -30,6 +33,9 @@ import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 public class MallMessageListeners extends BaseListener {
 
     private Logger logger = LoggerFactory.getLogger("MALL_MESSAGE");
+
+    @Autowired
+    private MallOrderService mallOrderService;
 
     @Autowired(required = false)
     private List<MallMessageListener> mallMessageListeners;
@@ -48,9 +54,14 @@ public class MallMessageListeners extends BaseListener {
             return;
         }
 
+        MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
+        if (mallOrder == null || mallOrder.getTradeStatus() != TradeStatus.PAID) {
+            return;
+        }
+
         if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
-                listener.onOrderPaid(orderId);
+                listener.onOrderPaid(mallOrder);
             }
         }
     }

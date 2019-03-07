@@ -130,14 +130,7 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void onOrderPaid(long orderId) {
-        MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
-        if (mallOrder == null) {
-            throw new IllegalStateException("mall order not found, orderId: " + orderId);
-        }
-        if (mallOrder.getTradeStatus() != TradeStatus.PAID) {
-            return;
-        }
+    public void onOrderPaid(MallOrder mallOrder) {
         YanXuanOrderResponse response;
         try {
             response = yanXuanService.preCreateOrderPaid(mallOrder.getOrderIdInString());
