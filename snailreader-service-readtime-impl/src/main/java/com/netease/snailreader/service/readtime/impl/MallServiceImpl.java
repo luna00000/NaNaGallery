@@ -90,16 +90,8 @@ public class MallServiceImpl extends PaySupport implements MallService {
             throw new MallNetworkException(ex);
         }
         MallUtil.handleYanXuanResponse(response);
-        int cancelStatus = response.getParsedResult().getCancelStatus();
-        if (cancelStatus == YanXuanCancelStatus.ALLOWED.getIntValue()) {
-            mallOrderService.updateMallOrderAsCanceled(orderId);
-            if (mallOrder.getTradeStatus() == TradeStatus.PAID) {
-                // refund
-                // sync inventory
-            }
-        } else if (cancelStatus == YanXuanCancelStatus.AUDIT.getIntValue()) {
-            mallOrderService.updateMallOrderAsCancelAudit(orderId);
-        }
+        YanXuanCancelStatus status = YanXuanCancelStatus.parse(response.getParsedResult().getCancelStatus());
+        mallOrderFacade.doOrderCancel(mallOrder, status, false, cancelReason);
         return response.getParsedResult();
     }
 

@@ -39,7 +39,7 @@ public class MallOrderTest extends BaseTest {
 
     @Test
     public void test2() {
-        mallService.cancelOrder(51, "不想买了");
+        mallService.cancelOrder(189, "不想买了");
     }
 
     @Test

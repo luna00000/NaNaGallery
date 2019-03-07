@@ -15,12 +15,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.google.common.collect.Lists;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
@@ -36,6 +36,7 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanO
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResult;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderSku;
+import com.netease.snailreader.service.readtime.api.entity.pay.RefundRequest;
 import com.netease.snailreader.service.readtime.api.exception.MallNetworkException;
 import com.netease.snailreader.service.readtime.api.exception.MallSkuOutOfStockException;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.mall.MallMessageListener;
@@ -48,7 +49,8 @@ import com.netease.snailreader.service.readtime.impl.business.service.mall.MallS
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
-import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.constant.RefundType;
+import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanOrderStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanPackageStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
@@ -88,6 +90,9 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Autowired
     private MallSkuService mallSkuService;
+
+    @Autowired
+    private PayService payService;
 
     @Autowired
     private TransactionSupport transactionSupport;
@@ -165,10 +170,8 @@ public class MallOrderFacade implements MallMessageListener {
         if (mallOrder == null) {
             return;
         }
-        long orderId = mallOrder.getOrderId();
-        mallOrderService.updateMallOrderAsCanceled(orderId);
-        // refund if payed
-        // sync inventory
+        YanXuanCancelStatus status = YanXuanCancelStatus.parse(callback.getCancelStatus());
+        doOrderCancel(mallOrder, status, false, null);
     }
 
     @Override
@@ -198,26 +201,43 @@ public class MallOrderFacade implements MallMessageListener {
         if (mallOrder == null) {
             return;
         }
-        TradeStatus tradeStatus = mallOrder.getTradeStatus();
-        long userId = mallOrder.getUserId();
-        long orderId = mallOrder.getOrderId();
-        if (tradeStatus == TradeStatus.UNPAID || tradeStatus == TradeStatus.CREATE) {
-            mallOrderService.updateMallOrderAsChannelCancel(orderId,
-                                                            Lists.newArrayList(TradeStatus.CREATE, TradeStatus.UNPAID));
-            freeInventory(userId, orderId);
-            // sync inventory
-            // mallOrder.isPaid();
-        } else if (tradeStatus == TradeStatus.PAID) {
-            mallOrderService.updateMallOrderAsChannelCancel(orderId, Lists.newArrayList(TradeStatus.PAID));
-            // lock
-            // refund
-            freeInventory(userId, orderId);
-            // sync inventory
-            // update
-        } else {
-            logger.error("unexpected tradeStatus: {}, orderId: {}", tradeStatus, orderId);
-            throw new IllegalStateException("unexpected tradeStatus");
-        }
+        doOrderCancel(mallOrder, YanXuanCancelStatus.ALLOWED, true, "由于系统原因，此订单已被取消，具体原因请咨询客服");
+    }
+
+    public void doOrderCancel(MallOrder mallOrder, YanXuanCancelStatus cancelStatus, boolean channelChancel,
+                              String reason) {
+        transactionSupport.doWithTransaction(() -> {
+            long userId = mallOrder.getUserId();
+            long orderId = mallOrder.getOrderId();
+            if (cancelStatus == YanXuanCancelStatus.ALLOWED) {
+                String lockKey = keyMaker.make("mallOrderCancelLock", orderId);
+                if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+                    return;
+                }
+                // free inventory
+                List<MallOrderDetail> mallOrderDetails = mallOrderDetailService.getMallOrderDetails(userId, orderId);
+                for (MallOrderDetail orderDetail : mallOrderDetails) {
+                    mallSkuService.incInventory(orderDetail.getSkuId(), orderDetail.getBuyCount());
+                }
+                // refund if paid
+                if (mallOrder.isPaid()) {
+                    int money = mallOrder.getOrderMoney() + mallOrder.getExpFee();
+                    RefundRequest refundRequest = new RefundRequest();
+                    refundRequest.setUserId(userId).setReason(reason).setTradeNo(mallOrder.getOrderNo())
+                                 .setPayMethod(mallOrder.getPayMethod().getStringValue()).setMoney(money)
+                                 .setType(RefundType.USER_CANCEL_ORDER.getIntValue());
+                    payService.refund(refundRequest);
+                }
+                if (channelChancel) {
+                    mallOrderService.updateMallOrderAsChannelCancel(orderId);
+                } else {
+                    mallOrderService.updateMallOrderAsCanceled(orderId);
+                }
+                nkvService.remove(lockKey);
+            } else if (cancelStatus == YanXuanCancelStatus.AUDIT) {
+                mallOrderService.updateMallOrderAsCancelAudit(orderId);
+            }
+        });
     }
 
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
@@ -239,15 +259,6 @@ public class MallOrderFacade implements MallMessageListener {
                 mallOrderDetailService.updateExpressInfo(orderPackage.getOrderId(), skuIds, orderPackage.getPackageId(),
                                                          expressDetailInfo.getExpressCompany(),
                                                          expressDetailInfo.getExpressNo());
-            }
-        });
-    }
-
-    public void freeInventory(long userId, long orderId) {
-        transactionSupport.doWithTransaction(() -> {
-            List<MallOrderDetail> mallOrderDetails = mallOrderDetailService.getMallOrderDetails(userId, orderId);
-            for (MallOrderDetail orderDetail : mallOrderDetails) {
-                mallSkuService.incInventory(orderDetail.getSkuId(), orderDetail.getBuyCount());
             }
         });
     }
