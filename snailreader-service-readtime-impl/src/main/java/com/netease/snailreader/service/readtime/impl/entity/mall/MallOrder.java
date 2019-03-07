@@ -4,6 +4,7 @@ import java.io.Serializable;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.netease.snailreader.common.ext.mybatis.annotation.KeyProperty;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
@@ -55,8 +56,14 @@ public class MallOrder implements Serializable {
 
     private String cancelReason;
 
+    @JsonIgnore
     public boolean isPaid() {
         return payMethod != null && StringUtils.isNotEmpty(payNo) && payTime > 0;
+    }
+
+    @JsonIgnore
+    public String getOrderIdInString() {
+        return String.valueOf(getOrderId());
     }
 
     public static MallOrder newInstance(long userId, int orderMoney, int expFee, String receiverInfo) {
