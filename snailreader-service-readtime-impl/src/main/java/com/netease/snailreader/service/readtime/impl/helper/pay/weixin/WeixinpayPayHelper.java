@@ -12,13 +12,16 @@ import com.netease.snailreader.common.component.pay.weixin.WeixinpayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.RefundStatus;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
+import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
@@ -41,6 +44,9 @@ public class WeixinpayPayHelper implements PayHelper {
 
     @Autowired
     private UserWithholdGoodService userWithholdGoodService;
+
+    @Autowired
+    private RefundTradeService refundTradeService;
 
     @Override
     public boolean support(PayMethod payMethod) {
@@ -112,5 +118,28 @@ public class WeixinpayPayHelper implements PayHelper {
             return weixinpayPay.getH5PayUrl(request);
         }
         throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public boolean refund(RefundTrade refundTrade, int totalMoney) {
+        IWeixinpayConfig config = WeixinpayConfig.APP;
+        WeixinpayRequest request = new WeixinpayRequest().setConfig(config).setBody("网易蜗牛读书退款")
+                                                         .setTradeNo(refundTrade.getTradeNo())
+                                                         .setRefundNo(refundTrade.getRefundNo())
+                                                         .setNotifyUrl(WeixinpayConstants.REFUND_NOTIFY_URL)
+                                                         .setMoneyInCents(totalMoney)
+                                                         .setRefundFee(refundTrade.getMoney())
+                                                         .setRefundDesc(refundTrade.getRefundReason());
+        Map<String, String> result = weixinpayPay.refund(request);
+        if ("OK".equalsIgnoreCase(result.get("return_msg")) && "SUCCESS".equalsIgnoreCase(result.get("result_code")) &&
+            "SUCCESS".equalsIgnoreCase(result.get("return_code"))) {
+            refundTradeService.insert(refundTrade);
+            return true;
+        } else {
+            refundTrade.setRefundStatus(RefundStatus.FAIL);
+            refundTrade.setAttachInfo(result.get("err_code_des"));
+            refundTradeService.insert(refundTrade);
+            return false;
+        }
     }
 }
