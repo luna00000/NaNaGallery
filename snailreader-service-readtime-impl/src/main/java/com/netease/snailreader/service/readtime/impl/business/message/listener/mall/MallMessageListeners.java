@@ -24,6 +24,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.mall.MallO
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
 
 /**
  * @author xuqiang
@@ -149,6 +150,34 @@ public class MallMessageListeners extends BaseListener {
         if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
                 listener.onOrderExceptional(exceptionInfo);
+            }
+        }
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.MallMessageListeners.onRefundAddress",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "yanxuan.notification.order.refund.address"))
+    public void onRefundAddress(Message message) {
+        String body = getMessageBody(message);
+        YanXuanRefundAddress refundAddress = null;
+        try {
+            refundAddress = JacksonUtil
+                    .readValue(JacksonUtil.readTree(body).get("refundAddress").asText(), YanXuanRefundAddress.class);
+        } catch (Exception e) {
+            logger.error("error parse message:{}", message, e);
+            return;
+        }
+        if (refundAddress == null) {
+            logger.error("invalid YanXuanRefundAddress, message: {}", body);
+            return;
+        }
+        if (mallMessageListeners != null) {
+            for (MallMessageListener listener : mallMessageListeners) {
+                listener.onRefundAddress(refundAddress);
             }
         }
     }

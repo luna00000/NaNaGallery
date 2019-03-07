@@ -45,6 +45,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.mall.MallO
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderPackageService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallPaymentService;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallRefundService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
@@ -57,6 +58,8 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderPackage;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallPayment;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallRefund;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
 import com.netease.snailreader.service.readtime.impl.util.MallUtil;
 
 /**
@@ -99,6 +102,9 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Autowired
     private NkvService nkvService;
+
+    @Autowired
+    private MallRefundService mallRefundService;
 
     @Transactional(rollbackFor = Exception.class)
     public MallOrder createOrder(MallOrderRequest orderRequest) {
@@ -238,6 +244,17 @@ public class MallOrderFacade implements MallMessageListener {
                 mallOrderService.updateMallOrderAsCancelAudit(orderId);
             }
         });
+    }
+
+    @Override
+    public void onRefundAddress(YanXuanRefundAddress refundAddress) {
+        MallRefund refund = mallRefundService.getMallRefund(refundAddress.getApplyId());
+        if (refund == null) {
+            return;
+        }
+        refund.setReturnType(refundAddress.getType());
+        refund.setReturnAddress(JacksonUtil.toString(refundAddress.getReturnAddr()));
+        mallRefundService.update(refund);
     }
 
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
