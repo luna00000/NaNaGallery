@@ -22,12 +22,9 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanO
 import com.netease.snailreader.service.readtime.impl.business.message.listener.BaseListener;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
-<<<<<<< HEAD
-import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
-=======
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
->>>>>>> 930f5f1b69034d954911742af956edb0049d79ec
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
 
 /**
  * @author xuqiang
@@ -166,14 +163,17 @@ public class MallMessageListeners extends BaseListener {
                                              key = "yanxuan.notification.order.refund.address"))
     public void onRefundAddress(Message message) {
         String body = getMessageBody(message);
-        if (StringUtils.isEmpty(body)) {
+        YanXuanRefundAddress refundAddress = null;
+        try {
+            refundAddress = JacksonUtil
+                    .readValue(JacksonUtil.readTree(body).get("refundAddress").asText(), YanXuanRefundAddress.class);
+        } catch (Exception e) {
+            logger.error("error parse message:{}", message, e);
             return;
         }
-        YanXuanRefundAddress refundAddress = JacksonUtil
-                .readValue(JacksonUtil.readTree(body).get("refundAddress").asText(), YanXuanRefundAddress.class);
         if (refundAddress == null) {
             logger.error("invalid YanXuanRefundAddress, message: {}", body);
-            throw new IllegalStateException("invalid YanXuanRefundAddress");
+            return;
         }
         if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
