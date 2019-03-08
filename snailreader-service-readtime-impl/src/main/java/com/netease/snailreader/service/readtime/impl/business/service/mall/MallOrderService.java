@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.google.common.collect.Lists;
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
@@ -90,22 +91,45 @@ public class MallOrderService {
         updateTradeStatus(orderId, TradeStatus.DELIVERED, updatableStatus, true);
     }
 
-    public void updateMallOrderAsCancelAudit(long orderId) {
-        List<TradeStatus> updatableStatus = Lists
-                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT);
-        updateTradeStatus(orderId, TradeStatus.CANCEL_AUDIT, updatableStatus, true);
+    public void updateCancel(long orderId, String reason, TradeStatus targetStatus, List<TradeStatus> updatableStatus) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "cancelReason").whereEquals("orderId", orderId)
+                                             .andIn("tradeStatus", updatableStatus);
+        MallOrder mallOrder = new MallOrder();
+        mallOrder.setTradeStatus(targetStatus);
+        mallOrder.setCancelReason(reason);
+        int count = mallOrderMapper.update(sqlUpdate, mallOrder);
+        if (count != 1) {
+            logger.error(
+                    "update mall order tradeStatus error, orderId: {}, updatableStatus: {}, targetStatus: {}, updatedCount: {}",
+                    orderId, updatableStatus.toString(), targetStatus, count);
+            throw new IllegalStateException("update mall order tradeStatus error");
+        }
     }
 
-    public void updateMallOrderAsChannelCancel(long orderId) {
+    public void updateMallOrderAsCancelAudit(long orderId, String reason) {
+        List<TradeStatus> updatableStatus = Lists
+                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT);
+        updateCancel(orderId, reason, TradeStatus.CANCEL_AUDIT, updatableStatus);
+    }
+
+    public void updateMallOrderAsChannelCancel(long orderId, String reason) {
         List<TradeStatus> updatableStatus = Lists
                 .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT,
                               TradeStatus.CHANNEL_CANCEL);
-        updateTradeStatus(orderId, TradeStatus.CHANNEL_CANCEL, updatableStatus, true);
+        updateCancel(orderId, reason, TradeStatus.CHANNEL_CANCEL, updatableStatus);
     }
 
-    public void updateMallOrderAsCanceled(long orderId) {
+    public void updateMallOrderAsCanceled(long orderId, String reason) {
         List<TradeStatus> updatableStatus = Lists
                 .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT, TradeStatus.CANCELED);
-        updateTradeStatus(orderId, TradeStatus.CANCELED, updatableStatus, true);
+        updateCancel(orderId, reason, TradeStatus.CANCELED, updatableStatus);
+    }
+
+    public void updateMallOrderAsClosed(long orderId) {
+        updateTradeStatus(orderId, TradeStatus.CLOSE, TradeStatus.UNPAID, true);
+    }
+
+    public List<MallOrder> getMallOrders(SqlPageQuery sqlPageQuery) {
+        return mallOrderMapper.partiallySelectList(sqlPageQuery);
     }
 }

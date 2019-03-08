@@ -245,13 +245,13 @@ public class MallOrderFacade implements MallMessageListener {
                     payService.refund(refundRequest); // todo: 退款失败处理
                 }
                 if (channelCancel) {
-                    mallOrderService.updateMallOrderAsChannelCancel(orderId);
+                    mallOrderService.updateMallOrderAsChannelCancel(orderId, reason);
                 } else {
-                    mallOrderService.updateMallOrderAsCanceled(orderId);
+                    mallOrderService.updateMallOrderAsCanceled(orderId, reason);
                 }
                 nkvService.remove(lockKey);
             } else if (cancelStatus == YanXuanCancelStatus.AUDIT) {
-                mallOrderService.updateMallOrderAsCancelAudit(orderId);
+                mallOrderService.updateMallOrderAsCancelAudit(orderId, reason);
             }
         });
     }
