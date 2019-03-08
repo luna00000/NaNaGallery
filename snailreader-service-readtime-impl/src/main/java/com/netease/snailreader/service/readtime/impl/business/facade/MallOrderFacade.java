@@ -2,6 +2,7 @@ package com.netease.snailreader.service.readtime.impl.business.facade;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -45,11 +46,13 @@ import com.netease.snailreader.service.readtime.impl.business.service.mall.MallO
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderPackageService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallPaymentService;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallRefundResultService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallRefundService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
+import com.netease.snailreader.service.readtime.impl.constant.MallOrderRefundStatus;
 import com.netease.snailreader.service.readtime.impl.constant.RefundType;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanOrderStatus;
@@ -59,7 +62,10 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderPackage;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallPayment;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallRefund;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallRefundResult;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanOrderRefundResult;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundExpressConfirm;
 import com.netease.snailreader.service.readtime.impl.util.MallUtil;
 
 /**
@@ -105,6 +111,9 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Autowired
     private MallRefundService mallRefundService;
+
+    @Autowired
+    private MallRefundResultService mallRefundResultService;
 
     @Transactional(rollbackFor = Exception.class)
     public MallOrder createOrder(MallOrderRequest orderRequest) {
@@ -255,6 +264,41 @@ public class MallOrderFacade implements MallMessageListener {
         refund.setReturnType(refundAddress.getType());
         refund.setReturnAddress(JacksonUtil.toString(refundAddress.getReturnAddr()));
         mallRefundService.update(refund);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void onRefundExpressConfirm(YanXuanRefundExpressConfirm expressConfirm) {
+        MallRefund refund = mallRefundService.getMallRefund(expressConfirm.getApplyId());
+        if (refund == null) {
+            return;
+        }
+        //修改售后单状态
+        refund.setRefundStatus(MallOrderRefundStatus.SUCCESS.getIntValue());
+        mallRefundService.update(refund);
+        //同步detail状态
+        MallOrderDetail orderDetail = mallOrderDetailService
+                .getMallOrderDetail(refund.getUserId(), refund.getOrderId(), refund.getSkuId());
+        mallOrderDetailService.updateRefundStatus(orderDetail.getId(), refund.getRefundStatus());
+    }
+
+    @Override
+    public void onRefundResult(YanXuanOrderRefundResult refundResult) {
+        List<MallRefundResult> resultList = new ArrayList<>();
+        for (YanXuanOrderRefundResult.RefundSku refundSku : refundResult.getRefundSkuList()) {
+            for (YanXuanOrderRefundResult.OperateSku operateSku : refundSku.getOperateSkus()) {
+                MallRefundResult result = new MallRefundResult();
+                result.setApplyId(refundResult.getApplyId());
+                result.setOrderId(Long.valueOf(refundResult.getOrderId()));
+                result.setCount(refundSku.getCount());
+                result.setSkuId(refundSku.getSkuId());
+                result.setExceptionType(operateSku.getExceptionType());
+                result.setReason(operateSku.getReason());
+                result.setStatus(operateSku.getStatus());
+                resultList.add(result);
+            }
+        }
+        mallRefundResultService.insert(resultList);
     }
 
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
