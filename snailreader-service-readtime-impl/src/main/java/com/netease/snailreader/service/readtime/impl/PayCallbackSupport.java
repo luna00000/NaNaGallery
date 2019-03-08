@@ -201,7 +201,7 @@ public class PayCallbackSupport extends PaySupport {
             return result.setReturnMsg(successMsg);
         }
         // 支付宝活动发私信需求，活动结束后可移除此逻辑(http://10.216.8.47:8080/snailreader/%E4%BA%A4%E4%BA%92/%E6%B4%BB%E5%8A%A8/-19-2-22-%E6%94%AF%E4%BB%98%E5%AE%9D%E5%94%AE%E5%8D%96/#g=1&p=%E6%94%AF%E4%BB%98%E5%AE%9D%E8%B4%AD%E4%B9%B0%E6%88%90%E5%8A%9F%E7%A7%81%E4%BF%A1)
-        if (payMethod.getPayPlatform() == PayPlatform.ALIPAY && good.getChannelId().equalsIgnoreCase("alipay201903")) {
+        if (payMethod.getPayPlatform() == PayPlatform.ALIPAY && "201903alipay".equalsIgnoreCase(good.getChannelId())) {
             User user = userService.getUser(trade.getUserId());
             if (user != null) {
                 String message = String
