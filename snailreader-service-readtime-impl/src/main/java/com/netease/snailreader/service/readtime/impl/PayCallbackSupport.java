@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
 
@@ -8,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import com.netease.snailreader.common.component.pay.meizu.MeizuPay;
 import com.netease.snailreader.common.component.pay.notify.AbstractContractNotify;
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
+import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
@@ -20,10 +22,12 @@ import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGo
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.RechargeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdRecordService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -36,6 +40,7 @@ import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
 import com.netease.snailreader.service.readtime.impl.entity.trade.RechargeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.trade.TradeType;
+import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdRecord;
@@ -94,6 +99,12 @@ public class PayCallbackSupport extends PaySupport {
 
     @Autowired
     private MeizuPay meizuPay;
+
+    @Autowired
+    private YunXinService yunXinService;
+
+    @Autowired
+    private UserService userService;
 
     @SuppressWarnings("unchecked")
     public PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException {
@@ -188,6 +199,19 @@ public class PayCallbackSupport extends PaySupport {
 
         if (trade.getTradeStatus() != TradeStatus.UNPAID) {
             return result.setReturnMsg(successMsg);
+        }
+        // 支付宝活动发私信需求，活动结束后可移除此逻辑(http://10.216.8.47:8080/snailreader/%E4%BA%A4%E4%BA%92/%E6%B4%BB%E5%8A%A8/-19-2-22-%E6%94%AF%E4%BB%98%E5%AE%9D%E5%94%AE%E5%8D%96/#g=1&p=%E6%94%AF%E4%BB%98%E5%AE%9D%E8%B4%AD%E4%B9%B0%E6%88%90%E5%8A%9F%E7%A7%81%E4%BF%A1)
+        if (payMethod.getPayPlatform() == PayPlatform.ALIPAY && good.getChannelId().equalsIgnoreCase("alipay201903")) {
+            User user = userService.getUser(trade.getUserId());
+            if (user != null) {
+                String message = String
+                        .format("恭喜你，通过支付宝成功购买网易蜗牛读书%d天会员，点击书桌即可查看会员时间；全场30000+册图书免费畅读，快开始你的读书之旅吧~", good.getDays());
+                try {
+                    yunXinService.sendMessage(CommonConfig.UserId.UUID_WNHD, user.getUuid(), message, message);
+                } catch (IOException ex) {
+                    // ignore
+                }
+            }
         }
 
         transactionSupport.doWithTransaction(new Runnable() {
