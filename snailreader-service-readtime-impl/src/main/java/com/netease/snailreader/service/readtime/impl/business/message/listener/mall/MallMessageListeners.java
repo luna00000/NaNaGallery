@@ -81,8 +81,8 @@ public class MallMessageListeners extends BaseListener {
 
         YanXuanOrderCancelCallback callback = null;
         try {
-            callback = JacksonUtil.readValue(JacksonUtil.readTree(body).get("orderCancelResult").asText(),
-                                             YanXuanOrderCancelCallback.class);
+            callback = JacksonUtil.treeToValue(JacksonUtil.readTree(body).get("orderCancelResult"),
+                                               YanXuanOrderCancelCallback.class);
         } catch (Exception e) {
             logger.error("error parse message:{}", message, e);
             return;
@@ -110,8 +110,8 @@ public class MallMessageListeners extends BaseListener {
 
         YanXuanOrderPackageCallback callback = null;
         try {
-            callback = JacksonUtil.readValue(JacksonUtil.readTree(body).get("orderPackage").asText(),
-                                             YanXuanOrderPackageCallback.class);
+            callback = JacksonUtil.treeToValue(JacksonUtil.readTree(body).get("orderPackage"),
+                                               YanXuanOrderPackageCallback.class);
         } catch (Exception e) {
             logger.error("error parse message:{}", message, e);
             return;
@@ -140,7 +140,7 @@ public class MallMessageListeners extends BaseListener {
         YanXuanExceptionInfo exceptionInfo = null;
         try {
             exceptionInfo = JacksonUtil
-                    .readValue(JacksonUtil.readTree(body).get("exceptionInfo").asText(), YanXuanExceptionInfo.class);
+                    .treeToValue(JacksonUtil.readTree(body).get("exceptionInfo"), YanXuanExceptionInfo.class);
         } catch (Exception e) {
             logger.error("error parse message:{}", message, e);
             return;
@@ -168,7 +168,7 @@ public class MallMessageListeners extends BaseListener {
         YanXuanRefundAddress refundAddress = null;
         try {
             refundAddress = JacksonUtil
-                    .readValue(JacksonUtil.readTree(body).get("refundAddress").asText(), YanXuanRefundAddress.class);
+                    .treeToValue(JacksonUtil.readTree(body).get("refundAddress"), YanXuanRefundAddress.class);
         } catch (Exception e) {
             logger.error("error parse message:{}", message, e);
             return;

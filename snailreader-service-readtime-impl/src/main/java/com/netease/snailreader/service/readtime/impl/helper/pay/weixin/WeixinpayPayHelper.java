@@ -133,12 +133,12 @@ public class WeixinpayPayHelper implements PayHelper {
         Map<String, String> result = weixinpayPay.refund(request);
         if ("OK".equalsIgnoreCase(result.get("return_msg")) && "SUCCESS".equalsIgnoreCase(result.get("result_code")) &&
             "SUCCESS".equalsIgnoreCase(result.get("return_code"))) {
-            refundTradeService.insert(refundTrade);
+            // 退款回调中更新状态
             return true;
         } else {
             refundTrade.setRefundStatus(RefundStatus.FAIL);
             refundTrade.setAttachInfo(result.get("err_code_des"));
-            refundTradeService.insert(refundTrade);
+            refundTradeService.update(refundTrade, "refundStatus", "attachInfo");
             return false;
         }
     }
