@@ -74,4 +74,12 @@ public class MallOrderTest extends BaseTest {
         request.setSkuId("10038001");
         mallService.applyRefund(request);
     }
+
+    @Test
+    public void test7() {
+        String deliveryInfo = "{\"expCreateTime\":1551956811895,\"expressDetailInfos\":[{\"expressCode\":\"ems\",\"expressCompany\":\"EMS\",\"expressNo\":\"711922\",\"skus\":[{\"activityTotalAmount\":0.00,\"couponTotalAmount\":0.00,\"originPrice\":116.20,\"productName\":\"渠道书架测试2121\",\"saleCount\":1,\"skuId\":\"1087002\",\"subtotalAmount\":116.20}],\"storeHouseName\":\"EMS南京仓\"}],\"expressInfos\":[{\"expressCompany\":\"EMS\",\"expressNos\":[\"711922\"]}],\"orderId\":\"208\",\"packageId\":5001458254}";
+        YanXuanOrderPackageCallback callback = JacksonUtil
+                .treeToValue(JacksonUtil.readTree(deliveryInfo), YanXuanOrderPackageCallback.class);
+        mallOrderFacade.onOrderDelivered(callback);
+    }
 }
