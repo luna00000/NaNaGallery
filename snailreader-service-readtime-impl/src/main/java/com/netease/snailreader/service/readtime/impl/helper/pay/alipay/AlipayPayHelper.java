@@ -139,12 +139,12 @@ public class AlipayPayHelper implements PayHelper {
             refundTrade.setRefundTime(
                     DateUtil.parseDateTime(result.get("gmt_refund_pay"), "yy-MM-dd HH:mm:ss").getMillis());
             refundTrade.setRefundStatus(RefundStatus.SUCCESS);
-            refundTradeService.insert(refundTrade);
+            refundTradeService.update(refundTrade, "transactionId", "refundTime", "refundStatus");
             return true;
         } else {
             refundTrade.setRefundStatus(RefundStatus.FAIL);
             refundTrade.setAttachInfo(result.get("sub_msg"));
-            refundTradeService.insert(refundTrade);
+            refundTradeService.update(refundTrade, "refundStatus", "attachInfo");
             return false;
         }
     }

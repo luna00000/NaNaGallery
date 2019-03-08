@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.sql.SqlInsert;
+import com.netease.snailreader.common.component.sql.SqlUpdate;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.RefundTradeMapper;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 
@@ -23,5 +24,10 @@ public class RefundTradeService {
         if (count != 1) {
             throw new IllegalStateException("insert refundTrade error");
         }
+    }
+
+    public void update(RefundTrade refundTrade, String... fields) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields(fields).whereEquals("id", refundTrade.getId());
+        refundTradeMapper.update(sqlUpdate, refundTrade);
     }
 }
