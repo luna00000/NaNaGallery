@@ -9,7 +9,6 @@ import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.uri.UriBuilder;
 import com.netease.snailreader.service.readtime.api.PayService;
@@ -52,6 +51,9 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
 
     @Autowired
     private ContractFacade contractFacade;
+
+    @Autowired
+    private RefundTradeService refundTradeService;
 
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
@@ -216,13 +218,13 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     }
 
     @Override
-    @Transactional
     public boolean refund(RefundRequest refundRequest) {
         PayMethod payMethod = PayMethod.parse(refundRequest.getPayMethod());
         if (payMethod == null) {
             throw new IllegalStateException("payMethod not found");
         }
         RefundTrade refundTrade = RefundTrade.newInstance(refundRequest, payMethod.getPayPlatform().getStringValue());
+        refundTradeService.insert(refundTrade);
         return super.refund(refundTrade, payMethod, refundRequest.getTotalMoney());
     }
 
