@@ -21,6 +21,7 @@ import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.common.util.NumberUtil;
 import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
@@ -289,7 +290,7 @@ public class MallOrderFacade implements MallMessageListener {
             for (YanXuanOrderRefundResult.OperateSku operateSku : refundSku.getOperateSkus()) {
                 MallRefundResult result = new MallRefundResult();
                 result.setApplyId(refundResult.getApplyId());
-                result.setOrderId(Long.valueOf(refundResult.getOrderId()));
+                result.setOrderId(NumberUtil.parseLong(refundResult.getOrderId(), 0, false));
                 result.setCount(refundSku.getCount());
                 result.setSkuId(refundSku.getSkuId());
                 result.setExceptionType(operateSku.getExceptionType());
