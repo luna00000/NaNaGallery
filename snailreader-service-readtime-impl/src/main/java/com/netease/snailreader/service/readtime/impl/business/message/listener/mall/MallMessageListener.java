@@ -4,6 +4,7 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanE
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelCallback;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanOrderRefundResult;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundExpressConfirm;
 
@@ -24,4 +25,6 @@ public interface MallMessageListener {
     void onRefundAddress(YanXuanRefundAddress refundAddress);
 
     void onRefundExpressConfirm(YanXuanRefundExpressConfirm expressConfirm);
+
+    void onRefundResult(YanXuanOrderRefundResult refundResult);
 }
