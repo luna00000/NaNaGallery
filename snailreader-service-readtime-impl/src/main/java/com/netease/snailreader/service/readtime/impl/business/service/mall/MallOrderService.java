@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.google.common.collect.Lists;
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
@@ -107,5 +108,13 @@ public class MallOrderService {
         List<TradeStatus> updatableStatus = Lists
                 .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT, TradeStatus.CANCELED);
         updateTradeStatus(orderId, TradeStatus.CANCELED, updatableStatus, true);
+    }
+
+    public void updateMallOrderAsClosed(long orderId) {
+        updateTradeStatus(orderId, TradeStatus.CLOSE, TradeStatus.UNPAID, true);
+    }
+
+    public List<MallOrder> getMallOrders(SqlPageQuery sqlPageQuery) {
+        return mallOrderMapper.partiallySelectList(sqlPageQuery);
     }
 }
