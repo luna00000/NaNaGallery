@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -238,6 +239,9 @@ public class MallServiceImpl extends PaySupport implements MallService {
         MallRefund mallRefund = mallRefundService.getMallRefund(requestId);
         if (mallRefund == null) {
             throw new IllegalStateException("mall refund not found");
+        }
+        if (StringUtils.isBlank(mallRefund.getApplyId())) {
+            throw new IllegalStateException("refund apply id not exist");
         }
         //严选绑定售后物流
         try {
