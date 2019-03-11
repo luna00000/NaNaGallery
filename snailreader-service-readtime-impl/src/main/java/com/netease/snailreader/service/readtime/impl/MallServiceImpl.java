@@ -199,6 +199,8 @@ public class MallServiceImpl extends PaySupport implements MallService {
         mallRefund.setApplyUserPhone(JacksonUtil.readTree(order.getReceiverInfo()).get("receiverPhone").asText());
         mallRefund.setRefundReason(refundRequest.getRefundReason());
         mallRefund.setRefundReasonDesc(refundRequest.getRefundReasonDesc());
+        //初始化为取消状态，防止占用售后数量
+        mallRefund.setRefundStatus(MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue());
         mallRefundService.insert(mallRefund);
         //向严选发起退货请求
         YanXuanRefundRequest yanXuanRefundRequest = new YanXuanRefundRequest();
