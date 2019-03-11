@@ -125,7 +125,6 @@ public class MallOrderFacade implements MallMessageListener {
         for (MallOrderSkuDetail skuDetail : skuDetails) {
             int count = mallSkuService.decInventory(skuDetail.getSkuId(), skuDetail.getBuyCount());
             if (count != 1) {
-                // sync skuDetail
                 throw new MallSkuOutOfStockException();
             }
         }

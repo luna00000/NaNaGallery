@@ -56,6 +56,16 @@ public class MallOrder implements Serializable {
 
     private String cancelReason;
 
+    private long confirmTime;
+
+    // 获取订单状态时最好每次都调用此方法，不要用临时变量缓存，避免订单状态不统一
+    public TradeStatus getTradeStatus() {
+        if (this.tradeStatus == TradeStatus.UNPAID && this.payExpireTime <= System.currentTimeMillis()) {
+            this.tradeStatus = TradeStatus.CLOSE;
+        }
+        return tradeStatus;
+    }
+
     @JsonIgnore
     public boolean isPaid() {
         return tradeStatus == TradeStatus.PAID && payMethod != null && StringUtils.isNotEmpty(payNo) && payTime > 0;
