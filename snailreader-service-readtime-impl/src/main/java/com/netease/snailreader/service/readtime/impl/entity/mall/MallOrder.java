@@ -58,6 +58,8 @@ public class MallOrder implements Serializable {
 
     private long confirmTime;
 
+    private long deliveredTime;
+
     // 获取订单状态时最好每次都调用此方法，不要用临时变量缓存，避免订单状态不统一
     public TradeStatus getTradeStatus() {
         if (this.tradeStatus == TradeStatus.UNPAID && this.payExpireTime <= System.currentTimeMillis()) {
