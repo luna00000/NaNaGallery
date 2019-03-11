@@ -151,7 +151,6 @@ public class MallServiceImpl extends PaySupport implements MallService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void applyRefund(MallRefundRequest refundRequest) throws MallException {
         MallOrder order = mallOrderService.getMallOrder(refundRequest.getOrderId());
         if (order.getTradeStatus() == TradeStatus.DELIVERED) {
