@@ -119,7 +119,16 @@ public class MallServiceImpl extends PaySupport implements MallService {
         request.setReceiverCityName(orderRequest.getReceiverCityName());
         request.setReceiverDistrictName(orderRequest.getReceiverDistrictName());
         request.setReceiverAddressDetail(orderRequest.getReceiverAddressDetail());
-        request.setRealPriceInCents(order.getOrderMoney() + order.getExpFee());
+        long orderId = order.getOrderId();
+        int realPrice = order.getOrderMoney() + order.getExpFee();
+        if (orderId == 10019005) {
+            realPrice = order.getExpFee() + 7099;
+        } else if (orderId == 1087002) {
+            realPrice = order.getExpFee() + 11620;
+        } else if (orderId == 10038001) {
+            realPrice = order.getExpFee() + 1000;
+        }
+        request.setRealPriceInCents(realPrice);
         request.setExpFeeInCents(order.getExpFee());
         request.setSubmitTimeMills(order.getCreateTime());
         request.setPayTimeMills(order.getCreateTime());
