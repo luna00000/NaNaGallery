@@ -1,5 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.service.mall;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -39,5 +41,9 @@ public class MallRefundService {
     public MallRefund getMallRefund(String applyId) {
         SqlQuery sqlQuery = new SqlQuery().whereEquals("applyId", applyId);
         return mallRefundMapper.selectOne(sqlQuery);
+    }
+
+    public List<MallRefund> selectListNoLimit(SqlQuery sqlQuery) {
+        return mallRefundMapper.selectListNoLimit(sqlQuery);
     }
 }

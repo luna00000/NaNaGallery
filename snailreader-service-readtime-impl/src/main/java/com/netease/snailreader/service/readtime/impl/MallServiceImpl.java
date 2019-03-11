@@ -1,6 +1,8 @@
 package com.netease.snailreader.service.readtime.impl;
 
 import java.io.IOException;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -8,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.MallService;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
@@ -102,7 +105,12 @@ public class MallServiceImpl extends PaySupport implements MallService {
 
     @Override
     public List<MallOrderExpress> getExpress(long orderId) throws MallException {
-        return mallOrderFacade.pullAndUpdateExpressTrack(orderId);
+        return mallOrderFacade.getExpress(Collections.singleton(orderId));
+    }
+
+    @Override
+    public List<MallOrderExpress> getExpresses(Collection<Long> orderIds) throws MallException {
+        return mallOrderFacade.getExpress(orderIds);
     }
 
     @Override
@@ -151,15 +159,32 @@ public class MallServiceImpl extends PaySupport implements MallService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void applyRefund(MallRefundRequest refundRequest) throws MallException {
         MallOrder order = mallOrderService.getMallOrder(refundRequest.getOrderId());
+        MallOrderDetail orderDetail = mallOrderDetailService
+                .getMallOrderDetail(order.getUserId(), order.getOrderId(), refundRequest.getSkuId());
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", order.getUserId())
+                                          .andEquals("orderId", order.getOrderId())
+                                          .andEquals("skuId", refundRequest.getSkuId());
+        List<MallRefund> refundList = mallRefundService.selectListNoLimit(sqlQuery);
+        int refundCount = 0;
+        for (MallRefund refund : refundList) {
+            if (refund.getRefundStatus() != MallOrderRefundStatus.REFUNDED.getIntValue() ||
+                refund.getRefundStatus() != MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue() ||
+                refund.getRefundStatus() != MallOrderRefundStatus.USER_CANCELED.getIntValue()) {
+                throw new MallException("sku refund is ongoing");
+            }
+            if (refund.getRefundStatus() == MallOrderRefundStatus.REFUNDED.getIntValue()) {
+                refundCount += refund.getCount();
+            }
+        }
+        if (refundCount + refundRequest.getCount() > orderDetail.getBuyCount()) {
+            throw new MallException("sku refund count invalid");
+        }
         if (order.getTradeStatus() == TradeStatus.DELIVERED) {
             //未确认收货的自动确认收货
             confirmOrder(order.getOrderId());
         }
-        MallOrderDetail orderDetail = mallOrderDetailService
-                .getMallOrderDetail(order.getUserId(), order.getOrderId(), refundRequest.getSkuId());
         //生成退货请求
         MallRefund mallRefund = new MallRefund();
         mallRefund.setUserId(order.getUserId());

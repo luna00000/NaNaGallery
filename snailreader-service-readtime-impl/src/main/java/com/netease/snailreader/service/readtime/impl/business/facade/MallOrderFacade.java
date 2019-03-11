@@ -3,6 +3,7 @@ package com.netease.snailreader.service.readtime.impl.business.facade;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +21,7 @@ import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.common.util.NumberUtil;
 import com.netease.snailreader.service.readtime.api.PayService;
@@ -275,6 +277,10 @@ public class MallOrderFacade implements MallMessageListener {
         if (refund == null) {
             return;
         }
+        if (refund.getRefundStatus() != MallOrderRefundStatus.DELIVERED.getIntValue()) {
+            logger.error("error initial status for refund express confirm, refundId : {}", refund.getRequestId());
+            return;
+        }
         //修改售后单状态
         refund.setRefundStatus(MallOrderRefundStatus.SUCCESS.getIntValue());
         mallRefundService.update(refund);
@@ -286,6 +292,11 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Override
     public void onRefundResult(YanXuanOrderRefundResult refundResult) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("applyId", refundResult.getApplyId());
+        if (mallRefundResultService.selectCount(sqlQuery) > 0) {
+            logger.error("multi refund result for applyId : {}", refundResult.getApplyId());
+            return;
+        }
         List<MallRefundResult> resultList = new ArrayList<>();
         for (YanXuanOrderRefundResult.RefundSku refundSku : refundResult.getRefundSkuList()) {
             for (YanXuanOrderRefundResult.OperateSku operateSku : refundSku.getOperateSkus()) {
@@ -304,14 +315,20 @@ public class MallOrderFacade implements MallMessageListener {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void onRefundCancel(YanXuanRefundSystemCancel refundCancel) {
         MallRefund mallRefund = mallRefundService.getMallRefund(refundCancel.getApplyId());
         if (mallRefund == null) {
             return;
         }
+        //修改售后单状态
         mallRefund.setRefundStatus(MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue());
         mallRefund.setDenyReason(refundCancel.getErrorMsg());
         mallRefundService.update(mallRefund);
+        //同步detail状态
+        MallOrderDetail orderDetail = mallOrderDetailService
+                .getMallOrderDetail(mallRefund.getUserId(), mallRefund.getOrderId(), mallRefund.getSkuId());
+        mallOrderDetailService.updateRefundStatus(orderDetail.getId(), mallRefund.getRefundStatus());
     }
 
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
@@ -337,31 +354,29 @@ public class MallOrderFacade implements MallMessageListener {
         });
     }
 
-    public List<MallOrderExpress> pullAndUpdateExpressTrack(long orderId) {
-        MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
-        if (mallOrder == null) {
+    public List<MallOrderExpress> getExpress(Collection<Long> orderIds) {
+        List<MallOrderExpress> expresses = mallOrderExpressService.getOrderExpresses(orderIds);
+        if (expresses.isEmpty()) {
             return Collections.emptyList();
         }
-        List<MallOrderExpress> expresses = mallOrderExpressService.getOrderExpresses(orderId, mallOrder.getUserId());
-        if (CollectionUtils.isEmpty(expresses)) {
-            return Collections.emptyList();
-        }
-        if (System.currentTimeMillis() - mallOrder.getCreateTime() > Duration.ofDays(15).toMillis()) {
-            return expresses;
-        }
-        String lockKey = keyMaker.make("mallExpressUpdateFrequencyLock");
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
-            return expresses;
-        }
-        String orderNo = mallOrder.getOrderNo();
+        long time = System.currentTimeMillis();
         for (MallOrderExpress express : expresses) {
+            if (time - express.getCreateTime() > Duration.ofDays(20).toMillis()) {
+                // 发货超过20天后不再从严选更新物流状态
+                continue;
+            }
+            String lockKey = keyMaker.make("mallExpressPullFrequencyLock", express.getId());
+            if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+                continue;
+            }
             if (StringUtils.isEmpty(express.getPackageId()) || StringUtils.isEmpty(express.getExpressCompany()) ||
                 StringUtils.isEmpty(express.getExpressNo())) {
                 continue;
             }
             YanXuanExpressResponse response;
             try {
-                response = yanXuanService.getExpress(orderNo, express.getPackageId(), express.getExpressCompany(),
+                response = yanXuanService.getExpress(String.valueOf(express.getOrderId()), express.getPackageId(),
+                                                     express.getExpressCompany(),
                                                      express.getExpressNo());
             } catch (IOException ex) {
                 nkvService.remove(lockKey);
@@ -370,8 +385,8 @@ public class MallOrderFacade implements MallMessageListener {
             MallUtil.handleYanXuanResponse(response);
             YanXuanExpressResult expressResult = response.getParsedResult();
             if (expressResult != null && CollectionUtils.isNotEmpty(expressResult.getContent())) {
-                express.setExpressTrack(JacksonUtil.toString(expressResult.getContent()));
                 mallOrderExpressService.updateExpressTrack(express);
+                express.setExpressTrack(JacksonUtil.toString(expressResult.getContent()));
             }
         }
         return expresses;
