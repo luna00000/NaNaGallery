@@ -67,6 +67,7 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallRefundResul
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanOrderRefundResult;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundExpressConfirm;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundSystemCancel;
 import com.netease.snailreader.service.readtime.impl.util.MallUtil;
 
 /**
@@ -300,6 +301,17 @@ public class MallOrderFacade implements MallMessageListener {
             }
         }
         mallRefundResultService.insert(resultList);
+    }
+
+    @Override
+    public void onRefundCancel(YanXuanRefundSystemCancel refundCancel) {
+        MallRefund mallRefund = mallRefundService.getMallRefund(refundCancel.getApplyId());
+        if (mallRefund == null) {
+            return;
+        }
+        mallRefund.setRefundStatus(MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue());
+        mallRefund.setDenyReason(refundCancel.getErrorMsg());
+        mallRefundService.update(mallRefund);
     }
 
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {

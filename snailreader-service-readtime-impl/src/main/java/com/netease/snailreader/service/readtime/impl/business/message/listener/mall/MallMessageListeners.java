@@ -27,6 +27,7 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanOrderRefundResult;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundExpressConfirm;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundSystemCancel;
 
 /**
  * @author xuqiang
@@ -236,6 +237,34 @@ public class MallMessageListeners extends BaseListener {
         if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
                 listener.onRefundResult(refundResult);
+            }
+        }
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.MallMessageListeners.onRefundCancel",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "yanxuan.notification.order.refund.system.cancel"))
+    public void onRefundCancel(Message message) {
+        String body = getMessageBody(message);
+        YanXuanRefundSystemCancel refundCancel = null;
+        try {
+            refundCancel = JacksonUtil.readValue(JacksonUtil.readTree(body).get("systemCancel").asText(),
+                                                 YanXuanRefundSystemCancel.class);
+        } catch (Exception e) {
+            logger.error("error parse message:{}", message, e);
+            return;
+        }
+        if (refundCancel == null) {
+            logger.error("invalid YanXuanRefundSystemCancel, message: {}", body);
+            return;
+        }
+        if (mallMessageListeners != null) {
+            for (MallMessageListener listener : mallMessageListeners) {
+                listener.onRefundCancel(refundCancel);
             }
         }
     }
