@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.api;
 
+import java.util.Collection;
 import java.util.List;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
@@ -44,6 +45,11 @@ public interface MallService {
      * 获取物流轨迹
      */
     List<MallOrderExpress> getExpress(long orderId) throws MallException;
+
+    /**
+     * 获取多个订单的物流信息
+     */
+    List<MallOrderExpress> getExpresses(Collection<Long> orderIds) throws MallException;
 
     /**
      * 获取支付参数

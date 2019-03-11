@@ -1,6 +1,8 @@
 package com.netease.snailreader.service.readtime.impl;
 
 import java.io.IOException;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -104,7 +106,12 @@ public class MallServiceImpl extends PaySupport implements MallService {
 
     @Override
     public List<MallOrderExpress> getExpress(long orderId) throws MallException {
-        return mallOrderFacade.pullAndUpdateExpressTrack(orderId);
+        return mallOrderFacade.getExpress(Collections.singleton(orderId));
+    }
+
+    @Override
+    public List<MallOrderExpress> getExpresses(Collection<Long> orderIds) throws MallException {
+        return mallOrderFacade.getExpress(orderIds);
     }
 
     @Override

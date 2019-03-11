@@ -1,5 +1,7 @@
 package com.netease.snailreader.service.readtime;
 
+import java.util.Collections;
+
 import org.junit.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -61,7 +63,7 @@ public class MallOrderTest extends BaseTest {
 
     @Test
     public void test5() {
-        mallOrderFacade.pullAndUpdateExpressTrack(49);
+        mallOrderFacade.getExpress(Collections.singleton(49L));
     }
 
     @Test
@@ -81,5 +83,10 @@ public class MallOrderTest extends BaseTest {
         YanXuanOrderPackageCallback callback = JacksonUtil
                 .treeToValue(JacksonUtil.readTree(deliveryInfo), YanXuanOrderPackageCallback.class);
         mallOrderFacade.onOrderDelivered(callback);
+    }
+
+    @Test
+    public void test8() {
+        mallOrderFacade.confirmOrder(409);
     }
 }
