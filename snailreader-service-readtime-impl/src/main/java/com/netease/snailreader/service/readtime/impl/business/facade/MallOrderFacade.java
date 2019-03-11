@@ -21,6 +21,7 @@ import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.common.util.NumberUtil;
 import com.netease.snailreader.service.readtime.api.PayService;
@@ -276,6 +277,10 @@ public class MallOrderFacade implements MallMessageListener {
         if (refund == null) {
             return;
         }
+        if (refund.getRefundStatus() != MallOrderRefundStatus.DELIVERED.getIntValue()) {
+            logger.error("error initial status for refund express confirm, refundId : {}", refund.getRequestId());
+            return;
+        }
         //修改售后单状态
         refund.setRefundStatus(MallOrderRefundStatus.SUCCESS.getIntValue());
         mallRefundService.update(refund);
@@ -287,6 +292,11 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Override
     public void onRefundResult(YanXuanOrderRefundResult refundResult) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("applyId", refundResult.getApplyId());
+        if (mallRefundResultService.selectCount(sqlQuery) > 0) {
+            logger.error("multi refund result for applyId : {}", refundResult.getApplyId());
+            return;
+        }
         List<MallRefundResult> resultList = new ArrayList<>();
         for (YanXuanOrderRefundResult.RefundSku refundSku : refundResult.getRefundSkuList()) {
             for (YanXuanOrderRefundResult.OperateSku operateSku : refundSku.getOperateSkus()) {
@@ -305,14 +315,20 @@ public class MallOrderFacade implements MallMessageListener {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void onRefundCancel(YanXuanRefundSystemCancel refundCancel) {
         MallRefund mallRefund = mallRefundService.getMallRefund(refundCancel.getApplyId());
         if (mallRefund == null) {
             return;
         }
+        //修改售后单状态
         mallRefund.setRefundStatus(MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue());
         mallRefund.setDenyReason(refundCancel.getErrorMsg());
         mallRefundService.update(mallRefund);
+        //同步detail状态
+        MallOrderDetail orderDetail = mallOrderDetailService
+                .getMallOrderDetail(mallRefund.getUserId(), mallRefund.getOrderId(), mallRefund.getSkuId());
+        mallOrderDetailService.updateRefundStatus(orderDetail.getId(), mallRefund.getRefundStatus());
     }
 
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
