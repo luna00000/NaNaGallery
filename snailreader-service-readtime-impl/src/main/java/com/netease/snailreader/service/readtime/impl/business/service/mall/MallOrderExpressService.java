@@ -45,6 +45,14 @@ public class MallOrderExpressService {
         return mallOrderExpressMapper.partiallySelectListNoLimit(sqlQuery);
     }
 
+    public List<MallOrderExpress> getOrderExpresses(Collection<Long> orderIds) {
+        if (CollectionUtils.isEmpty(orderIds)) {
+            return Collections.emptyList();
+        }
+        SqlQuery sqlQuery = new SqlQuery().whereIn("orderId", orderIds).orderAsc("createTime");
+        return mallOrderExpressMapper.partiallySelectListNoLimit(sqlQuery);
+    }
+
     public List<MallOrderExpress> getExpressesByPackageIds(long userId, Collection<String> packageIds) {
         if (CollectionUtils.isEmpty(packageIds)) {
             return Collections.emptyList();

@@ -3,6 +3,7 @@ package com.netease.snailreader.service.readtime.impl.business.facade;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -337,31 +338,29 @@ public class MallOrderFacade implements MallMessageListener {
         });
     }
 
-    public List<MallOrderExpress> pullAndUpdateExpressTrack(long orderId) {
-        MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
-        if (mallOrder == null) {
+    public List<MallOrderExpress> getExpress(Collection<Long> orderIds) {
+        List<MallOrderExpress> expresses = mallOrderExpressService.getOrderExpresses(orderIds);
+        if (expresses.isEmpty()) {
             return Collections.emptyList();
         }
-        List<MallOrderExpress> expresses = mallOrderExpressService.getOrderExpresses(orderId, mallOrder.getUserId());
-        if (CollectionUtils.isEmpty(expresses)) {
-            return Collections.emptyList();
-        }
-        if (System.currentTimeMillis() - mallOrder.getCreateTime() > Duration.ofDays(15).toMillis()) {
-            return expresses;
-        }
-        String lockKey = keyMaker.make("mallExpressUpdateFrequencyLock");
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
-            return expresses;
-        }
-        String orderNo = mallOrder.getOrderNo();
+        long time = System.currentTimeMillis();
         for (MallOrderExpress express : expresses) {
+            if (time - express.getCreateTime() > Duration.ofDays(20).toMillis()) {
+                // 发货超过20天后不再从严选更新物流状态
+                continue;
+            }
+            String lockKey = keyMaker.make("mallExpressPullFrequencyLock", express.getId());
+            if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+                continue;
+            }
             if (StringUtils.isEmpty(express.getPackageId()) || StringUtils.isEmpty(express.getExpressCompany()) ||
                 StringUtils.isEmpty(express.getExpressNo())) {
                 continue;
             }
             YanXuanExpressResponse response;
             try {
-                response = yanXuanService.getExpress(orderNo, express.getPackageId(), express.getExpressCompany(),
+                response = yanXuanService.getExpress(String.valueOf(express.getOrderId()), express.getPackageId(),
+                                                     express.getExpressCompany(),
                                                      express.getExpressNo());
             } catch (IOException ex) {
                 nkvService.remove(lockKey);
@@ -370,8 +369,8 @@ public class MallOrderFacade implements MallMessageListener {
             MallUtil.handleYanXuanResponse(response);
             YanXuanExpressResult expressResult = response.getParsedResult();
             if (expressResult != null && CollectionUtils.isNotEmpty(expressResult.getContent())) {
-                express.setExpressTrack(JacksonUtil.toString(expressResult.getContent()));
                 mallOrderExpressService.updateExpressTrack(express);
+                express.setExpressTrack(JacksonUtil.toString(expressResult.getContent()));
             }
         }
         return expresses;
