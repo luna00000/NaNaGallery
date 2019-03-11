@@ -88,7 +88,19 @@ public class MallOrderService {
 
     public void updateMallOrderAsReceived(long orderId) {
         List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.DELIVERED, TradeStatus.RECEIVED);
-        updateTradeStatus(orderId, TradeStatus.RECEIVED, updatableStatus, true);
+        TradeStatus targetStatus = TradeStatus.RECEIVED;
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "confirmTime").whereEquals("orderId", orderId)
+                                             .andIn("tradeStatus", updatableStatus);
+        MallOrder mallOrder = new MallOrder();
+        mallOrder.setTradeStatus(targetStatus);
+        mallOrder.setConfirmTime(System.currentTimeMillis());
+        int count = mallOrderMapper.update(sqlUpdate, mallOrder);
+        if (count != 1) {
+            logger.error(
+                    "update mall order tradeStatus error, orderId: {}, updatableStatus: {}, targetStatus: {}, updatedCount: {}",
+                    orderId, updatableStatus.toString(), targetStatus, count);
+            throw new IllegalStateException("update mall order tradeStatus error");
+        }
     }
 
     public void updateCancel(long orderId, String reason, TradeStatus targetStatus, List<TradeStatus> updatableStatus) {
