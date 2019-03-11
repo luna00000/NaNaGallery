@@ -84,4 +84,9 @@ public class MallOrderTest extends BaseTest {
                 .treeToValue(JacksonUtil.readTree(deliveryInfo), YanXuanOrderPackageCallback.class);
         mallOrderFacade.onOrderDelivered(callback);
     }
+
+    @Test
+    public void test8() {
+        mallOrderFacade.confirmOrder(409);
+    }
 }
