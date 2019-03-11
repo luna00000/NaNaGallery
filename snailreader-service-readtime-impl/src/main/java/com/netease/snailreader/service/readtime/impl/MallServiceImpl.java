@@ -170,8 +170,8 @@ public class MallServiceImpl extends PaySupport implements MallService {
         List<MallRefund> refundList = mallRefundService.selectListNoLimit(sqlQuery);
         int refundCount = 0;
         for (MallRefund refund : refundList) {
-            if (refund.getRefundStatus() != MallOrderRefundStatus.REFUNDED.getIntValue() ||
-                refund.getRefundStatus() != MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue() ||
+            if (refund.getRefundStatus() != MallOrderRefundStatus.REFUNDED.getIntValue() &&
+                refund.getRefundStatus() != MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue() &&
                 refund.getRefundStatus() != MallOrderRefundStatus.USER_CANCELED.getIntValue()) {
                 throw new MallException("sku refund is ongoing");
             }
