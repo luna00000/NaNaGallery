@@ -1,5 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.constant;
 
+import java.time.Duration;
+
 public class CommonConfig {
 
     public static boolean DEV_MODE = ENV.DEV_ENV || ENV.TEST_ENV;
@@ -150,5 +152,11 @@ public class CommonConfig {
         String PRE_ENV = "T(com.netease.snailreader.service.readtime.impl.constant.CommonConfig.ENV).PRE_ENV";
 
         String ONLINE_ENV = "T(com.netease.snailreader.service.readtime.impl.constant.CommonConfig.ENV).ONLINE_ENV";
+    }
+
+    public interface Mall {
+
+        // 支付过期时间间隔
+        long PAY_EXPIRE_INTERVAL = Duration.ofHours(2).toMillis();
     }
 }

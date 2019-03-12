@@ -19,6 +19,7 @@ import com.netease.snailreader.common.util.NumberUtil;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExceptionInfo;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelCallback;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderPackageCallback;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanSkuCheckCallback;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.BaseListener;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
@@ -153,6 +154,32 @@ public class MallMessageListeners extends BaseListener {
         if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
                 listener.onOrderExceptional(exceptionInfo);
+            }
+        }
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.MallMessageListeners.onSkuCheck",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "yanxuan.notification.inventory.count.check"))
+    public void onSkuCheck(Message message) {
+        String body = getMessageBody(message);
+        YanXuanSkuCheckCallback callback = null;
+        try {
+            callback = JacksonUtil
+                    .readValue(JacksonUtil.readTree(body).get("skuCheck").asText(), YanXuanSkuCheckCallback.class);
+        } catch (Exception e) {
+            logger.error("error parse message: {}", message, e);
+        }
+        if (callback == null) {
+            logger.error("invalid skuCheck callback, message: {}", body);
+        }
+        if (mallMessageListeners != null) {
+            for (MallMessageListener listener : mallMessageListeners) {
+                listener.onSkuCheck(callback);
             }
         }
     }

@@ -16,4 +16,6 @@ public interface MallSkuMapper extends SelectCommonMapper<MallSku> {
     public int decInventory(@Param("skuId") String skuId, @Param("count") int count);
 
     public int incInventory(@Param("skuId") String skuId, @Param("count") int count);
+
+    public int syncInventory(@Param("skuId") String skuId, @Param("count") int count);
 }
