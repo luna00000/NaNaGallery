@@ -31,4 +31,8 @@ public class MallSkuService {
         }
         return mallSkuMapper.decInventory(skuId, count);
     }
+
+    public void syncInventory(String skuId, int count) {
+        mallSkuMapper.syncInventory(skuId, count);
+    }
 }

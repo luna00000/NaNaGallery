@@ -37,7 +37,7 @@ public class MallOrderService {
     }
 
     public MallOrder getMallOrder(String orderNo) {
-        SqlQuery sqlQuery = new SqlQuery().whereEquals("orderNo", orderNo);
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("orderNo", orderNo).andEquals("status", 0);
         return mallOrderMapper.selectOne(sqlQuery);
     }
 
@@ -77,29 +77,37 @@ public class MallOrderService {
         int count = mallOrderMapper.update(sqlUpdate, mallOrder);
         if (count != 1) {
             logger.error("update mall order tradeStatus as paid error, orderId: {}, updatedCount: {}", orderId, count);
-            throw new IllegalStateException("update mall order tradeStatus error");
+            throw new IllegalStateException("update mall order tradeStatus paid error");
         }
     }
 
     public void updateMallOrderAsDelivered(long orderId) {
         List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.PAID, TradeStatus.DELIVERED);
-        updateTradeStatus(orderId, TradeStatus.DELIVERED, updatableStatus, false);
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "deliveredTime").whereEquals("orderId", orderId)
+                                             .andIn("tradeStatus", updatableStatus);
+        MallOrder mallOrder = new MallOrder();
+        mallOrder.setTradeStatus(TradeStatus.DELIVERED);
+        mallOrder.setConfirmTime(System.currentTimeMillis());
+        int count = mallOrderMapper.update(sqlUpdate, mallOrder);
+        if (count != 1) {
+            logger.error("update mall order tradeStatus as delivered error, orderId: {}, updatedCount: {}", orderId,
+                         count);
+            throw new IllegalStateException("update mall order tradeStatus as delivered error");
+        }
     }
 
     public void updateMallOrderAsReceived(long orderId) {
         List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.DELIVERED, TradeStatus.RECEIVED);
-        TradeStatus targetStatus = TradeStatus.RECEIVED;
         SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "confirmTime").whereEquals("orderId", orderId)
                                              .andIn("tradeStatus", updatableStatus);
         MallOrder mallOrder = new MallOrder();
-        mallOrder.setTradeStatus(targetStatus);
+        mallOrder.setTradeStatus(TradeStatus.RECEIVED);
         mallOrder.setConfirmTime(System.currentTimeMillis());
         int count = mallOrderMapper.update(sqlUpdate, mallOrder);
         if (count != 1) {
-            logger.error(
-                    "update mall order tradeStatus error, orderId: {}, updatableStatus: {}, targetStatus: {}, updatedCount: {}",
-                    orderId, updatableStatus.toString(), targetStatus, count);
-            throw new IllegalStateException("update mall order tradeStatus error");
+            logger.error("update mall order tradeStatus as received error, orderId: {},  updatedCount: {}", orderId,
+                         count);
+            throw new IllegalStateException("update mall order tradeStatus as received error");
         }
     }
 

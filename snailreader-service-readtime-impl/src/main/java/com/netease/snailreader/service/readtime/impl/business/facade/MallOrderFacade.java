@@ -40,6 +40,7 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanO
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderResult;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderSku;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanSkuCheckCallback;
 import com.netease.snailreader.service.readtime.api.entity.pay.RefundRequest;
 import com.netease.snailreader.service.readtime.api.exception.MallNetworkException;
 import com.netease.snailreader.service.readtime.api.exception.MallSkuOutOfStockException;
@@ -166,8 +167,8 @@ public class MallOrderFacade implements MallMessageListener {
             throw new MallNetworkException();
         }
         if (!YanXuanOrderStatus.PAYED.getStringValue().equalsIgnoreCase(orderResult.getOrderStatus())) {
-            logger.error("yanXuanOrderStatus not expected, expected 'PAYED' but actual: {}",
-                         orderResult.getOrderStatus());
+            logger.error("yanXuanOrderStatus not expected, expected 'PAYED' but actual: {}, orderId: {}",
+                         orderResult.getOrderStatus(), mallOrder.getOrderId());
             throw new IllegalStateException("yanXuanOrderStatus not expected");
         }
         List<MallOrderPackage> orderPackages = orderResult.getOrderPackages().stream()
@@ -256,6 +257,14 @@ public class MallOrderFacade implements MallMessageListener {
                 mallOrderService.updateMallOrderAsCancelAudit(orderId, reason);
             }
         });
+    }
+
+    @Override
+    public void onSkuCheck(YanXuanSkuCheckCallback callback) {
+        List<YanXuanSkuCheckCallback.SkuCheck> skuChecks = callback.getSkuChecks();
+        for (YanXuanSkuCheckCallback.SkuCheck sku : skuChecks) {
+            mallSkuService.syncInventory(String.valueOf(sku.getSkuId()), sku.getCount());
+        }
     }
 
     @Override

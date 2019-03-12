@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.task;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -16,6 +17,7 @@ import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayClose;
 import com.netease.snailreader.common.component.task.ScheduledTask;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
@@ -48,7 +50,7 @@ public class CloseMallOrderTask {
         while (true) {
             SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
             sqlPageQuery.setPageLimit(false);
-            sqlPageQuery.whereLessThanEquals("payExpireTime", time).andEquals("TradeStatus", TradeStatus.UNPAID)
+            sqlPageQuery.whereLessThanEquals("payExpireTime", time).andEquals("tradeStatus", TradeStatus.UNPAID)
                         .andGreaterThan("orderId", anchor).orderAsc("orderId");
 
             List<MallOrder> orders = mallOrderService.getMallOrders(sqlPageQuery);
@@ -60,10 +62,39 @@ public class CloseMallOrderTask {
             count += orders.size();
             anchor = orders.get(orders.size() - 1).getOrderId();
         }
-        logger.info("end mall unpaid order close task, need closed count: {}", count);
+        logger.info("end mall unpaid order close task, count: {}", count);
     }
 
-    public void closeOrders(List<MallOrder> orders) {
+    /**
+     * 发货后30天自动收货
+     */
+    @ScheduledTask
+    @Scheduled(cron = "0 15 */6 * * ?")
+    public void received() {
+        logger.info("start order auto receive task");
+        long time = System.currentTimeMillis() - (CommonConfig.DEV_MODE ? Duration.ofDays(2).toMillis()
+                                                                        : Duration.ofDays(30).toMillis());
+        int count = 0;
+        long anchor = 0;
+        while (true) {
+            SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
+            sqlPageQuery.setPageLimit(false);
+            sqlPageQuery.whereLessThanEquals("deliveredTime", time).andEquals("tradeStatus", TradeStatus.DELIVERED)
+                        .andGreaterThan("orderId", anchor).orderAsc("orderId");
+            List<MallOrder> orders = mallOrderService.getMallOrders(sqlPageQuery);
+            if (orders.isEmpty()) {
+                break;
+            }
+            for (MallOrder order : orders) {
+                mallOrderService.updateMallOrderAsReceived(order.getOrderId());
+            }
+            count += orders.size();
+            anchor = orders.get(orders.size() - 1).getOrderId();
+        }
+        logger.info("end order auto receive task, count: {}", count);
+    }
+
+    private void closeOrders(List<MallOrder> orders) {
         for (MallOrder order : orders) {
             long orderId = order.getOrderId();
             try {

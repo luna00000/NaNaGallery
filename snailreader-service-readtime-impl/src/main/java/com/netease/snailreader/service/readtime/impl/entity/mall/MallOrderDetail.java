@@ -54,6 +54,7 @@ public class MallOrderDetail implements Serializable {
 
     public static MallOrderDetail newInstance(MallOrder order, MallOrderSkuDetail skuDetail) {
         MallOrderDetail orderDetail = new MallOrderDetail();
+        long time = System.currentTimeMillis();
         orderDetail.setUserId(order.getUserId());
         orderDetail.setOrderId(order.getOrderId());
         orderDetail.setProductId(skuDetail.getProductId());
@@ -64,9 +65,8 @@ public class MallOrderDetail implements Serializable {
         orderDetail.setBuyCount(skuDetail.getBuyCount());
         orderDetail.setUnitMoney(skuDetail.getUnitMoney());
         orderDetail.setTotalMoney(skuDetail.getUnitMoney() * skuDetail.getBuyCount());
-        orderDetail.setCreateTime(order.getCreateTime());
-        orderDetail.setUpdateTime(order.getCreateTime());
-        orderDetail.setRefundStatus(0);
+        orderDetail.setCreateTime(time);
+        orderDetail.setUpdateTime(time);
         return orderDetail;
     }
 

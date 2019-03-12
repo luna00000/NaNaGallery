@@ -7,7 +7,7 @@ import org.apache.commons.lang3.StringUtils;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.netease.snailreader.common.ext.mybatis.annotation.KeyProperty;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
-import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.trade.TradeType;
@@ -58,6 +58,8 @@ public class MallOrder implements Serializable {
 
     private long confirmTime;
 
+    private long deliveredTime;
+
     // 获取订单状态时最好每次都调用此方法，不要用临时变量缓存，避免订单状态不统一
     public TradeStatus getTradeStatus() {
         if (this.tradeStatus == TradeStatus.UNPAID && this.payExpireTime <= System.currentTimeMillis()) {
@@ -85,10 +87,7 @@ public class MallOrder implements Serializable {
         mallOrder.setExpFee(expFee);
         mallOrder.setReceiverInfo(receiverInfo);
         mallOrder.setTradeStatus(TradeStatus.CREATE);
-        mallOrder.setPayMethod(null);
-        mallOrder.setStatus(0);
-        mallOrder.setPayTime(0);
-        mallOrder.setPayExpireTime(time + 2 * DateConstants.MILLS_PER_HOUR);
+        mallOrder.setPayExpireTime(time + CommonConfig.Mall.PAY_EXPIRE_INTERVAL);
         mallOrder.setCreateTime(time);
         mallOrder.setUpdateTime(time);
         return mallOrder;
