@@ -37,7 +37,7 @@ import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefun
 @Service
 public class MallMessageListeners extends BaseListener {
 
-    private Logger logger = LoggerFactory.getLogger("MALL_MESSAGE");
+    private static final Logger logger = LoggerFactory.getLogger("MALL_MESSAGE");
 
     @Autowired
     private MallOrderService mallOrderService;

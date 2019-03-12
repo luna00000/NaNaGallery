@@ -58,6 +58,7 @@ import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.MallOrderRefundStatus;
 import com.netease.snailreader.service.readtime.impl.constant.RefundType;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanOrderStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanPackageStatus;
@@ -81,6 +82,8 @@ import com.netease.snailreader.service.readtime.impl.util.MallUtil;
 public class MallOrderFacade implements MallMessageListener {
 
     private static final Logger logger = LoggerFactory.getLogger("MALL");
+
+    private static final Logger mallLogger = LoggerFactory.getLogger("MALL_MESSAGE");
 
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(MallOrderFacade.class);
 
@@ -167,9 +170,9 @@ public class MallOrderFacade implements MallMessageListener {
             throw new MallNetworkException();
         }
         if (!YanXuanOrderStatus.PAYED.getStringValue().equalsIgnoreCase(orderResult.getOrderStatus())) {
-            logger.error("yanXuanOrderStatus not expected, expected 'PAYED' but actual: {}, orderId: {}",
-                         orderResult.getOrderStatus(), mallOrder.getOrderId());
-            throw new IllegalStateException("yanXuanOrderStatus not expected");
+            mallLogger.error("yanXuanOrderStatus not expected, expected 'PAYED' but actual: {}, orderId: {}",
+                             orderResult.getOrderStatus(), mallOrder.getOrderId());
+            return;
         }
         List<MallOrderPackage> orderPackages = orderResult.getOrderPackages().stream()
                                                           .map((orderPackage -> MallOrderPackage
@@ -250,7 +253,10 @@ public class MallOrderFacade implements MallMessageListener {
                 if (channelCancel) {
                     mallOrderService.updateMallOrderAsChannelCancel(orderId, reason);
                 } else {
-                    mallOrderService.updateMallOrderAsCanceled(orderId, reason);
+                    // 未支付订单自动关闭任务会取消订单，尚不清楚未支付订单是否有取消审核的状态，如果遇到订单已关闭，则不再更新
+                    if (mallOrder.getTradeStatus() != TradeStatus.CLOSE) {
+                        mallOrderService.updateMallOrderAsCanceled(orderId, reason);
+                    }
                 }
                 nkvService.remove(lockKey);
             } else if (cancelStatus == YanXuanCancelStatus.AUDIT) {

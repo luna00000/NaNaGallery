@@ -3,6 +3,7 @@ package com.netease.snailreader.service.readtime.impl.task;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,12 +17,18 @@ import com.netease.snailreader.common.component.pay.alipay2.IAlipayConfig;
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayClose;
 import com.netease.snailreader.common.component.task.ScheduledTask;
+import com.netease.snailreader.service.readtime.api.YanXuanService;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResponse;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderDetailService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail;
 
 /**
  * @author xuqiang
@@ -40,6 +47,18 @@ public class CloseMallOrderTask {
     @Autowired
     private MallOrderService mallOrderService;
 
+    @Autowired
+    private MallOrderDetailService mallOrderDetailService;
+
+    @Autowired
+    private MallSkuService mallSkuService;
+
+    @Autowired
+    private YanXuanService yanXuanService;
+
+    /**
+     * 两个小时内未付款自动关闭订单
+     */
     @ScheduledTask
     @Scheduled(cron = "0 */10 * * * ?")
     public void close() {
@@ -72,7 +91,7 @@ public class CloseMallOrderTask {
     @Scheduled(cron = "0 15 */6 * * ?")
     public void received() {
         logger.info("start order auto receive task");
-        long time = System.currentTimeMillis() - (CommonConfig.DEV_MODE ? Duration.ofDays(2).toMillis()
+        long time = System.currentTimeMillis() - (CommonConfig.DEV_MODE ? Duration.ofDays(3).toMillis()
                                                                         : Duration.ofDays(30).toMillis());
         int count = 0;
         long anchor = 0;
@@ -107,6 +126,20 @@ public class CloseMallOrderTask {
                 }
 
                 mallOrderService.updateMallOrderAsClosed(orderId);
+                try {
+                    YanXuanOrderCancelResponse response = yanXuanService.cancelOrder(order.getOrderIdInString());
+                    if (response.getParsedResult().getCancelStatus() == YanXuanCancelStatus.ALLOWED.getIntValue()) {
+                        List<MallOrderDetail> mallOrderDetails = mallOrderDetailService
+                                .getMallOrderDetails(order.getUserId(), orderId);
+                        for (MallOrderDetail orderDetail : mallOrderDetails) {
+                            mallSkuService.incInventory(orderDetail.getSkuId(), orderDetail.getBuyCount());
+                        }
+                    }
+                    //避免超过严选API次数限制
+                    TimeUnit.SECONDS.sleep(1);
+                } catch (Exception ex) {
+                    logger.error("close yanXuan order error", ex);
+                }
             } catch (Exception ex) {
                 logger.error("close mallOrder error, orderId:{}", orderId, ex);
             }

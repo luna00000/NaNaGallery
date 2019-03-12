@@ -219,4 +219,10 @@ public interface PayService {
      * 返回false时说明退款平台拒绝了退款请求（超过时间限制，退款数据错误等）
      */
     boolean refund(RefundRequest refundRequest);
+
+    /**
+     * 微信退款回调
+     * @param content 回调xml内容
+     */
+    String weixinpayRefundCallback(String content);
 }

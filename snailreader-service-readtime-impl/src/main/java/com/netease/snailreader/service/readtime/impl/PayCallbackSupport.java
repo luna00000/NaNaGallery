@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import com.netease.snailreader.common.component.pay.meizu.MeizuPay;
 import com.netease.snailreader.common.component.pay.notify.AbstractContractNotify;
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
+import com.netease.snailreader.common.component.pay.weixin.WeixinpayCore;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
@@ -19,6 +20,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.ItunesServ
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.RechargeTradeService;
+import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
@@ -28,6 +30,7 @@ import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.RefundStatus;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
@@ -48,6 +51,7 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.meizu.MeizuPayCo
 import com.netease.snailreader.service.readtime.impl.helper.pay.meizu.MeizuPayConstants;
 import com.netease.snailreader.service.readtime.impl.helper.pay.meizu.MeizuPayNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinContractNotify;
+import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayConfig;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayConstants;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayNotify;
 
@@ -91,6 +95,9 @@ public class PayCallbackSupport extends PaySupport {
 
     @Autowired
     private ReadTimeGoodService readTimeGoodService;
+
+    @Autowired
+    private RefundTradeService refundTradeService;
 
     @Autowired
     private MeizuPay meizuPay;
@@ -295,6 +302,25 @@ public class PayCallbackSupport extends PaySupport {
         mallOrderFacade.mallOrderPaid(order, payment);
 
         return result.setSuccess(true).setReturnMsg(successMsg);
+    }
+
+    public String weixinpayRefundCallback(String callback) {
+        Map<String, String> callbackParams = WeixinpayCore.decodeXml(callback);
+        if (callbackParams.containsKey("req_info")) {
+            String content = WeixinpayCore
+                    .decryptCallback(callbackParams.get("req_info"), WeixinpayConfig.APP.getApiKey());
+            Map<String, String> refundParams = WeixinpayCore.decodeXml(content);
+            String refundNo = refundParams.get("out_refund_no");
+            RefundStatus status = RefundStatus.FAIL;
+            if ("SUCCESS".equalsIgnoreCase(refundParams.get("refund_status"))) {
+                status = RefundStatus.SUCCESS;
+            }
+            if (refundNo != null) {
+                refundTradeService.updateRefundStatus(refundNo, status);
+            }
+        }
+
+        return WeixinpayConstants.SUCCESS_MSG;
     }
 
     public ItunesService.ReceiptInfo appleIapCallback(String receipt, long userId, String clientPlatform,
