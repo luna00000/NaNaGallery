@@ -228,6 +228,11 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
         return super.refund(refundTrade, payMethod, refundRequest.getTotalMoney());
     }
 
+    @Override
+    public String weixinpayRefundCallback(String content) {
+        return super.weixinpayRefundCallback(content);
+    }
+
     private IapReceiptInfo toIapReceiptInfo(String receipt, ItunesService.ReceiptInfo receiptInfo) {
         if (receiptInfo == null) {
             logger.warn("receiptInfo is null, receipt:{}", receipt);
