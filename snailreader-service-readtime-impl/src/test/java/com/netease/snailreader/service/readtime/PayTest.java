@@ -101,8 +101,8 @@ public class PayTest extends BaseTest {
 
     @Test
     public void weixinpayRefund() {
-        RefundRequest refundRequest = new RefundRequest().setUserId(16135L).setMoney(1).setTotalMoney(1)
-                                                         .setTradeNo("YX20190306161531900327135")
+        RefundRequest refundRequest = new RefundRequest().setUserId(50003664L).setMoney(2).setTotalMoney(2)
+                                                         .setTradeNo("YX20190312195342333228664")
                                                          .setPayMethod("weixinpay.sdk")
                                                          .setReason("售后退款")
                                                          .setType(RefundType.AFTER_SALE_REFUND.getIntValue());
