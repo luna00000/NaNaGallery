@@ -9,6 +9,7 @@ import com.netease.snailreader.common.component.pay.meizu.MeizuPay;
 import com.netease.snailreader.common.component.pay.notify.AbstractContractNotify;
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayCore;
+import static com.netease.snailreader.common.component.pay.weixin.WeixinpayCore.decryptCallback;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
@@ -296,8 +297,7 @@ public class PayCallbackSupport extends PaySupport {
     public String weixinpayRefundCallback(String callback) {
         Map<String, String> callbackParams = WeixinpayCore.decodeXml(callback);
         if (callbackParams.containsKey("req_info")) {
-            String content = WeixinpayCore
-                    .decryptCallback(callbackParams.get("req_info"), WeixinpayConfig.APP.getApiKey());
+            String content = decryptCallback(callbackParams.get("req_info"), WeixinpayConfig.APP.getApiKey());
             Map<String, String> refundParams = WeixinpayCore.decodeXml(content);
             String refundNo = refundParams.get("out_refund_no");
             RefundStatus status = RefundStatus.FAIL;

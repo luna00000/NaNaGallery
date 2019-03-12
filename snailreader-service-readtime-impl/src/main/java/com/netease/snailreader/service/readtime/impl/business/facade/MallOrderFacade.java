@@ -246,7 +246,8 @@ public class MallOrderFacade implements MallMessageListener {
                     int money = mallOrder.getOrderMoney() + mallOrder.getExpFee();
                     RefundRequest refundRequest = new RefundRequest();
                     refundRequest.setUserId(userId).setReason(reason).setTradeNo(mallOrder.getOrderNo())
-                                 .setPayMethod(mallOrder.getPayMethod().getStringValue()).setMoney(money)
+                                 .setPayMethod(mallOrder.getPayMethod().getStringValue()).setTotalMoney(money)
+                                 .setMoney(money)
                                  .setType(RefundType.USER_CANCEL_ORDER.getIntValue());
                     payService.refund(refundRequest); // todo: 退款失败处理
                 }
