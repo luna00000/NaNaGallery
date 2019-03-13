@@ -24,6 +24,7 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.common.util.NumberUtil;
+import com.netease.snailreader.common.util.StringUtil;
 import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
@@ -201,16 +202,23 @@ public class MallOrderFacade implements MallMessageListener {
     public void onOrderDelivered(YanXuanOrderPackageCallback callback) {
         MallOrderPackage orderPackage = mallOrderPackageService.getPackage(callback.getPackageId());
         if (orderPackage == null) {
-            throw new IllegalStateException("orderPackage not found, packageId: " + callback.getPackageId());
+            mallLogger.error("orderPackage not found, packageId: " + callback.getPackageId());
+            return;
         }
         if (YanXuanPackageStatus.START_DELIVERY.getStringValue().equalsIgnoreCase(orderPackage.getPackageStatus())) {
             return;
         }
+        orderPackage.setPackageStatus(YanXuanPackageStatus.START_DELIVERY.getStringValue());
+        orderPackage.setExpCreateTime(callback.getExpCreateTimeInMillis());
         mallOrderPackageService.updatePackageAsDelivered(orderPackage);
         handleExpressDetails(orderPackage, callback.getExpressDetailInfos());
-        List<MallOrderPackage> packages = mallOrderPackageService.getPackages(orderPackage.getOrderId());
-        if (packages.size() > 1 &&
-            packages.stream().anyMatch(aPackage -> StringUtils.isEmpty(aPackage.getPackageStatus()))) {
+        MallOrder order = mallOrderService.getMallOrder(orderPackage.getOrderId());
+        if (order == null) {
+            mallLogger.error("mallOrder not found, packageId: {}, orderId: {}", orderPackage.getPackageId(),
+                             orderPackage.getOrderId());
+            return;
+        }
+        if (order.getTradeStatus() == TradeStatus.DELIVERED || order.getTradeStatus() == TradeStatus.RECEIVED) {
             return;
         }
         mallOrderService.updateMallOrderAsDelivered(orderPackage.getOrderId());
@@ -407,11 +415,13 @@ public class MallOrderFacade implements MallMessageListener {
         return expresses;
     }
 
+    @Transactional
     public void confirmOrder(long orderId) {
         List<MallOrderPackage> orderPackages = mallOrderPackageService.getPackages(orderId);
         if (CollectionUtils.isEmpty(orderPackages)) {
             return;
         }
+        long time = System.currentTimeMillis();
         for (MallOrderPackage orderPackage : orderPackages) {
             BaseYanXuanResponse response;
             try {
@@ -420,6 +430,8 @@ public class MallOrderFacade implements MallMessageListener {
                 throw new MallNetworkException(ex);
             }
             MallUtil.handleYanXuanResponse(response);
+            orderPackage.setConfirmTime(time);
+            mallOrderPackageService.updatePackageAsConfirmed(orderPackage);
         }
         mallOrderService.updateMallOrderAsReceived(orderId);
     }
