@@ -193,7 +193,7 @@ public class MallOrderFacade implements MallMessageListener {
             return;
         }
         YanXuanCancelStatus status = YanXuanCancelStatus.parse(callback.getCancelStatus());
-        doOrderCancel(mallOrder, status, false, null);
+        doOrderCancel(mallOrder, status, false, mallOrder.getCancelReason());
     }
 
     @Override
