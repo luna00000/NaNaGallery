@@ -61,7 +61,6 @@ public class RefundTrade implements Serializable {
         trade.setRefundReason(request.getReason());
         trade.setRefundType(request.getType());
         trade.setRefundStatus(RefundStatus.CREATE);
-        trade.setRefundTime(0);
         trade.setRelatedId(request.getRelatedId());
         trade.setAttachInfo(request.getAttachInfo());
         trade.setCreateTime(time);

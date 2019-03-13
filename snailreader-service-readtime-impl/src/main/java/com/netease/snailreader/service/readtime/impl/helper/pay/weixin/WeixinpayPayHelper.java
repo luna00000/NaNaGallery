@@ -2,6 +2,8 @@ package com.netease.snailreader.service.readtime.impl.helper.pay.weixin;
 
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +34,8 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
  */
 @Service
 public class WeixinpayPayHelper implements PayHelper {
+
+    protected static final Logger logger = LoggerFactory.getLogger("PAY");
 
     @Autowired
     private WeixinpayPay weixinpayPay;
@@ -131,6 +135,7 @@ public class WeixinpayPayHelper implements PayHelper {
                                                          .setRefundFee(refundTrade.getMoney())
                                                          .setRefundDesc(refundTrade.getRefundReason());
         Map<String, String> result = weixinpayPay.refund(request);
+        logger.info("orderNo: {}, weixinpay refund result: {}", refundTrade.getRefundNo(), result);
         if ("OK".equalsIgnoreCase(result.get("return_msg")) && "SUCCESS".equalsIgnoreCase(result.get("result_code")) &&
             "SUCCESS".equalsIgnoreCase(result.get("return_code"))) {
             // 退款回调中更新状态
