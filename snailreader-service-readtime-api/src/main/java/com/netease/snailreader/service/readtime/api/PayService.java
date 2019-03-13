@@ -215,7 +215,7 @@ public interface PayService {
     /**
      * 订单退款表
      * <p>
-     * 返回true时说明提交退款成功，不能代表退款成功(部分平台退款过程也是异步的，需要回调确认)
+     * 返回true时说明提交退款成功，不能代表退款成功(部分平台退款过程是异步的，需要回调确认)
      * 返回false时说明退款平台拒绝了退款请求（超过时间限制，退款数据错误等）
      */
     boolean refund(RefundRequest refundRequest);

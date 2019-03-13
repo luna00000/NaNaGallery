@@ -34,6 +34,8 @@ public class MallOrderDetail implements Serializable {
 
     private String skuName;
 
+    private String skuImage;
+
     private int buyCount;
 
     private int unitMoney;
@@ -65,6 +67,7 @@ public class MallOrderDetail implements Serializable {
         orderDetail.setBuyCount(skuDetail.getBuyCount());
         orderDetail.setUnitMoney(skuDetail.getUnitMoney());
         orderDetail.setTotalMoney(skuDetail.getUnitMoney() * skuDetail.getBuyCount());
+        orderDetail.setSkuImage(skuDetail.getSkuImage());
         orderDetail.setCreateTime(time);
         orderDetail.setUpdateTime(time);
         return orderDetail;

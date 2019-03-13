@@ -20,6 +20,8 @@ public class MallOrderSkuDetail implements Serializable {
 
     private String skuName;
 
+    private String skuImage;
+
     private int unitMoney;
 
     private int buyCount;
@@ -62,6 +64,14 @@ public class MallOrderSkuDetail implements Serializable {
 
     public void setSkuName(String skuName) {
         this.skuName = skuName;
+    }
+
+    public String getSkuImage() {
+        return skuImage;
+    }
+
+    public void setSkuImage(String skuImage) {
+        this.skuImage = skuImage;
     }
 
     public int getUnitMoney() {
