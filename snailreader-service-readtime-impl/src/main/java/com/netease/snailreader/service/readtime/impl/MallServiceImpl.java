@@ -11,6 +11,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.MallService;
@@ -36,6 +39,8 @@ import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFa
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderDetailService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallRefundService;
+import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.MallOrderRefundStatus;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
@@ -50,6 +55,7 @@ import com.netease.snailreader.service.readtime.impl.util.MallUtil;
  */
 @Service
 public class MallServiceImpl extends PaySupport implements MallService {
+    private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(MallServiceImpl.class);
 
     @Autowired
     private YanXuanService yanXuanService;
@@ -65,6 +71,12 @@ public class MallServiceImpl extends PaySupport implements MallService {
 
     @Autowired
     private MallRefundService mallRefundService;
+
+    @Autowired
+    private NkvService nkvService;
+
+    @Autowired
+    private TransactionSupport transactionSupport;
 
     @Override
     public long createOrder(MallOrderRequest orderRequest) throws MallException {
@@ -161,60 +173,64 @@ public class MallServiceImpl extends PaySupport implements MallService {
 
     @Override
     public void applyRefund(MallRefundRequest refundRequest) throws MallException {
-        MallOrder order = mallOrderService.getMallOrder(refundRequest.getOrderId());
-        MallOrderDetail orderDetail = mallOrderDetailService
-                .getMallOrderDetail(order.getUserId(), order.getOrderId(), refundRequest.getSkuId());
-        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", order.getUserId())
-                                          .andEquals("orderId", order.getOrderId())
-                                          .andEquals("skuId", refundRequest.getSkuId());
-        List<MallRefund> refundList = mallRefundService.selectListNoLimit(sqlQuery);
-        int refundCount = 0;
-        for (MallRefund refund : refundList) {
-            if (refund.getRefundStatus() != MallOrderRefundStatus.REFUNDED.getIntValue() &&
-                refund.getRefundStatus() != MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue() &&
-                refund.getRefundStatus() != MallOrderRefundStatus.USER_CANCELED.getIntValue()) {
-                throw new MallException("sku refund is ongoing");
-            }
-            if (refund.getRefundStatus() == MallOrderRefundStatus.REFUNDED.getIntValue()) {
-                refundCount += refund.getCount();
-            }
+        String lockKey = keyMaker.make("applyRefund", refundRequest.getOrderId() + refundRequest.getSkuId());
+        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            return;
         }
-        if (refundCount + refundRequest.getCount() > orderDetail.getBuyCount()) {
-            throw new MallException("sku refund count invalid");
-        }
-        if (order.getTradeStatus() == TradeStatus.DELIVERED) {
-            //未确认收货的自动确认收货
-            confirmOrder(order.getOrderId());
-        }
-        //生成退货请求
-        MallRefund mallRefund = new MallRefund();
-        mallRefund.setUserId(order.getUserId());
-        mallRefund.setOrderId(order.getOrderId());
-        mallRefund.setPackageId(orderDetail.getPackageId());
-        mallRefund.setSkuId(refundRequest.getSkuId());
-        mallRefund.setCount(refundRequest.getCount());
-        mallRefund.setUnitMoney(orderDetail.getUnitMoney());
-        mallRefund.setTotalMoney(orderDetail.getUnitMoney() * refundRequest.getCount());
-        mallRefund.setApplyUserName(JacksonUtil.readTree(order.getReceiverInfo()).get("receiverName").asText());
-        mallRefund.setApplyUserPhone(JacksonUtil.readTree(order.getReceiverInfo()).get("receiverPhone").asText());
-        mallRefund.setRefundReason(refundRequest.getRefundReason());
-        mallRefund.setRefundReasonDesc(refundRequest.getRefundReasonDesc());
-        //初始化为取消状态，防止占用售后数量
-        mallRefund.setRefundStatus(MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue());
-        mallRefundService.insert(mallRefund);
-        //向严选发起退货请求
-        YanXuanRefundRequest yanXuanRefundRequest = new YanXuanRefundRequest();
-        yanXuanRefundRequest.setOrderId(String.valueOf(order.getOrderId()))
-                            .setRequestId(String.valueOf(mallRefund.getRequestId())).setApplyUser(
-                new YanXuanRefundRequest.ApplyUser().setName(mallRefund.getApplyUserName())
-                                                    .setMobile(mallRefund.getApplyUserPhone())).setApplySku(
-                new YanXuanApplySku().setPackageId(mallRefund.getPackageId()).setSkuId(mallRefund.getSkuId())
-                                     .setCount(mallRefund.getCount()).setApplySkuReason(
-                        new YanXuanApplySku.Reason().setReason(mallRefund.getRefundReason())
-                                                    .setReasonDesc(mallRefund.getRefundReasonDesc()))
-                                     .setOriginalPriceInCents(mallRefund.getUnitMoney())
-                                     .setSubtotalPriceInCents(mallRefund.getTotalMoney()));
         try {
+            MallOrder order = mallOrderService.getMallOrder(refundRequest.getOrderId());
+            MallOrderDetail orderDetail = mallOrderDetailService
+                    .getMallOrderDetail(order.getUserId(), order.getOrderId(), refundRequest.getSkuId());
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", order.getUserId())
+                                              .andEquals("orderId", order.getOrderId())
+                                              .andEquals("skuId", refundRequest.getSkuId());
+            List<MallRefund> refundList = mallRefundService.selectListNoLimit(sqlQuery);
+            int refundCount = 0;
+            for (MallRefund refund : refundList) {
+                if (refund.getRefundStatus() != MallOrderRefundStatus.REFUNDED.getIntValue() &&
+                    refund.getRefundStatus() != MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue() &&
+                    refund.getRefundStatus() != MallOrderRefundStatus.USER_CANCELED.getIntValue()) {
+                    throw new MallException("sku refund is ongoing");
+                }
+                if (refund.getRefundStatus() == MallOrderRefundStatus.REFUNDED.getIntValue()) {
+                    refundCount += refund.getCount();
+                }
+            }
+            if (refundCount + refundRequest.getCount() > orderDetail.getBuyCount()) {
+                throw new MallException("sku refund count invalid");
+            }
+            if (order.getTradeStatus() == TradeStatus.DELIVERED) {
+                //未确认收货的自动确认收货
+                confirmOrder(order.getOrderId());
+            }
+            //生成退货请求
+            MallRefund mallRefund = new MallRefund();
+            mallRefund.setUserId(order.getUserId());
+            mallRefund.setOrderId(order.getOrderId());
+            mallRefund.setPackageId(orderDetail.getPackageId());
+            mallRefund.setSkuId(refundRequest.getSkuId());
+            mallRefund.setCount(refundRequest.getCount());
+            mallRefund.setUnitMoney(orderDetail.getUnitMoney());
+            mallRefund.setTotalMoney(orderDetail.getUnitMoney() * refundRequest.getCount());
+            mallRefund.setApplyUserName(JacksonUtil.readTree(order.getReceiverInfo()).get("receiverName").asText());
+            mallRefund.setApplyUserPhone(JacksonUtil.readTree(order.getReceiverInfo()).get("receiverPhone").asText());
+            mallRefund.setRefundReason(refundRequest.getRefundReason());
+            mallRefund.setRefundReasonDesc(refundRequest.getRefundReasonDesc());
+            //初始化为取消状态，防止占用售后数量
+            mallRefund.setRefundStatus(MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue());
+            mallRefundService.insert(mallRefund);
+            //向严选发起退货请求
+            YanXuanRefundRequest yanXuanRefundRequest = new YanXuanRefundRequest();
+            yanXuanRefundRequest.setOrderId(String.valueOf(order.getOrderId()))
+                                .setRequestId(String.valueOf(mallRefund.getRequestId())).setApplyUser(
+                    new YanXuanRefundRequest.ApplyUser().setName(mallRefund.getApplyUserName())
+                                                        .setMobile(mallRefund.getApplyUserPhone())).setApplySku(
+                    new YanXuanApplySku().setPackageId(mallRefund.getPackageId()).setSkuId(mallRefund.getSkuId())
+                                         .setCount(mallRefund.getCount()).setApplySkuReason(
+                            new YanXuanApplySku.Reason().setReason(mallRefund.getRefundReason())
+                                                        .setReasonDesc(mallRefund.getRefundReasonDesc()))
+                                         .setOriginalPriceInCents(mallRefund.getUnitMoney())
+                                         .setSubtotalPriceInCents(mallRefund.getTotalMoney()));
             YanXuanRefundResponse response = yanXuanService.applyRefund(yanXuanRefundRequest);
             if (!response.isSuccess()) {
                 String msg = String
@@ -227,12 +243,16 @@ public class MallServiceImpl extends PaySupport implements MallService {
             mallRefund.setApplyId(refundResult.getApplyId());
             mallRefund.setReturnType(refundResult.getReturnType());
             mallRefund.setDenyReason(refundResult.getDenyReason());
-            mallRefundService.update(mallRefund);
+            transactionSupport.doWithTransaction(() -> {
+                mallRefundService.update(mallRefund);
+                //更新orderDetail退货状态
+                mallOrderDetailService.updateRefundStatus(orderDetail.getId(), mallRefund.getRefundStatus());
+            });
         } catch (IOException e) {
             throw new MallNetworkException(e);
+        } finally {
+            nkvService.remove(lockKey);
         }
-        //更新orderDetail退货状态
-        mallOrderDetailService.updateRefundStatus(orderDetail.getId(), mallRefund.getRefundStatus());
     }
 
     @Override
