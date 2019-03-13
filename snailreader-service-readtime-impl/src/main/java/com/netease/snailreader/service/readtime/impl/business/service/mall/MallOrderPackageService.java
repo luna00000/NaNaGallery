@@ -40,25 +40,30 @@ public class MallOrderPackageService {
         mallOrderPackageMapper.insertCollection(sqlInsert, packages);
     }
 
-    public void updatePackageStatus(MallOrderPackage orderPackage, YanXuanPackageStatus targetStatus,
-                                    Collection<YanXuanPackageStatus> updatableStatues, boolean checkCount) {
-        orderPackage.setPackageStatus(targetStatus.getStringValue());
-        SqlUpdate sqlUpdate = new SqlUpdate().setFields("packageStatus")
+    public void updatePackageAsDelivered(MallOrderPackage orderPackage) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields("packageStatus", "expCreateTime")
                                              .whereEquals("packageId", orderPackage.getPackageId())
                                              .andEquals("orderId", orderPackage.getOrderId())
-                                             .andIn("packageStatus", updatableStatues);
+                                             .andEquals("packageStatus", YanXuanPackageStatus.WAITING_DELIVERY);
         int count = mallOrderPackageMapper.update(sqlUpdate, orderPackage);
-        if (checkCount && count != 1) {
-            logger.error("update packageStatus error, targetStatus: {}, sourceStatuses: {}, updateCount: {}",
-                         targetStatus, updatableStatues, count);
-            throw new IllegalStateException("update packageStatus error");
+        if (count != 1) {
+            logger.error("update packageStatus as 'START_DELIVERY' error, packageId: {}, updateCount: {}",
+                         orderPackage.getPackageId(), count);
+            throw new IllegalStateException("update packageStatus as 'START_DELIVERY' error");
         }
     }
 
-    public void updatePackageAsDelivered(MallOrderPackage orderPackage) {
-        Set<YanXuanPackageStatus> updatableStatuses = Sets.newHashSet(YanXuanPackageStatus.WAITING_DELIVERY,
-                                                                      YanXuanPackageStatus.START_DELIVERY);
-        updatePackageStatus(orderPackage, YanXuanPackageStatus.START_DELIVERY, updatableStatuses, true);
+    public void updatePackageAsConfirmed(MallOrderPackage orderPackage) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields("packageStatus", "confirmTime")
+                                             .whereEquals("packageId", orderPackage.getPackageId())
+                                             .andEquals("orderId", orderPackage.getOrderId())
+                                             .andEquals("packageStatus", YanXuanPackageStatus.START_DELIVERY);
+        int count = mallOrderPackageMapper.update(sqlUpdate, orderPackage);
+        if (count != 1) {
+            logger.error("update packageStatus as 'WAITING_COMMENT' error, packageId: {}, updateCount: {}",
+                         orderPackage.getPackageId(), count);
+            throw new IllegalStateException("update packageStatus as 'WAITING_COMMENT' error");
+        }
     }
 
     public MallOrderPackage getPackage(long packageId) {

@@ -82,9 +82,8 @@ public class MallOrderService {
     }
 
     public void updateMallOrderAsDelivered(long orderId) {
-        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.PAID, TradeStatus.DELIVERED);
         SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "deliveredTime").whereEquals("orderId", orderId)
-                                             .andIn("tradeStatus", updatableStatus);
+                                             .andEquals("tradeStatus", TradeStatus.PAID);
         MallOrder mallOrder = new MallOrder();
         mallOrder.setTradeStatus(TradeStatus.DELIVERED);
         mallOrder.setConfirmTime(System.currentTimeMillis());
@@ -97,7 +96,7 @@ public class MallOrderService {
     }
 
     public void updateMallOrderAsReceived(long orderId) {
-        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.DELIVERED, TradeStatus.RECEIVED);
+        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.DELIVERED);
         SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "confirmTime").whereEquals("orderId", orderId)
                                              .andIn("tradeStatus", updatableStatus);
         MallOrder mallOrder = new MallOrder();
@@ -111,7 +110,8 @@ public class MallOrderService {
         }
     }
 
-    public void updateCancel(long orderId, String reason, TradeStatus targetStatus, List<TradeStatus> updatableStatus) {
+    public void updateStatusWithReason(long orderId, String reason, TradeStatus targetStatus,
+                                       List<TradeStatus> updatableStatus) {
         SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "cancelReason").whereEquals("orderId", orderId)
                                              .andIn("tradeStatus", updatableStatus);
         MallOrder mallOrder = new MallOrder();
@@ -129,24 +129,25 @@ public class MallOrderService {
     public void updateMallOrderAsCancelAudit(long orderId, String reason) {
         List<TradeStatus> updatableStatus = Lists
                 .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT);
-        updateCancel(orderId, reason, TradeStatus.CANCEL_AUDIT, updatableStatus);
+        updateStatusWithReason(orderId, reason, TradeStatus.CANCEL_AUDIT, updatableStatus);
     }
 
     public void updateMallOrderAsChannelCancel(long orderId, String reason) {
         List<TradeStatus> updatableStatus = Lists
                 .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT,
                               TradeStatus.CHANNEL_CANCEL);
-        updateCancel(orderId, reason, TradeStatus.CHANNEL_CANCEL, updatableStatus);
+        updateStatusWithReason(orderId, reason, TradeStatus.CHANNEL_CANCEL, updatableStatus);
     }
 
     public void updateMallOrderAsCanceled(long orderId, String reason) {
         List<TradeStatus> updatableStatus = Lists
                 .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT, TradeStatus.CANCELED);
-        updateCancel(orderId, reason, TradeStatus.CANCELED, updatableStatus);
+        updateStatusWithReason(orderId, reason, TradeStatus.CANCELED, updatableStatus);
     }
 
     public void updateMallOrderAsClosed(long orderId) {
-        updateTradeStatus(orderId, TradeStatus.CLOSE, TradeStatus.UNPAID, true);
+        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.UNPAID);
+        updateStatusWithReason(orderId, "系统定时关闭", TradeStatus.CLOSE, updatableStatus);
     }
 
     public List<MallOrder> getMallOrders(SqlPageQuery sqlPageQuery) {
