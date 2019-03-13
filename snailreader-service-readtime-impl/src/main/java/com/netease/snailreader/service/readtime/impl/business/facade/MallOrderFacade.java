@@ -24,7 +24,6 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.common.util.NumberUtil;
-import com.netease.snailreader.common.util.StringUtil;
 import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
@@ -209,7 +208,7 @@ public class MallOrderFacade implements MallMessageListener {
             return;
         }
         orderPackage.setPackageStatus(YanXuanPackageStatus.START_DELIVERY.getStringValue());
-        orderPackage.setExpCreateTime(callback.getExpCreateTimeInMillis());
+        orderPackage.setExpCreateTime(callback.getExpCreateTime());
         mallOrderPackageService.updatePackageAsDelivered(orderPackage);
         handleExpressDetails(orderPackage, callback.getExpressDetailInfos());
         MallOrder order = mallOrderService.getMallOrder(orderPackage.getOrderId());

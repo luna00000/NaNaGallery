@@ -86,7 +86,7 @@ public class MallOrderService {
                                              .andEquals("tradeStatus", TradeStatus.PAID);
         MallOrder mallOrder = new MallOrder();
         mallOrder.setTradeStatus(TradeStatus.DELIVERED);
-        mallOrder.setConfirmTime(System.currentTimeMillis());
+        mallOrder.setDeliveredTime(System.currentTimeMillis());
         int count = mallOrderMapper.update(sqlUpdate, mallOrder);
         if (count != 1) {
             logger.error("update mall order tradeStatus as delivered error, orderId: {}, updatedCount: {}", orderId,

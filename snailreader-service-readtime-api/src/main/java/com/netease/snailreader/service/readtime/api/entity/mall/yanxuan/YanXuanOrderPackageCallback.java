@@ -20,7 +20,7 @@ public class YanXuanOrderPackageCallback implements Serializable {
 
     private List<YanXuanExpressDetailInfo> expressDetailInfos;
 
-    private String expCreateTime;
+    private long expCreateTime;
 
     public String getOrderId() {
         return orderId;
@@ -47,16 +47,11 @@ public class YanXuanOrderPackageCallback implements Serializable {
         this.expressDetailInfos = expressDetailInfos;
     }
 
-    public String getExpCreateTime() {
+    public long getExpCreateTime() {
         return expCreateTime;
     }
 
-    public void setExpCreateTime(String expCreateTime) {
+    public void setExpCreateTime(long expCreateTime) {
         this.expCreateTime = expCreateTime;
-    }
-
-    @JsonIgnore
-    public long getExpCreateTimeInMillis() {
-        return Util.parseTime(getExpCreateTime(), "yyyy-MM-dd hh:mm:ss");
     }
 }
