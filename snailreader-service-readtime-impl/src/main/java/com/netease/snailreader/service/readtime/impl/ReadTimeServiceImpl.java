@@ -239,7 +239,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
             readTimeTradeService.addReadTimeTrade(trade);
             OutTrade outTrade = OutTrade.newPaidInstance(trade, partnerId, outTradeNo);
             outTradeService.addOutTrade(outTrade);
-            readTimeFacade.addDeadLineReadTime(userId, days, readTimeGainWay.getIntValue(), payTime, outTradeNo,
+            readTimeFacade.addDeadLineReadTime(userId, days, readTimeGainWay.getIntValue(), payTime, trade.getTradeNo(),
                                                clientPlatform, null);
         }
     }
