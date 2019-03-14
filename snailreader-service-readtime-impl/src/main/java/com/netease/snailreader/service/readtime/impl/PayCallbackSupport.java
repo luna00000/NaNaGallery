@@ -10,6 +10,7 @@ import com.netease.snailreader.common.component.pay.notify.AbstractContractNotif
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayCore;
 import static com.netease.snailreader.common.component.pay.weixin.WeixinpayCore.decryptCallback;
+import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
@@ -33,6 +34,7 @@ import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.RefundStatus;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
+import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallPayment;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
@@ -282,7 +284,10 @@ public class PayCallbackSupport extends PaySupport {
             logger.error("order money not match, orderNo: {}", orderNo);
             return result;
         }
+        // 两个可能风险暂未处理：1. 收到回调时订单已关闭，2. 同一笔订单重复支付
         if (order.getTradeStatus() != TradeStatus.UNPAID) {
+            logger.error("mall trade tradeStatus not expected, expected: UNPAID, actual: {}, tradeNo: {}",
+                         order.getTradeStatus(), orderNo);
             return result.setReturnMsg(successMsg);
         }
         order.setPayTime(notify.getPayTime());
@@ -296,17 +301,27 @@ public class PayCallbackSupport extends PaySupport {
 
     public String weixinpayRefundCallback(String callback) {
         Map<String, String> callbackParams = WeixinpayCore.decodeXml(callback);
-        if (callbackParams.containsKey("req_info")) {
+        if ("SUCCESS".equalsIgnoreCase(callbackParams.get("return_code")) && callbackParams.containsKey("req_info")) {
             String content = decryptCallback(callbackParams.get("req_info"), WeixinpayConfig.APP.getApiKey());
             Map<String, String> refundParams = WeixinpayCore.decodeXml(content);
-            String refundNo = refundParams.get("out_refund_no");
-            RefundStatus status = RefundStatus.FAIL;
+            int count;
+            RefundTrade refundTrade = new RefundTrade();
+            refundTrade.setRefundNo(refundParams.get("out_refund_no"));
+            refundTrade.setTransactionId(refundParams.get("transaction_id"));
             if ("SUCCESS".equalsIgnoreCase(refundParams.get("refund_status"))) {
-                status = RefundStatus.SUCCESS;
+                refundTrade.setRefundStatus(RefundStatus.SUCCESS);
+                refundTrade.setRefundTime(
+                        DateUtil.parseDateTime(refundParams.get("success_time"), "yy-MM-dd HH:mm:ss").getMillis());
+                count = refundTradeService.updateByRefundNo(refundTrade, "refundStatus", "transactionId", "refundTime");
+            } else {
+                refundTrade.setRefundStatus(RefundStatus.FAIL);
+                count = refundTradeService.updateByRefundNo(refundTrade, "refundStatus");
             }
-            if (refundNo != null) {
-                refundTradeService.updateRefundStatus(refundNo, status);
+            if (count != 1) {
+                logger.error("update refundTrade status error");
             }
+        } else {
+            logger.error("weixinpay refund callback with fail, response: {}", callbackParams);
         }
 
         return WeixinpayConstants.SUCCESS_MSG;

@@ -2,7 +2,9 @@ package com.netease.snailreader.service.readtime.impl.task;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
@@ -11,11 +13,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayClose;
 import com.netease.snailreader.common.component.pay.alipay2.IAlipayConfig;
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayClose;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.task.ScheduledTask;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResponse;
@@ -65,18 +67,19 @@ public class MallOrderTask {
      */
     @ScheduledTask
     @Scheduled(cron = "0 */10 * * * ?")
-    public void close() {
+    public void closeUnpaidOrders() {
         logger.info("start mall unpaid order close task");
         long time = System.currentTimeMillis();
         int count = 0;
         long anchor = 0;
         while (true) {
-            SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
-            sqlPageQuery.setPageLimit(false);
-            sqlPageQuery.whereLessThanEquals("payExpireTime", time).andEquals("tradeStatus", TradeStatus.UNPAID)
-                        .andGreaterThan("orderId", anchor).orderAsc("orderId");
+            SqlQuery sqlQuery = new SqlQuery();
+            sqlQuery.columns("orderId", "orderNo", "payMethod", "userId", "payExpireTime", "tradeStatus")
+                    .whereLessThanEquals("payExpireTime", time)
+                    .andEquals("tradeStatus", TradeStatus.UNPAID)
+                    .andGreaterThan("orderId", anchor).orderAsc("orderId");
 
-            List<MallOrder> orders = mallOrderService.getMallOrders(sqlPageQuery);
+            List<MallOrder> orders = mallOrderService.getMallOrders(sqlQuery.pageQuery(1, 1000, false));
             if (orders.isEmpty()) {
                 break;
             }
@@ -89,7 +92,7 @@ public class MallOrderTask {
     }
 
     /**
-     * 发货后30天自动收货
+     * 发货30天后自动收货
      */
     @ScheduledTask
     @Scheduled(cron = "0 15 */6 * * ?")
@@ -100,11 +103,11 @@ public class MallOrderTask {
         int count = 0;
         long anchor = 0;
         while (true) {
-            SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
-            sqlPageQuery.setPageLimit(false);
-            sqlPageQuery.whereLessThanEquals("deliveredTime", time).andEquals("tradeStatus", TradeStatus.DELIVERED)
-                        .andGreaterThan("orderId", anchor).orderAsc("orderId");
-            List<MallOrder> orders = mallOrderService.getMallOrders(sqlPageQuery);
+            SqlQuery sqlQuery = new SqlQuery().columns("orderId", "userId", "tradeStatus", "deliveredTime")
+                                              .whereLessThanEquals("deliveredTime", time)
+                                              .andEquals("tradeStatus", TradeStatus.DELIVERED)
+                                              .andGreaterThan("orderId", anchor).orderAsc("orderId");
+            List<MallOrder> orders = mallOrderService.getMallOrders(sqlQuery.pageQuery(1, 1000, false));
             if (orders.isEmpty()) {
                 break;
             }
@@ -123,32 +126,43 @@ public class MallOrderTask {
     }
 
     /**
-     * 尝试取消CREATED状态的严选订单
+     * 取消CREATED状态的订单，释放严选库存，这里不能操作内部库存
      */
-    // @ScheduledTask
-    // @Scheduled(cron = "0 30 1 * * ?")
-    public void freeInventory() {
+    @ScheduledTask
+    @Scheduled(cron = "0 30 */6 * * ?")
+    public void freeCreatedOrders() {
+        logger.info("start free created mall order");
         long anchor = 0;
+        int count = 0;
+        int freeCount = 0;
         while (true) {
-            SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
-            sqlPageQuery.setPageLimit(false);
-            sqlPageQuery.whereEquals("tradeStatus", TradeStatus.CREATE).andEquals("status", 0)
-                        .andGreaterThan("orderId", anchor).orderAsc("orderId");
-            List<MallOrder> orders = mallOrderService.getMallOrders(sqlPageQuery);
+            SqlQuery sqlQuery = new SqlQuery().columns("orderId", "userId", "tradeStatus", "status")
+                                              .whereEquals("tradeStatus", TradeStatus.CREATE).andEquals("status", 0)
+                                              .andGreaterThan("orderId", anchor).orderAsc("orderId");
+            List<MallOrder> orders = mallOrderService.getMallOrders(sqlQuery.pageQuery(1, 500, false));
             if (orders.isEmpty()) {
                 break;
             }
+            Set<Long> deletableOrderIds = new HashSet<>();
             for (MallOrder order : orders) {
                 try {
                     YanXuanOrderCancelResponse response = yanXuanService.cancelOrder(order.getOrderIdInString());
+                    if (response.getCode() == 20108 || (response.isSuccess() &&
+                                                        response.getParsedResult().getCancelStatus() ==
+                                                        YanXuanCancelStatus.ALLOWED.getIntValue())) {
+                        deletableOrderIds.add(order.getOrderId());
+                    }
                     TimeUnit.SECONDS.sleep(1);
-                    // success update status = 1
                 } catch (Exception ex) {
-                    logger.error("");
+                    logger.error("free created order fail", ex);
                 }
             }
+            int updatedCount = mallOrderService.updateCreatedOrdersAsDeleted(deletableOrderIds);
             anchor = orders.get(orders.size() - 1).getOrderId();
+            count += orders.size();
+            freeCount += updatedCount;
         }
+        logger.info("end free created mall order, need free count: {}, freed count: {}", count, freeCount);
     }
 
     private void closeOrders(List<MallOrder> orders) {

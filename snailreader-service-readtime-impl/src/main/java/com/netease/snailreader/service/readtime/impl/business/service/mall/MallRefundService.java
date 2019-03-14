@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
+import com.netease.snailreader.service.readtime.impl.constant.RefundStatus;
+import com.netease.snailreader.service.readtime.impl.constant.RefundType;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.mall.MallRefundMapper;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallRefund;
 
@@ -45,5 +47,12 @@ public class MallRefundService {
 
     public List<MallRefund> selectListNoLimit(SqlQuery sqlQuery) {
         return mallRefundMapper.selectListNoLimit(sqlQuery);
+    }
+
+    public boolean notRefunded(long userId, String tradeNo) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("tradeNo", tradeNo)
+                                          .andEquals("refundType", RefundType.ORDER_CANCEL)
+                                          .andEquals("refundStatus", RefundStatus.SUCCESS);
+        return mallRefundMapper.count(sqlQuery) == 0;
     }
 }
