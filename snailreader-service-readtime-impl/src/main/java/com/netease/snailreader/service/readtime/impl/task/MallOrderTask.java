@@ -129,7 +129,7 @@ public class MallOrderTask {
      * 取消CREATED状态的订单，释放严选库存，这里不能操作内部库存
      */
     @ScheduledTask
-    @Scheduled(cron = "0 30 */6 * * ?")
+    @Scheduled(cron = "0 35 */6 * * ?")
     public void freeCreatedOrders() {
         logger.info("start free created mall order");
         long anchor = 0;
@@ -174,18 +174,21 @@ public class MallOrderTask {
                     if (result == -1) {
                         logger.error("close mallUnpaidOrder fail, orderId: {}", orderId);
                     }
-                    return;
+                    continue;
                 }
 
-                mallOrderService.updateMallOrderAsClosed(orderId);
                 try {
                     YanXuanOrderCancelResponse response = yanXuanService.cancelOrder(order.getOrderIdInString());
-                    if (response.getParsedResult().getCancelStatus() == YanXuanCancelStatus.ALLOWED.getIntValue()) {
+                    // 20108: 订单不存在
+                    if (response.getCode() == 20108 || (response.isSuccess() &&
+                                                        response.getParsedResult().getCancelStatus() ==
+                                                        YanXuanCancelStatus.ALLOWED.getIntValue())) {
                         List<MallOrderDetail> mallOrderDetails = mallOrderDetailService
                                 .getMallOrderDetails(order.getUserId(), orderId);
                         for (MallOrderDetail orderDetail : mallOrderDetails) {
                             mallSkuService.incInventory(orderDetail.getSkuId(), orderDetail.getBuyCount());
                         }
+                        mallOrderService.updateMallOrderAsClosed(orderId);
                     }
                     //避免超过严选API次数限制
                     TimeUnit.SECONDS.sleep(1);
