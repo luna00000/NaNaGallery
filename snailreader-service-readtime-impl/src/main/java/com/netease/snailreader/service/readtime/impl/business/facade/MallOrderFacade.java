@@ -46,6 +46,7 @@ import com.netease.snailreader.service.readtime.api.entity.pay.RefundRequest;
 import com.netease.snailreader.service.readtime.api.exception.MallNetworkException;
 import com.netease.snailreader.service.readtime.api.exception.MallSkuOutOfStockException;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.mall.MallMessageListener;
+import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderDetailService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderExpressService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderPackageService;
@@ -120,6 +121,9 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Autowired
     private MallRefundService mallRefundService;
+
+    @Autowired
+    private RefundTradeService refundTradeService;
 
     @Autowired
     private MallRefundResultService mallRefundResultService;
@@ -248,22 +252,22 @@ public class MallOrderFacade implements MallMessageListener {
 
     public void doOrderCancel(MallOrder mallOrder, YanXuanCancelStatus cancelStatus, boolean channelCancel,
                               String reason) {
-        transactionSupport.doWithTransaction(() -> {
-            long userId = mallOrder.getUserId();
-            long orderId = mallOrder.getOrderId();
-            String orderNo = mallOrder.getOrderNo();
-            if (cancelStatus == YanXuanCancelStatus.ALLOWED) {
-                String lockKey = keyMaker.make("mallOrderCancelLock", orderId);
-                if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
-                    return;
-                }
+        long userId = mallOrder.getUserId();
+        long orderId = mallOrder.getOrderId();
+        String orderNo = mallOrder.getOrderNo();
+        if (cancelStatus == YanXuanCancelStatus.ALLOWED) {
+            String lockKey = keyMaker.make("mallOrderCancelLock", orderId);
+            if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+                return;
+            }
+            transactionSupport.doWithTransaction(() -> {
                 // free inventory
                 List<MallOrderDetail> mallOrderDetails = mallOrderDetailService.getMallOrderDetails(userId, orderId);
                 for (MallOrderDetail orderDetail : mallOrderDetails) {
                     mallSkuService.incInventory(orderDetail.getSkuId(), orderDetail.getBuyCount());
                 }
                 // refund if paid
-                if (mallOrder.isPaid() && mallRefundService.notRefunded(userId, orderNo)) {
+                if (mallOrder.isPaid() && refundTradeService.notRefunded(userId, orderNo)) {
                     int money = mallOrder.getOrderMoney() + mallOrder.getExpFee();
                     RefundRequest refundRequest = new RefundRequest();
                     refundRequest.setUserId(userId).setReason(reason).setTradeNo(mallOrder.getOrderNo())
@@ -284,15 +288,15 @@ public class MallOrderFacade implements MallMessageListener {
                         mallOrderService.updateMallOrderAsCanceled(orderId, reason);
                     }
                 }
-                nkvService.remove(lockKey);
-            } else if (cancelStatus == YanXuanCancelStatus.AUDIT) {
-                mallOrderService.updateMallOrderAsCancelAudit(orderId, reason);
-            } else if (cancelStatus == YanXuanCancelStatus.NOT_ALLOWED) {
-                if (mallOrder.getTradeStatus() != TradeStatus.CLOSE) {
-                    mallOrderService.updateOrderAsDelivered(orderId);
-                }
+            });
+            nkvService.remove(lockKey);
+        } else if (cancelStatus == YanXuanCancelStatus.AUDIT) {
+            mallOrderService.updateMallOrderAsCancelAudit(orderId, reason);
+        } else if (cancelStatus == YanXuanCancelStatus.NOT_ALLOWED) {
+            if (mallOrder.getTradeStatus() != TradeStatus.CLOSE) {
+                mallOrderService.updateOrderAsDelivered(orderId);
             }
-        });
+        }
     }
 
     @Override
