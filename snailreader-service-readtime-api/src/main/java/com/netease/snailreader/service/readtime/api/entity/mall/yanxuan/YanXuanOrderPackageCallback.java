@@ -3,9 +3,6 @@ package com.netease.snailreader.service.readtime.api.entity.mall.yanxuan;
 import java.io.Serializable;
 import java.util.List;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.netease.snailreader.service.readtime.api.util.Util;
-
 /**
  * @author xuqiang
  * @since 2019-03-04

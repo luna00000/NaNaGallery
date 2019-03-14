@@ -19,6 +19,7 @@ import com.netease.snailreader.common.component.pay.weixin.WeixinpayClose;
 import com.netease.snailreader.common.component.task.ScheduledTask;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResponse;
+import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderDetailService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
@@ -35,7 +36,7 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail
  * @since 2019-03-08
  */
 @Component
-public class CloseMallOrderTask {
+public class MallOrderTask {
     private static final Logger logger = LoggerFactory.getLogger("MALL");
 
     @Autowired
@@ -55,6 +56,9 @@ public class CloseMallOrderTask {
 
     @Autowired
     private YanXuanService yanXuanService;
+
+    @Autowired
+    private MallOrderFacade mallOrderFacade;
 
     /**
      * 两个小时内未付款自动关闭订单
@@ -89,7 +93,7 @@ public class CloseMallOrderTask {
      */
     @ScheduledTask
     @Scheduled(cron = "0 15 */6 * * ?")
-    public void received() {
+    public void autoReceive() {
         logger.info("start order auto receive task");
         long time = System.currentTimeMillis() - (CommonConfig.DEV_MODE ? Duration.ofDays(3).toMillis()
                                                                         : Duration.ofDays(30).toMillis());
@@ -105,12 +109,46 @@ public class CloseMallOrderTask {
                 break;
             }
             for (MallOrder order : orders) {
-                mallOrderService.updateMallOrderAsReceived(order.getOrderId());
+                try {
+                    mallOrderFacade.confirmOrder(order.getOrderId());
+                    TimeUnit.SECONDS.sleep(1);
+                } catch (Exception ex) {
+                    logger.error("auto receive order fail, orderId: {}", order.getOrderId());
+                }
             }
             count += orders.size();
             anchor = orders.get(orders.size() - 1).getOrderId();
         }
         logger.info("end order auto receive task, count: {}", count);
+    }
+
+    /**
+     * 尝试取消CREATED状态的严选订单
+     */
+    // @ScheduledTask
+    // @Scheduled(cron = "0 30 1 * * ?")
+    public void freeInventory() {
+        long anchor = 0;
+        while (true) {
+            SqlPageQuery sqlPageQuery = new SqlPageQuery(1, 1000);
+            sqlPageQuery.setPageLimit(false);
+            sqlPageQuery.whereEquals("tradeStatus", TradeStatus.CREATE).andEquals("status", 0)
+                        .andGreaterThan("orderId", anchor).orderAsc("orderId");
+            List<MallOrder> orders = mallOrderService.getMallOrders(sqlPageQuery);
+            if (orders.isEmpty()) {
+                break;
+            }
+            for (MallOrder order : orders) {
+                try {
+                    YanXuanOrderCancelResponse response = yanXuanService.cancelOrder(order.getOrderIdInString());
+                    TimeUnit.SECONDS.sleep(1);
+                    // success update status = 1
+                } catch (Exception ex) {
+                    logger.error("");
+                }
+            }
+            anchor = orders.get(orders.size() - 1).getOrderId();
+        }
     }
 
     private void closeOrders(List<MallOrder> orders) {
@@ -120,7 +158,7 @@ public class CloseMallOrderTask {
                 int result = closePlatformTrade(order);
                 if (result != 0) {
                     if (result == -1) {
-                        logger.error("close mallUnpaidOrder fail, orderId:{}", orderId);
+                        logger.error("close mallUnpaidOrder fail, orderId: {}", orderId);
                     }
                     return;
                 }

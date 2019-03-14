@@ -282,9 +282,11 @@ public class YanXuanRequestService {
         String method = "/callbackDeliveryOrder";
         // String method = "/callbackCancelOrder";
         Map<String, String> params = new HashMap<>();
-        params.put("orderId", "267");
-        BaseYanXuanResponse response = service.mockRequest(method, params);
-        System.out.println(JacksonUtil.toPrettyString(response));
+        params.put("orderId", "890");
+        // BaseYanXuanResponse response = service.mockRequest(method, params);
+        // System.out.println(JacksonUtil.toPrettyString(response));
+        // YanXuanExpressResponse response1 = service.getExpress("890", "5001465319", "EMS", "849816");
+        // System.out.println(JacksonUtil.toPrettyString(response1));
         /*
         service.registerCallbackMethods("yanxuan.callback.order.cancel", "yanxuan.notification.order.delivered",
                                         "yanxuan.notification.order.exceptional",
