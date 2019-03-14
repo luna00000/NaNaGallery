@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
@@ -20,6 +21,7 @@ import com.netease.snailreader.service.readtime.api.MallService;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderExpress;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest;
+import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderSkuDetail;
 import com.netease.snailreader.service.readtime.api.entity.mall.MallRefundRequest;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.BaseYanXuanResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanApplySku;
@@ -47,6 +49,7 @@ import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatu
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallRefund;
+import com.netease.snailreader.service.readtime.impl.task.MallOrderTask;
 import com.netease.snailreader.service.readtime.impl.util.MallUtil;
 
 /**
@@ -78,6 +81,11 @@ public class MallServiceImpl extends PaySupport implements MallService {
     @Autowired
     private TransactionSupport transactionSupport;
 
+    /**
+     * 如遇到下单错误，无法确认严选那边下单是否成功，需要在定时任务中取消严选订单，释放严选库存
+     *
+     * @see MallOrderTask#freeCreatedOrders()
+     */
     @Override
     public long createOrder(MallOrderRequest orderRequest) throws MallException {
         MallOrder order = mallOrderFacade.createOrder(orderRequest);
@@ -88,8 +96,14 @@ public class MallServiceImpl extends PaySupport implements MallService {
         } catch (IOException ex) {
             throw new MallNetworkException(ex);
         }
+        if (!response.isSuccess()) {
+            // 这里不用保证与整体的事务性，如果失败也可通过库存同步来释放库存
+            Map<String, Integer> skuCountMap = orderRequest.getSkuDetails().stream().collect(
+                    Collectors.toMap(MallOrderSkuDetail::getSkuId, MallOrderSkuDetail::getBuyCount));
+            mallOrderFacade.freeInternalInventory(skuCountMap);
+        }
         MallUtil.handleYanXuanResponse(response);
-        mallOrderService.updateMallOrderAsUnpaid(order.getOrderId());
+        mallOrderService.updateOrderAsUnpaid(order.getOrderId());
         return order.getOrderId();
     }
 

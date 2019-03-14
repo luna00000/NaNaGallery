@@ -7,7 +7,7 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  */
 public enum RefundType implements IntEnum {
 
-    USER_CANCEL_ORDER(1),
+    ORDER_CANCEL(1),
 
     AFTER_SALE_REFUND(2),
 
