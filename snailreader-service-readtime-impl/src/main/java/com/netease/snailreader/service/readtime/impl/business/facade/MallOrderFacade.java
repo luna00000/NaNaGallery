@@ -401,10 +401,14 @@ public class MallOrderFacade implements MallMessageListener {
                                                      express.getExpressCompany(),
                                                      express.getExpressNo());
             } catch (IOException ex) {
+                logger.warn("pull express from yanxuan encounter exception", ex);
                 nkvService.remove(lockKey);
-                throw new MallNetworkException(ex);
+                continue;
             }
-            MallUtil.handleYanXuanResponse(response);
+            if (!response.isSuccess()) {
+                // 其他接口错误这里不外抛
+                continue;
+            }
             YanXuanExpressResult expressResult = response.getParsedResult();
             if (expressResult != null && CollectionUtils.isNotEmpty(expressResult.getContent())) {
                 mallOrderExpressService.updateExpressTrack(express);
@@ -427,6 +431,11 @@ public class MallOrderFacade implements MallMessageListener {
                 response = yanXuanService.confirmReceived(String.valueOf(orderId), orderPackage.getPackageId());
             } catch (IOException ex) {
                 throw new MallNetworkException(ex);
+            }
+            if (response.getCode() == 20110) {
+                // 包裹尚未发货, 不能确认收货，这个放到定时任务中处理
+                logger.warn("package not delivered, can't confirmed, packageId: {}", orderPackage.getPackageId());
+                continue;
             }
             MallUtil.handleYanXuanResponse(response);
             orderPackage.setConfirmTime(time);

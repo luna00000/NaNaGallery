@@ -2,7 +2,6 @@ package com.netease.snailreader.service.readtime;
 
 import java.io.IOException;
 
-import org.eclipse.jetty.util.IO;
 import org.junit.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -25,7 +24,7 @@ import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayConfig;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayConfig;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayPayHelper;
-import com.netease.snailreader.service.readtime.impl.task.CloseMallOrderTask;
+import com.netease.snailreader.service.readtime.impl.task.MallOrderTask;
 
 /**
  * @author xuqiang
@@ -48,7 +47,7 @@ public class PayTest extends BaseTest {
     private PayService payService;
 
     @Autowired
-    private CloseMallOrderTask closeMallOrderTask;
+    private MallOrderTask mallOrderTask;
 
     @Autowired
     private AlipayClose alipayClose;
@@ -111,7 +110,7 @@ public class PayTest extends BaseTest {
 
     @Test
     public void payClose() {
-        closeMallOrderTask.close();
+        mallOrderTask.close();
     }
 
     @Test
