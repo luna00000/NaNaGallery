@@ -56,7 +56,7 @@ public class YanXuanOrderPackage implements Serializable {
     }
 
     public long getExpCreateTimeMills() {
-        return Util.parseTime(getExpCreateTime(), "yyyy-MM-dd hh:mm:ss");
+        return Util.parseTime(getExpCreateTime(), "yyyy-MM-dd HH:mm:ss");
     }
 
     public void setExpCreateTime(String expCreateTime) {
@@ -68,7 +68,7 @@ public class YanXuanOrderPackage implements Serializable {
     }
 
     public long getConfirmTimeMills() {
-        return Util.parseTime(getConfirmTime(), "yyyy-MM-dd hh:mm:ss");
+        return Util.parseTime(getConfirmTime(), "yyyy-MM-dd HH:mm:ss");
     }
 
     public void setConfirmTime(String confirmTime) {

@@ -4,8 +4,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.sql.SqlInsert;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
 import com.netease.snailreader.service.readtime.impl.constant.RefundStatus;
+import com.netease.snailreader.service.readtime.impl.constant.RefundType;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.RefundTradeMapper;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 
@@ -32,12 +34,15 @@ public class RefundTradeService {
         refundTradeMapper.update(sqlUpdate, refundTrade);
     }
 
-    public void updateRefundStatus(String refundNo, RefundStatus status) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("refundStatus", status.getIntValue())
-                                             .whereEquals("refundNo", refundNo);
-        int count = refundTradeMapper.update(sqlUpdate, null);
-        if (count != 1) {
-            throw new IllegalStateException("update refund status error");
-        }
+    public int updateByRefundNo(RefundTrade refundTrade, String... fields) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields(fields).whereEquals("refundNo", refundTrade.getRefundNo());
+        return refundTradeMapper.update(sqlUpdate, refundTrade);
+    }
+
+    public boolean notRefunded(long userId, String tradeNo) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("tradeNo", tradeNo)
+                                          .andEquals("refundType", RefundType.ORDER_CANCEL)
+                                          .andEquals("refundStatus", RefundStatus.SUCCESS);
+        return refundTradeMapper.count(sqlQuery) == 0;
     }
 }

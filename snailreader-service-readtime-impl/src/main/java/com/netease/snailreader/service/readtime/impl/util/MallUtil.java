@@ -5,6 +5,9 @@ import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.BaseYanX
 import com.netease.snailreader.service.readtime.api.exception.MallException;
 import com.netease.snailreader.service.readtime.api.exception.MallInvalidAddressException;
 import com.netease.snailreader.service.readtime.api.exception.MallNetworkException;
+import com.netease.snailreader.service.readtime.api.exception.MallResourceNotFoundException;
+import com.netease.snailreader.service.readtime.api.exception.MallSkuNotFoundException;
+import com.netease.snailreader.service.readtime.api.exception.MallSkuOutOfStockException;
 
 /**
  * @author xuqiang
@@ -20,8 +23,16 @@ public class MallUtil {
         String msg = getErrorMsg(response);
         if (code >= 400 && code <= 500) {
             throw new MallNetworkException(msg);
+        } else if (code == 10016 || code == 19999 || (code >= 20001 && code <= 20005)) {
+            throw new MallNetworkException(msg);
+        } else if (code == 20103 || code == 20104) {
+            throw new MallSkuNotFoundException(msg);
+        } else if (code == 20108 || code == 10501) {
+            throw new MallResourceNotFoundException(msg);
         } else if (code == 20109 || code == 20115) {
             throw new MallInvalidAddressException(msg);
+        } else if (code == 20203) {
+            throw new MallSkuOutOfStockException(msg);
         } else {
             throw new MallException(msg);
         }

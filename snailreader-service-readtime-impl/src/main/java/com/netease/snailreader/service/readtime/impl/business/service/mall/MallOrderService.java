@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+import org.apache.commons.collections.CollectionUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,13 +38,17 @@ public class MallOrderService {
     }
 
     public MallOrder getMallOrder(String orderNo) {
-        SqlQuery sqlQuery = new SqlQuery().whereEquals("orderNo", orderNo).andEquals("status", 0);
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("orderNo", orderNo);
         return mallOrderMapper.selectOne(sqlQuery);
     }
 
     public MallOrder getMallOrder(long orderId) {
         SqlQuery sqlQuery = new SqlQuery().whereEquals("orderId", orderId).andEquals("status", 0);
         return mallOrderMapper.selectOne(sqlQuery);
+    }
+
+    public List<MallOrder> getMallOrders(SqlPageQuery sqlPageQuery) {
+        return mallOrderMapper.partiallySelectList(sqlPageQuery);
     }
 
     public void updateTradeStatus(long orderId, TradeStatus targetStatus, Collection<TradeStatus> updatableStatus,
@@ -65,11 +70,11 @@ public class MallOrderService {
         updateTradeStatus(orderId, targetStatus, Collections.singleton(sourceStatus), checkCount);
     }
 
-    public void updateMallOrderAsUnpaid(long orderId) {
+    public void updateOrderAsUnpaid(long orderId) {
         updateTradeStatus(orderId, TradeStatus.UNPAID, TradeStatus.CREATE, true);
     }
 
-    public void updateMallOrderAsPaid(MallOrder mallOrder) {
+    public void updateOrderAsPaid(MallOrder mallOrder) {
         long orderId = mallOrder.getOrderId();
         SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "payTime", "payNo")
                                              .whereEquals("orderId", orderId)
@@ -81,9 +86,24 @@ public class MallOrderService {
         }
     }
 
-    public void updateMallOrderAsDelivered(long orderId) {
+    public void updateCancelToPaid(long orderId) {
+        List<TradeStatus> tradeStatuses = Lists.newArrayList(TradeStatus.CANCEL_AUDIT, TradeStatus.PAID);
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", TradeStatus.PAID)
+                                             .whereEquals("orderId", orderId)
+                                             .andIn("tradeStatus", tradeStatuses);
+        int count = mallOrderMapper.update(sqlUpdate, null);
+        if (count != 1) {
+            logger.error("update mall order tradeStatus from cancel to paid error, orderId: {}, updatedCount: {}",
+                         orderId, count);
+            throw new IllegalStateException("update mall order tradeStatus from cancel to paid error");
+        }
+    }
+
+    public void updateOrderAsDelivered(long orderId) {
+        List<TradeStatus> updatableStatuses = Lists
+                .newArrayList(TradeStatus.PAID, TradeStatus.CANCEL_AUDIT, TradeStatus.DELIVERED);
         SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "deliveredTime").whereEquals("orderId", orderId)
-                                             .andEquals("tradeStatus", TradeStatus.PAID);
+                                             .andIn("tradeStatus", updatableStatuses);
         MallOrder mallOrder = new MallOrder();
         mallOrder.setTradeStatus(TradeStatus.DELIVERED);
         mallOrder.setDeliveredTime(System.currentTimeMillis());
@@ -134,7 +154,7 @@ public class MallOrderService {
 
     public void updateMallOrderAsChannelCancel(long orderId, String reason) {
         List<TradeStatus> updatableStatus = Lists
-                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT,
+                .newArrayList(TradeStatus.CREATE, TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT,
                               TradeStatus.CHANNEL_CANCEL);
         updateStatusWithReason(orderId, reason, TradeStatus.CHANNEL_CANCEL, updatableStatus);
     }
@@ -150,7 +170,12 @@ public class MallOrderService {
         updateStatusWithReason(orderId, "系统定时关闭", TradeStatus.CLOSE, updatableStatus);
     }
 
-    public List<MallOrder> getMallOrders(SqlPageQuery sqlPageQuery) {
-        return mallOrderMapper.partiallySelectList(sqlPageQuery);
+    public int updateCreatedOrdersAsDeleted(Collection<Long> orderIds) {
+        if (CollectionUtils.isEmpty(orderIds)) {
+            return 0;
+        }
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("status", 1).whereIn("orderId", orderIds)
+                                             .andEquals("status", 0);
+        return mallOrderMapper.update(sqlUpdate, null);
     }
 }

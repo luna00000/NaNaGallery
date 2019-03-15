@@ -14,6 +14,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.mall.MallO
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderPackage;
+import com.netease.snailreader.service.readtime.impl.task.MallOrderTask;
 
 /**
  * @author xuqiang
@@ -32,6 +33,9 @@ public class MallOrderTest extends BaseTest {
 
     @Autowired
     private MallOrderService mallOrderService;
+
+    @Autowired
+    private MallOrderTask mallOrderTask;
 
     @Test
     public void test() {
@@ -88,5 +92,15 @@ public class MallOrderTest extends BaseTest {
     @Test
     public void test8() {
         mallOrderFacade.confirmOrder(409);
+    }
+
+    @Test
+    public void test9() {
+        mallOrderTask.freeCreatedOrders();
+    }
+
+    @Test
+    public void test10() {
+        mallOrderTask.autoReceivePackage();
     }
 }

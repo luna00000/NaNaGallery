@@ -279,11 +279,15 @@ public class YanXuanRequestService {
         service.appKey = "5e487f5a99c3402db20b335751b08927";
         service.appSecret = "e7d67de9530a44cc86ccf1300c8e1f0e";
 
-        String method = "/callbackDeliveryOrder";
+        // String method = "/callbackDeliveryOrder";
         // String method = "/callbackCancelOrder";
-        Map<String, String> params = new HashMap<>();
-        params.put("orderId", "267");
-        BaseYanXuanResponse response = service.mockRequest(method, params);
+        // Map<String, String> params = new HashMap<>();
+        // params.put("orderId", "890");
+        // BaseYanXuanResponse response = service.mockRequest(method, params);
+        // System.out.println(JacksonUtil.toPrettyString(response));
+        // YanXuanExpressResponse response1 = service.getExpress("890", "5001465319", "EMS", "849816");
+        // System.out.println(JacksonUtil.toPrettyString(response1));
+        BaseYanXuanResponse response = service.confirmReceived("8999", "500146531912");
         System.out.println(JacksonUtil.toPrettyString(response));
         /*
         service.registerCallbackMethods("yanxuan.callback.order.cancel", "yanxuan.notification.order.delivered",
