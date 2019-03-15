@@ -86,6 +86,19 @@ public class MallOrderService {
         }
     }
 
+    public void updateCancelToPaid(long orderId) {
+        List<TradeStatus> tradeStatuses = Lists.newArrayList(TradeStatus.CANCEL_AUDIT, TradeStatus.PAID);
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", TradeStatus.PAID)
+                                             .whereEquals("orderId", orderId)
+                                             .andIn("tradeStatus", tradeStatuses);
+        int count = mallOrderMapper.update(sqlUpdate, null);
+        if (count != 1) {
+            logger.error("update mall order tradeStatus from cancel to paid error, orderId: {}, updatedCount: {}",
+                         orderId, count);
+            throw new IllegalStateException("update mall order tradeStatus from cancel to paid error");
+        }
+    }
+
     public void updateOrderAsDelivered(long orderId) {
         List<TradeStatus> updatableStatuses = Lists
                 .newArrayList(TradeStatus.PAID, TradeStatus.CANCEL_AUDIT, TradeStatus.DELIVERED);

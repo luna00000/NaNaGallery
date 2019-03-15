@@ -98,4 +98,9 @@ public class MallOrderTest extends BaseTest {
     public void test9() {
         mallOrderTask.freeCreatedOrders();
     }
+
+    @Test
+    public void test10() {
+        mallOrderTask.autoReceivePackage();
+    }
 }

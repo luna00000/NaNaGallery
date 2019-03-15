@@ -284,7 +284,6 @@ public class PayCallbackSupport extends PaySupport {
             logger.error("order money not match, orderNo: {}", orderNo);
             return result;
         }
-        // 两个可能风险暂未处理：1. 收到回调时订单已关闭，2. 同一笔订单重复支付
         if (order.getTradeStatus() != TradeStatus.UNPAID) {
             logger.error("mall trade tradeStatus not expected, expected: UNPAID, actual: {}, tradeNo: {}",
                          order.getTradeStatus(), orderNo);

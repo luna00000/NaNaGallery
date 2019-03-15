@@ -20,9 +20,11 @@ import com.netease.snailreader.common.component.pay.weixin.WeixinpayClose;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.task.ScheduledTask;
 import com.netease.snailreader.service.readtime.api.YanXuanService;
+import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.BaseYanXuanResponse;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanOrderCancelResponse;
 import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderDetailService;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderPackageService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallSkuService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
@@ -30,8 +32,10 @@ import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
+import com.netease.snailreader.service.readtime.impl.constant.YanXuanPackageStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderPackage;
 
 /**
  * @author xuqiang
@@ -54,6 +58,9 @@ public class MallOrderTask {
     private MallOrderDetailService mallOrderDetailService;
 
     @Autowired
+    private MallOrderPackageService mallOrderPackageService;
+
+    @Autowired
     private MallSkuService mallSkuService;
 
     @Autowired
@@ -64,12 +71,13 @@ public class MallOrderTask {
 
     /**
      * 两个小时内未付款自动关闭订单
+     * 关闭订单的时间较payExpireTime延后一分钟，避免用户支付后订单被关闭
      */
     @ScheduledTask
     @Scheduled(cron = "0 */10 * * * ?")
     public void closeUnpaidOrders() {
         logger.info("start mall unpaid order close task");
-        long time = System.currentTimeMillis();
+        long time = System.currentTimeMillis() - Duration.ofMinutes(1).toMillis();
         int count = 0;
         long anchor = 0;
         while (true) {
@@ -89,40 +97,6 @@ public class MallOrderTask {
             anchor = orders.get(orders.size() - 1).getOrderId();
         }
         logger.info("end mall unpaid order close task, count: {}", count);
-    }
-
-    /**
-     * 发货30天后自动收货
-     */
-    @ScheduledTask
-    @Scheduled(cron = "0 15 */6 * * ?")
-    public void autoReceive() {
-        logger.info("start order auto receive task");
-        long time = System.currentTimeMillis() - (CommonConfig.DEV_MODE ? Duration.ofDays(3).toMillis()
-                                                                        : Duration.ofDays(30).toMillis());
-        int count = 0;
-        long anchor = 0;
-        while (true) {
-            SqlQuery sqlQuery = new SqlQuery().columns("orderId", "userId", "tradeStatus", "deliveredTime")
-                                              .whereLessThanEquals("deliveredTime", time)
-                                              .andEquals("tradeStatus", TradeStatus.DELIVERED)
-                                              .andGreaterThan("orderId", anchor).orderAsc("orderId");
-            List<MallOrder> orders = mallOrderService.getMallOrders(sqlQuery.pageQuery(1, 1000, false));
-            if (orders.isEmpty()) {
-                break;
-            }
-            for (MallOrder order : orders) {
-                try {
-                    mallOrderFacade.confirmOrder(order.getOrderId());
-                    TimeUnit.SECONDS.sleep(1);
-                } catch (Exception ex) {
-                    logger.error("auto receive order fail, orderId: {}", order.getOrderId());
-                }
-            }
-            count += orders.size();
-            anchor = orders.get(orders.size() - 1).getOrderId();
-        }
-        logger.info("end order auto receive task, count: {}", count);
     }
 
     /**
@@ -163,6 +137,82 @@ public class MallOrderTask {
             freeCount += updatedCount;
         }
         logger.info("end free created mall order, need free count: {}, freed count: {}", count, freeCount);
+    }
+
+    /**
+     * 发货30天后自动收货
+     */
+    @ScheduledTask
+    @Scheduled(cron = "0 15 */6 * * ?")
+    public void autoReceive() {
+        logger.info("start order auto receive task");
+        long time = System.currentTimeMillis() -
+                    (CommonConfig.DEV_MODE ? Duration.ofDays(3).toMillis() : Duration.ofDays(30).toMillis());
+        int count = 0;
+        long anchor = 0;
+        while (true) {
+            SqlQuery sqlQuery = new SqlQuery().columns("orderId", "userId", "tradeStatus", "deliveredTime")
+                                              .whereLessThanEquals("deliveredTime", time)
+                                              .andEquals("tradeStatus", TradeStatus.DELIVERED)
+                                              .andGreaterThan("orderId", anchor).orderAsc("orderId");
+            List<MallOrder> orders = mallOrderService.getMallOrders(sqlQuery.pageQuery(1, 1000, false));
+            if (orders.isEmpty()) {
+                break;
+            }
+            for (MallOrder order : orders) {
+                try {
+                    mallOrderFacade.confirmOrder(order.getOrderId());
+                    TimeUnit.SECONDS.sleep(1);
+                } catch (Exception ex) {
+                    logger.error("auto receive order fail, orderId: {}", order.getOrderId());
+                }
+            }
+            count += orders.size();
+            anchor = orders.get(orders.size() - 1).getOrderId();
+        }
+        logger.info("end order auto receive task, count: {}", count);
+    }
+
+    /**
+     * 用户确认收货时严选时尚有package未发货，这种情况按30天后自动收货逻辑处理
+     */
+    @ScheduledTask
+    @Scheduled(cron = "0 10 4 * * ?")
+    public void autoReceivePackage() {
+        logger.info("start order package auto receive task");
+        long curTime = System.currentTimeMillis();
+        long time = curTime - (CommonConfig.DEV_MODE ? Duration.ofDays(4).toMillis() : Duration.ofDays(31).toMillis());
+        long minTime =
+                curTime - (CommonConfig.DEV_MODE ? Duration.ofDays(9).toMillis() : Duration.ofDays(36).toMillis());
+        long anchor = 0;
+        while (true) {
+            SqlQuery sqlQuery = new SqlQuery().whereLessThanEquals("expCreateTime", time)
+                                              .andGreaterThan("expCreateTime", minTime)
+                                              .andEquals("packageStatus", YanXuanPackageStatus.START_DELIVERY)
+                                              .andGreaterThan("createTime", anchor).orderAsc("createTime");
+            List<MallOrderPackage> mallOrderPackages = mallOrderPackageService
+                    .partiallyGetPackages(sqlQuery.pageQuery(1, 500, false));
+            if (mallOrderPackages.isEmpty()) {
+                break;
+            }
+            for (MallOrderPackage orderPackage : mallOrderPackages) {
+                BaseYanXuanResponse response;
+                try {
+                    response = yanXuanService
+                            .confirmReceived(String.valueOf(orderPackage.getOrderId()), orderPackage.getPackageId());
+                    if (response.isSuccess()) {
+                        orderPackage.setPackageStatus(YanXuanPackageStatus.WAITING_COMMENT.getStringValue());
+                        orderPackage.setConfirmTime(System.currentTimeMillis());
+                        mallOrderPackageService.updatePackageAsConfirmed(orderPackage);
+                    }
+                    TimeUnit.SECONDS.sleep(1);
+                } catch (Exception ex) {
+                    logger.error("auto receive order package fail", ex);
+                }
+            }
+            anchor = mallOrderPackages.get(mallOrderPackages.size() - 1).getCreateTime();
+        }
+        logger.info("end order package auto receive task");
     }
 
     private void closeOrders(List<MallOrder> orders) {

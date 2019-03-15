@@ -2,7 +2,6 @@ package com.netease.snailreader.service.readtime.impl.business.service.mall;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.slf4j.Logger;
@@ -10,7 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.google.common.collect.Sets;
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
@@ -74,5 +73,9 @@ public class MallOrderPackageService {
     public List<MallOrderPackage> getPackages(long orderId) {
         SqlQuery sqlQuery = new SqlQuery().whereEquals("orderId", orderId);
         return mallOrderPackageMapper.partiallySelectListNoLimit(sqlQuery);
+    }
+
+    public List<MallOrderPackage> partiallyGetPackages(SqlPageQuery sqlPageQuery) {
+        return mallOrderPackageMapper.partiallySelectList(sqlPageQuery);
     }
 }

@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.google.common.collect.Lists;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.message.SendMessage;
@@ -88,6 +89,8 @@ public class MallOrderFacade implements MallMessageListener {
     private static final Logger mallLogger = LoggerFactory.getLogger("MALL_MESSAGE");
 
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(MallOrderFacade.class);
+
+    private static final List<String> DELIVERED_KEYWORDS = Lists.newArrayList("拣货", "出库", "出仓", "打包", "发货");
 
     @Autowired
     private MallOrderService mallOrderService;
@@ -209,7 +212,7 @@ public class MallOrderFacade implements MallMessageListener {
             return;
         }
         YanXuanCancelStatus status = YanXuanCancelStatus.parse(callback.getCancelStatus());
-        doOrderCancel(mallOrder, status, false, mallOrder.getCancelReason());
+        doOrderCancel(mallOrder, status, false, mallOrder.getCancelReason(), callback.getRejectReason());
     }
 
     @Override
@@ -247,11 +250,14 @@ public class MallOrderFacade implements MallMessageListener {
             mallLogger.error("mallOrder not found, orderId: {}", exceptionInfo.getOrderId());
             return;
         }
-        doOrderCancel(mallOrder, YanXuanCancelStatus.ALLOWED, true, "由于系统原因，此订单已被取消，具体原因请咨询客服");
+        doOrderCancel(mallOrder, YanXuanCancelStatus.ALLOWED, true, "由于系统原因，此订单已被取消，具体原因请咨询客服", null);
     }
 
     public void doOrderCancel(MallOrder mallOrder, YanXuanCancelStatus cancelStatus, boolean channelCancel,
-                              String reason) {
+                              String reason, String rejectReason) {
+        if (mallOrder.getTradeStatus() == TradeStatus.CLOSE || mallOrder.getTradeStatus() == TradeStatus.CREATE) {
+            return;
+        }
         long userId = mallOrder.getUserId();
         long orderId = mallOrder.getOrderId();
         String orderNo = mallOrder.getOrderNo();
@@ -280,22 +286,20 @@ public class MallOrderFacade implements MallMessageListener {
                 if (channelCancel) {
                     mallOrderService.updateMallOrderAsChannelCancel(orderId, reason);
                 } else {
-                    // 未支付订单自动关闭任务会取消订单, 尚不清楚未支付订单取消时是否有审核的状态,这里当做可能有审核状态来处理
-                    // 两个定时任务中涉及到这种状态MallOrderTask#freeCreatedOrders(), MallOrderTask#closeUnpaidOrders()
-                    if (mallOrder.getTradeStatus() == TradeStatus.CREATE) {
-                        mallOrderService.updateCreatedOrdersAsDeleted(Collections.singletonList(orderId));
-                    } else if (mallOrder.getTradeStatus() != TradeStatus.CLOSE) {
-                        mallOrderService.updateMallOrderAsCanceled(orderId, reason);
-                    }
+                    mallOrderService.updateMallOrderAsCanceled(orderId, reason);
                 }
             });
             nkvService.remove(lockKey);
         } else if (cancelStatus == YanXuanCancelStatus.AUDIT) {
             mallOrderService.updateMallOrderAsCancelAudit(orderId, reason);
         } else if (cancelStatus == YanXuanCancelStatus.NOT_ALLOWED) {
-            if (mallOrder.getTradeStatus() != TradeStatus.CLOSE) {
+            if (DELIVERED_KEYWORDS.stream().anyMatch(rejectReason::contains)) {
                 mallOrderService.updateOrderAsDelivered(orderId);
+            } else if (mallOrder.getTradeStatus() != TradeStatus.PAID) {
+                mallOrderService.updateCancelToPaid(orderId);
             }
+        } else {
+            mallLogger.error("mall order cancel status not recognized, cancelStatus: {}", cancelStatus);
         }
     }
 
@@ -452,19 +456,29 @@ public class MallOrderFacade implements MallMessageListener {
         }
         long time = System.currentTimeMillis();
         for (MallOrderPackage orderPackage : orderPackages) {
+            if (YanXuanPackageStatus.WAITING_COMMENT.getStringValue()
+                                                    .equalsIgnoreCase(orderPackage.getPackageStatus())) {
+                continue;
+            }
+            String packageId = orderPackage.getPackageId();
             BaseYanXuanResponse response;
             try {
-                response = yanXuanService.confirmReceived(String.valueOf(orderId), orderPackage.getPackageId());
+                response = yanXuanService.confirmReceived(String.valueOf(orderId), packageId);
             } catch (IOException ex) {
                 throw new MallNetworkException(ex);
             }
             if (response.getCode() == 20110) {
-                // 包裹尚未发货, 不能确认收货，这个放到定时任务中处理
-                logger.warn("package not delivered, can't confirmed, packageId: {}", orderPackage.getPackageId());
+                // 严选包裹尚未发货, 这种情况发生的概率应该很低，在定时任务中再通知
+                logger.warn("package not delivered, can't confirmed, packageId: {}", packageId);
                 continue;
+            } else if (response.getCode() == 10501 || response.getCode() == 20108) {
+                // 严选未找到订单或包裹信息, 这种情况不应当发生，如果发生了当做已确认处理
+                logger.warn("order or package not found in yanxuan, orderId: {}, packageId: {}", orderId, packageId);
+            } else {
+                MallUtil.handleYanXuanResponse(response);
             }
-            MallUtil.handleYanXuanResponse(response);
             orderPackage.setConfirmTime(time);
+            orderPackage.setPackageStatus(YanXuanPackageStatus.WAITING_COMMENT.getStringValue());
             mallOrderPackageService.updatePackageAsConfirmed(orderPackage);
         }
         mallOrderService.updateMallOrderAsReceived(orderId);
