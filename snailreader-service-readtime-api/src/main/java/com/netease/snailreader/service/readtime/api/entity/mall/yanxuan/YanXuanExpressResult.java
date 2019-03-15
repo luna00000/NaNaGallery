@@ -54,7 +54,7 @@ public class YanXuanExpressResult implements Serializable {
         }
 
         public long getTimeMills() {
-            return Util.parseTime(time, "yyyy-MM-dd hh:mm:ss");
+            return Util.parseTime(time, "yyyy-MM-dd HH:mm:ss");
         }
 
         public void setTime(String time) {
