@@ -1,7 +1,6 @@
 package com.netease.snailreader.service.readtime.impl.business.message.listener.mall;
 
 import java.util.List;
-import java.util.Map;
 
 import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
@@ -15,8 +14,6 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.netease.snailreader.common.component.uri.UriParams;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.common.util.NumberUtil;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExceptionInfo;
@@ -255,8 +252,8 @@ public class MallMessageListeners extends BaseListener {
         String body = getMessageBody(message);
         YanXuanOrderRefundResult refundResult = null;
         try {
-            refundResult = JacksonUtil.readValue(JacksonUtil.readTree(body).get("refundResult").asText(),
-                                                 YanXuanOrderRefundResult.class);
+            refundResult = JacksonUtil
+                    .readValue(JacksonUtil.readTree(body).get("refundResult").asText(), YanXuanOrderRefundResult.class);
         } catch (Exception e) {
             logger.error("error parse message:{}", message, e);
             return;

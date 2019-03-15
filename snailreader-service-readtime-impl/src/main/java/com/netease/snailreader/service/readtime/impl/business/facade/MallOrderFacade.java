@@ -444,8 +444,7 @@ public class MallOrderFacade implements MallMessageListener {
             YanXuanExpressResponse response;
             try {
                 response = yanXuanService.getExpress(String.valueOf(express.getOrderId()), express.getPackageId(),
-                                                     express.getExpressCompany(),
-                                                     express.getExpressNo());
+                                                     express.getExpressCompany(), express.getExpressNo());
             } catch (IOException ex) {
                 logger.warn("pull express from yanxuan encounter exception", ex);
                 nkvService.remove(lockKey);
