@@ -31,6 +31,7 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanOrderRefundResult;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundExpressConfirm;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundReject;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundSystemCancel;
 
 /**
@@ -295,6 +296,34 @@ public class MallMessageListeners extends BaseListener {
         if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
                 listener.onRefundCancel(refundCancel);
+            }
+        }
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.MallMessageListeners.onRefundReject",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "yanxuan.notification.order.refund.reject"))
+    public void onRefundReject(Message message) {
+        String body = getMessageBody(message);
+        YanXuanRefundReject refundReject = null;
+        try {
+            refundReject = JacksonUtil
+                    .readValue(JacksonUtil.readTree(body).get("rejectInfo").asText(), YanXuanRefundReject.class);
+        } catch (Exception e) {
+            logger.error("error parse message:{}", message, e);
+            return;
+        }
+        if (refundReject == null) {
+            logger.error("invalid YanXuanRefundReject, message: {}", body);
+            return;
+        }
+        if (mallMessageListeners != null) {
+            for (MallMessageListener listener : mallMessageListeners) {
+                listener.onRefundReject(refundReject);
             }
         }
     }
