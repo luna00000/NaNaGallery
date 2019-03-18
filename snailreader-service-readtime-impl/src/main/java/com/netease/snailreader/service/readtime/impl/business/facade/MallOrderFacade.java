@@ -73,6 +73,7 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallRefundResul
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanOrderRefundResult;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundExpressConfirm;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundReject;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundSystemCancel;
 import com.netease.snailreader.service.readtime.impl.util.MallUtil;
 
@@ -350,6 +351,13 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Override
     public void onRefundResult(YanXuanOrderRefundResult refundResult) {
+        MallRefund mallRefund = mallRefundService.getMallRefund(refundResult.getApplyId());
+        if (mallRefund.getRefundStatus() != MallOrderRefundStatus.SUCCESS.getIntValue()) {
+            //若非确认收货以后的质检结果回调，而是直接退款回调，不予处理，并记录此异常回调信息
+            mallRefund.setDenyReason("直接退款回调");
+            mallRefundService.update(mallRefund);
+            return;
+        }
         SqlQuery sqlQuery = new SqlQuery().whereEquals("applyId", refundResult.getApplyId());
         if (mallRefundResultService.selectCount(sqlQuery) > 0) {
             logger.error("multi refund result for applyId : {}", refundResult.getApplyId());
@@ -387,6 +395,14 @@ public class MallOrderFacade implements MallMessageListener {
         MallOrderDetail orderDetail = mallOrderDetailService
                 .getMallOrderDetail(mallRefund.getUserId(), mallRefund.getOrderId(), mallRefund.getSkuId());
         mallOrderDetailService.updateRefundStatus(orderDetail.getId(), mallRefund.getRefundStatus());
+    }
+
+    @Override
+    public void onRefundReject(YanXuanRefundReject refundReject) {
+        //非正常回调不予处理，只记录此异常回调信息
+        MallRefund mallRefund = mallRefundService.getMallRefund(refundReject.getApplyId());
+        mallRefund.setDenyReason("严选拒绝退款回调，拒绝原因：" + refundReject.getRejectReason());
+        mallRefundService.update(mallRefund);
     }
 
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
@@ -434,8 +450,7 @@ public class MallOrderFacade implements MallMessageListener {
             YanXuanExpressResponse response;
             try {
                 response = yanXuanService.getExpress(String.valueOf(express.getOrderId()), express.getPackageId(),
-                                                     express.getExpressCompany(),
-                                                     express.getExpressNo());
+                                                     express.getExpressCompany(), express.getExpressNo());
             } catch (IOException ex) {
                 logger.warn("pull express from yanxuan encounter exception", ex);
                 nkvService.remove(lockKey);
