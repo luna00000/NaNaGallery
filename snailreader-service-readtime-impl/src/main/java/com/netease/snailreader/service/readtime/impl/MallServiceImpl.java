@@ -58,6 +58,7 @@ import com.netease.snailreader.service.readtime.impl.util.MallUtil;
  */
 @Service
 public class MallServiceImpl extends PaySupport implements MallService {
+
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(MallServiceImpl.class);
 
     @Autowired
@@ -97,7 +98,7 @@ public class MallServiceImpl extends PaySupport implements MallService {
             throw new MallNetworkException(ex);
         }
         if (!response.isSuccess()) {
-            // 这里不用保证与整体的事务性，如果失败也可通过库存同步来释放库存
+            // 这里不用保证与整体的事务性，如果失败也可通过库存同步来释放内部库存
             Map<String, Integer> skuCountMap = orderRequest.getSkuDetails().stream().collect(
                     Collectors.toMap(MallOrderSkuDetail::getSkuId, MallOrderSkuDetail::getBuyCount));
             mallOrderFacade.freeInternalInventory(skuCountMap);

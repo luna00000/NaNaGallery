@@ -101,7 +101,7 @@ public class MallOrderService {
 
     public void updateOrderAsDelivered(long orderId) {
         List<TradeStatus> updatableStatuses = Lists
-                .newArrayList(TradeStatus.PAID, TradeStatus.CANCEL_AUDIT, TradeStatus.DELIVERED);
+                .newArrayList(TradeStatus.PAID, TradeStatus.CANCEL_AUDIT, TradeStatus.CANCEL_REJECTED);
         SqlUpdate sqlUpdate = new SqlUpdate().setFields("tradeStatus", "deliveredTime").whereEquals("orderId", orderId)
                                              .andIn("tradeStatus", updatableStatuses);
         MallOrder mallOrder = new MallOrder();
@@ -146,27 +146,35 @@ public class MallOrderService {
         }
     }
 
-    public void updateMallOrderAsCancelAudit(long orderId, String reason) {
+    public void updateOrderAsCancelAudit(long orderId, String reason) {
         List<TradeStatus> updatableStatus = Lists
                 .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT);
         updateStatusWithReason(orderId, reason, TradeStatus.CANCEL_AUDIT, updatableStatus);
     }
 
-    public void updateMallOrderAsChannelCancel(long orderId, String reason) {
+    public void updateOrderAsChannelCancel(long orderId, String reason) {
         List<TradeStatus> updatableStatus = Lists
-                .newArrayList(TradeStatus.CREATE, TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT,
-                              TradeStatus.CHANNEL_CANCEL);
+                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT,
+                              TradeStatus.CHANNEL_CANCEL, TradeStatus.CANCEL_REJECTED);
         updateStatusWithReason(orderId, reason, TradeStatus.CHANNEL_CANCEL, updatableStatus);
     }
 
-    public void updateMallOrderAsCanceled(long orderId, String reason) {
+    public void updateOrderAsCanceled(long orderId, String reason) {
         List<TradeStatus> updatableStatus = Lists
-                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT, TradeStatus.CANCELED);
+                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCELED, TradeStatus.CANCEL_AUDIT,
+                              TradeStatus.CANCEL_REJECTED);
         updateStatusWithReason(orderId, reason, TradeStatus.CANCELED, updatableStatus);
     }
 
-    public void updateMallOrderAsClosed(long orderId) {
-        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.UNPAID);
+    public void updateOrderAsCancelRejected(long orderId, String reason) {
+        List<TradeStatus> updatableStatus = Lists
+                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT,
+                              TradeStatus.CANCEL_REJECTED);
+        updateStatusWithReason(orderId, reason, TradeStatus.CANCEL_REJECTED, updatableStatus);
+    }
+
+    public void updateOrderAsClosed(long orderId) {
+        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.UNPAID, TradeStatus.CANCEL_AUDIT);
         updateStatusWithReason(orderId, "系统定时关闭", TradeStatus.CLOSE, updatableStatus);
     }
 
