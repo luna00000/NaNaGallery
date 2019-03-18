@@ -18,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.google.common.collect.Lists;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.message.SendMessage;
@@ -74,6 +73,7 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallRefundResul
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanOrderRefundResult;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundExpressConfirm;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundReject;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundSystemCancel;
 import com.netease.snailreader.service.readtime.impl.util.MallUtil;
 
@@ -89,8 +89,6 @@ public class MallOrderFacade implements MallMessageListener {
     private static final Logger mallLogger = LoggerFactory.getLogger("MALL_MESSAGE");
 
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(MallOrderFacade.class);
-
-    private static final List<String> DELIVERED_KEYWORDS = Lists.newArrayList("拣货", "出库", "出仓", "打包", "发货");
 
     @Autowired
     private MallOrderService mallOrderService;
@@ -255,12 +253,18 @@ public class MallOrderFacade implements MallMessageListener {
 
     public void doOrderCancel(MallOrder mallOrder, YanXuanCancelStatus cancelStatus, boolean channelCancel,
                               String reason, String rejectReason) {
-        if (mallOrder.getTradeStatus() == TradeStatus.CLOSE || mallOrder.getTradeStatus() == TradeStatus.CREATE) {
+        if (mallOrder.getTradeStatus() == TradeStatus.CLOSE || mallOrder.getTradeStatus() == TradeStatus.DELIVERED ||
+            mallOrder.getTradeStatus() == TradeStatus.RECEIVED) {
+            // 已关闭的, 进入发货流程的订单也不更新状态了
             return;
         }
-        long userId = mallOrder.getUserId();
         long orderId = mallOrder.getOrderId();
+        long userId = mallOrder.getUserId();
         String orderNo = mallOrder.getOrderNo();
+        if (mallOrder.getTradeStatus() == TradeStatus.CREATE) {
+            // 创建中的订单更新为订单删除，和定时任务中保持一致
+            mallOrderService.updateCreatedOrdersAsDeleted(Collections.singletonList(orderId));
+        }
         if (cancelStatus == YanXuanCancelStatus.ALLOWED) {
             String lockKey = keyMaker.make("mallOrderCancelLock", orderId);
             if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
@@ -284,22 +288,25 @@ public class MallOrderFacade implements MallMessageListener {
                     }
                 }
                 if (channelCancel) {
-                    mallOrderService.updateMallOrderAsChannelCancel(orderId, reason);
+                    mallOrderService.updateOrderAsChannelCancel(orderId, reason);
                 } else {
-                    mallOrderService.updateMallOrderAsCanceled(orderId, reason);
+                    mallOrderService.updateOrderAsCanceled(orderId, reason);
                 }
             });
             nkvService.remove(lockKey);
         } else if (cancelStatus == YanXuanCancelStatus.AUDIT) {
-            mallOrderService.updateMallOrderAsCancelAudit(orderId, reason);
+            mallOrderService.updateOrderAsCancelAudit(orderId, reason);
         } else if (cancelStatus == YanXuanCancelStatus.NOT_ALLOWED) {
-            if (DELIVERED_KEYWORDS.stream().anyMatch(rejectReason::contains)) {
-                mallOrderService.updateOrderAsDelivered(orderId);
-            } else if (mallOrder.getTradeStatus() != TradeStatus.PAID) {
-                mallOrderService.updateCancelToPaid(orderId);
+            if (mallOrder.isPaid()) {
+                // 这里将rejectedReason写入到了cancelReason中，不再另开字段存储
+                mallOrderService.updateOrderAsCancelRejected(orderId, rejectReason);
+            } else {
+                mallOrderService.updateOrderAsCanceled(orderId, reason);
+                // 未支付的订单取消失败，这种情况不应该发生
+                mallLogger.warn("UNPAID order cancel failed, orderId {}, rejectReason: {}", orderId, rejectReason);
             }
         } else {
-            mallLogger.error("mall order cancel status not recognized, cancelStatus: {}", cancelStatus);
+            mallLogger.error("yanXuan mallOrderCancelStatus not recognized, cancelStatus: {}", cancelStatus);
         }
     }
 
@@ -344,6 +351,13 @@ public class MallOrderFacade implements MallMessageListener {
 
     @Override
     public void onRefundResult(YanXuanOrderRefundResult refundResult) {
+        MallRefund mallRefund = mallRefundService.getMallRefund(refundResult.getApplyId());
+        if (mallRefund.getRefundStatus() != MallOrderRefundStatus.SUCCESS.getIntValue()) {
+            //若非确认收货以后的质检结果回调，而是直接退款回调，不予处理，并记录此异常回调信息
+            mallRefund.setDenyReason("直接退款回调");
+            mallRefundService.update(mallRefund);
+            return;
+        }
         SqlQuery sqlQuery = new SqlQuery().whereEquals("applyId", refundResult.getApplyId());
         if (mallRefundResultService.selectCount(sqlQuery) > 0) {
             logger.error("multi refund result for applyId : {}", refundResult.getApplyId());
@@ -381,6 +395,14 @@ public class MallOrderFacade implements MallMessageListener {
         MallOrderDetail orderDetail = mallOrderDetailService
                 .getMallOrderDetail(mallRefund.getUserId(), mallRefund.getOrderId(), mallRefund.getSkuId());
         mallOrderDetailService.updateRefundStatus(orderDetail.getId(), mallRefund.getRefundStatus());
+    }
+
+    @Override
+    public void onRefundReject(YanXuanRefundReject refundReject) {
+        //非正常回调不予处理，只记录此异常回调信息
+        MallRefund mallRefund = mallRefundService.getMallRefund(refundReject.getApplyId());
+        mallRefund.setDenyReason("严选拒绝退款回调，拒绝原因：" + refundReject.getRejectReason());
+        mallRefundService.update(mallRefund);
     }
 
     public void handleExpressDetails(MallOrderPackage orderPackage, List<YanXuanExpressDetailInfo> expressDetailInfos) {
@@ -428,8 +450,7 @@ public class MallOrderFacade implements MallMessageListener {
             YanXuanExpressResponse response;
             try {
                 response = yanXuanService.getExpress(String.valueOf(express.getOrderId()), express.getPackageId(),
-                                                     express.getExpressCompany(),
-                                                     express.getExpressNo());
+                                                     express.getExpressCompany(), express.getExpressNo());
             } catch (IOException ex) {
                 logger.warn("pull express from yanxuan encounter exception", ex);
                 nkvService.remove(lockKey);

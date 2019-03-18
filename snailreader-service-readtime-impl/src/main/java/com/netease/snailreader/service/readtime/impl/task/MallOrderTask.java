@@ -100,10 +100,12 @@ public class MallOrderTask {
     }
 
     /**
-     * 取消CREATED状态的订单，释放严选库存，这里不能操作内部库存
+     * 取消CREATED状态的订单，尝试释放严选库存，这里不能操作内部库存
+     * <p>
+     * 将内部订单更新为删除状态
      */
     @ScheduledTask
-    @Scheduled(cron = "0 35 */6 * * ?")
+    @Scheduled(cron = "0 35 */12 * * ?")
     public void freeCreatedOrders() {
         logger.info("start free created mall order");
         long anchor = 0;
@@ -121,9 +123,9 @@ public class MallOrderTask {
             for (MallOrder order : orders) {
                 try {
                     YanXuanOrderCancelResponse response = yanXuanService.cancelOrder(order.getOrderIdInString());
-                    if (response.getCode() == 20108 || (response.isSuccess() &&
-                                                        response.getParsedResult().getCancelStatus() ==
-                                                        YanXuanCancelStatus.ALLOWED.getIntValue())) {
+                    // 虽然严选取消订单可能有审核状态，但对于这种类型的订单，不管取消是否通过，成功通知到即可
+                    // 20108: 订单不存在
+                    if (response.isSuccess() || response.getCode() == 20108) {
                         deletableOrderIds.add(order.getOrderId());
                     }
                     TimeUnit.SECONDS.sleep(1);
@@ -238,7 +240,7 @@ public class MallOrderTask {
                         for (MallOrderDetail orderDetail : mallOrderDetails) {
                             mallSkuService.incInventory(orderDetail.getSkuId(), orderDetail.getBuyCount());
                         }
-                        mallOrderService.updateMallOrderAsClosed(orderId);
+                        mallOrderService.updateOrderAsClosed(orderId);
                     }
                     //避免超过严选API次数限制
                     TimeUnit.SECONDS.sleep(1);

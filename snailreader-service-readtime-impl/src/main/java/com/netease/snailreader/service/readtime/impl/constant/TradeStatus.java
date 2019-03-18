@@ -29,6 +29,9 @@ public enum TradeStatus implements IntEnum {
     //合作方取消
     CHANNEL_CANCEL(23),
 
+    //取消被拒(回到待发货状态)
+    CANCEL_REJECTED(24),
+
     //退款
     REFUND(30),
 

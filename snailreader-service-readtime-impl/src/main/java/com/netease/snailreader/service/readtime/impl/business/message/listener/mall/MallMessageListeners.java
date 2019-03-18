@@ -1,7 +1,6 @@
 package com.netease.snailreader.service.readtime.impl.business.message.listener.mall;
 
 import java.util.List;
-import java.util.Map;
 
 import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
@@ -15,8 +14,6 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.netease.snailreader.common.component.uri.UriParams;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.common.util.NumberUtil;
 import com.netease.snailreader.service.readtime.api.entity.mall.yanxuan.YanXuanExceptionInfo;
@@ -31,6 +28,7 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanOrderRefundResult;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundAddress;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundExpressConfirm;
+import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundReject;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundSystemCancel;
 
 /**
@@ -254,8 +252,8 @@ public class MallMessageListeners extends BaseListener {
         String body = getMessageBody(message);
         YanXuanOrderRefundResult refundResult = null;
         try {
-            refundResult = JacksonUtil.readValue(JacksonUtil.readTree(body).get("refundResult").asText(),
-                                                 YanXuanOrderRefundResult.class);
+            refundResult = JacksonUtil
+                    .readValue(JacksonUtil.readTree(body).get("refundResult").asText(), YanXuanOrderRefundResult.class);
         } catch (Exception e) {
             logger.error("error parse message:{}", message, e);
             return;
@@ -295,6 +293,34 @@ public class MallMessageListeners extends BaseListener {
         if (mallMessageListeners != null) {
             for (MallMessageListener listener : mallMessageListeners) {
                 listener.onRefundCancel(refundCancel);
+            }
+        }
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.MallMessageListeners.onRefundReject",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "yanxuan.notification.order.refund.reject"))
+    public void onRefundReject(Message message) {
+        String body = getMessageBody(message);
+        YanXuanRefundReject refundReject = null;
+        try {
+            refundReject = JacksonUtil
+                    .readValue(JacksonUtil.readTree(body).get("rejectInfo").asText(), YanXuanRefundReject.class);
+        } catch (Exception e) {
+            logger.error("error parse message:{}", message, e);
+            return;
+        }
+        if (refundReject == null) {
+            logger.error("invalid YanXuanRefundReject, message: {}", body);
+            return;
+        }
+        if (mallMessageListeners != null) {
+            for (MallMessageListener listener : mallMessageListeners) {
+                listener.onRefundReject(refundReject);
             }
         }
     }
