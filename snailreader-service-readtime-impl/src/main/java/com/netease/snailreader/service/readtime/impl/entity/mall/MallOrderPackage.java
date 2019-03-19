@@ -16,6 +16,8 @@ public class MallOrderPackage implements Serializable {
 
     private static final long serialVersionUID = 1323199932473423928L;
 
+    private long id;
+
     private String packageId;
 
     private long userId;
