@@ -197,7 +197,7 @@ public class MallOrderFacade implements MallMessageListener {
                                                           .collect(Collectors.toList());
         mallOrderPackageService.addOrderPackages(orderPackages);
         Map<String, MallOrderPackage> packageMap = orderPackages.stream().collect(
-                Collectors.toMap(MallOrderPackage::getPackageId, Function.identity()));
+                Collectors.toMap(MallOrderPackage::getPackageId, Function.identity(), (p1, p2) -> p2));
         // 实际下单接口中应该不会包含物流信息
         for (YanXuanOrderPackage orderPackage : orderResult.getOrderPackages()) {
             handleExpressDetails(packageMap.get(orderPackage.getPackageId()), orderPackage.getExpressDetailInfos());

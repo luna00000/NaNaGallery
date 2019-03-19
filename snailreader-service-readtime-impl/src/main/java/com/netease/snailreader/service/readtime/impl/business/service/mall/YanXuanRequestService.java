@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -209,6 +208,9 @@ public class YanXuanRequestService {
         return request("yanxuan.itemChange.field.list", null, CommonResponse.class);
     }
 
+    /**
+     * 严选有ip白名单限制，扩容需要申请ip白名单
+     */
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public <T extends BaseYanXuanResponse> T request(String method, Map<String, String> params,
                                                      Class<T> responseType) throws IOException {
