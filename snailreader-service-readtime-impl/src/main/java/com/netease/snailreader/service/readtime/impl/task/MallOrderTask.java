@@ -148,7 +148,7 @@ public class MallOrderTask {
     public void autoReceive() {
         logger.info("start order auto receive task");
         long time = System.currentTimeMillis() -
-                    (CommonConfig.DEV_MODE ? Duration.ofDays(3).toMillis() : Duration.ofDays(30).toMillis());
+                    (CommonConfig.DEV_MODE ? Duration.ofDays(1).toMillis() : Duration.ofDays(30).toMillis());
         int count = 0;
         long anchor = 0;
         while (true) {
@@ -182,9 +182,9 @@ public class MallOrderTask {
     public void autoReceivePackage() {
         logger.info("start order package auto receive task");
         long curTime = System.currentTimeMillis();
-        long time = curTime - (CommonConfig.DEV_MODE ? Duration.ofDays(4).toMillis() : Duration.ofDays(31).toMillis());
+        long time = curTime - (CommonConfig.DEV_MODE ? Duration.ofDays(2).toMillis() : Duration.ofDays(31).toMillis());
         long minTime =
-                curTime - (CommonConfig.DEV_MODE ? Duration.ofDays(9).toMillis() : Duration.ofDays(36).toMillis());
+                curTime - (CommonConfig.DEV_MODE ? Duration.ofDays(7).toMillis() : Duration.ofDays(36).toMillis());
         long anchor = 0;
         while (true) {
             SqlQuery sqlQuery = new SqlQuery().whereLessThanEquals("expCreateTime", time)
