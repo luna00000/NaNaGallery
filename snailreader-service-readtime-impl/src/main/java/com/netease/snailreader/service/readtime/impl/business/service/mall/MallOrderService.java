@@ -166,7 +166,7 @@ public class MallOrderService {
             return 0;
         }
         SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("status", 1).whereIn("orderId", orderIds)
-                                             .andEquals("status", 0);
+                                             .andEquals("status", 0).andEquals("tradeStatus", TradeStatus.CREATE);
         return mallOrderMapper.update(sqlUpdate, null);
     }
 }

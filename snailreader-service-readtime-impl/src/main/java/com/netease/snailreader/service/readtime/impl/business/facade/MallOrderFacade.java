@@ -191,6 +191,11 @@ public class MallOrderFacade implements MallMessageListener {
                              orderResult.getOrderStatus(), mallOrder.getOrderId());
             return;
         }
+
+        List<MallOrderPackage> existPackages = mallOrderPackageService.getPackages(mallOrder.getOrderId());
+        if (existPackages.size() > 0) {
+            return;
+        }
         List<MallOrderPackage> orderPackages = orderResult.getOrderPackages().stream()
                                                           .map((orderPackage -> MallOrderPackage
                                                                   .newInstance(mallOrder, orderPackage)))
