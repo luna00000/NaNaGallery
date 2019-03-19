@@ -42,6 +42,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.mall.MallO
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallRefundService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.MallOrderRefundStatus;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
@@ -169,21 +170,22 @@ public class MallServiceImpl extends PaySupport implements MallService {
         List<YanXuanOrderSku> orderSkus = orderRequest.getSkuDetails().stream().map(skuDetail -> {
             YanXuanOrderSku yxOrderSku = new YanXuanOrderSku();
             String skuId = skuDetail.getSkuId();
-            // todo: remove this on prod
             int realPrice = skuDetail.getUnitMoney();
-            if (skuId.equalsIgnoreCase("10019005")) {
-                realPrice = 7099;
-            } else if (skuId.equalsIgnoreCase("1087002")) {
-                realPrice = 11620;
-            } else if (skuId.equalsIgnoreCase("10038001")) {
-                realPrice = 1000;
+            if (CommonConfig.DEV_MODE) {
+                // 测试的特殊sku价格调整为固定的，避免严选频繁邮件报警
+                if ("10019005".equalsIgnoreCase(skuId)) {
+                    realPrice = 7099;
+                } else if ("1087002".equalsIgnoreCase(skuId)) {
+                    realPrice = 11620;
+                } else if ("10038001".equalsIgnoreCase(skuId)) {
+                    realPrice = 1000;
+                }
             }
             yxOrderSku.setSkuId(skuDetail.getSkuId());
             yxOrderSku.setProductName(skuDetail.getProductName());
-            // yxOrderSku.setOriginPriceInCents(skuDetail.getUnitMoney());
+            yxOrderSku.setOriginPriceInCents(skuDetail.getUnitMoney());
             yxOrderSku.setOriginPriceInCents(realPrice);
             yxOrderSku.setSaleCount(skuDetail.getBuyCount());
-            // yxOrderSku.setSubtotalAmountInCents(skuDetail.getUnitMoney() * skuDetail.getBuyCount());
             yxOrderSku.setSubtotalAmountInCents(realPrice * skuDetail.getBuyCount());
             return yxOrderSku;
         }).collect(Collectors.toList());

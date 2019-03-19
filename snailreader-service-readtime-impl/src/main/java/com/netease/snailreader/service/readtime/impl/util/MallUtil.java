@@ -27,7 +27,7 @@ public class MallUtil {
             throw new MallNetworkException(msg);
         } else if (code == 20103 || code == 20104) {
             throw new MallSkuNotFoundException(msg);
-        } else if (code == 20108 || code == 10501) {
+        } else if (code == 20108) {
             throw new MallResourceNotFoundException(msg);
         } else if (code == 20109 || code == 20115) {
             throw new MallInvalidAddressException(msg);
