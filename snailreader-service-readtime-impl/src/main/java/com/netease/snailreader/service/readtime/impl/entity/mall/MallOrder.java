@@ -70,7 +70,7 @@ public class MallOrder implements Serializable {
 
     @JsonIgnore
     public boolean isPaid() {
-        return tradeStatus == TradeStatus.PAID && payMethod != null && StringUtils.isNotEmpty(payNo) && payTime > 0;
+        return payMethod != null && StringUtils.isNotEmpty(payNo) && payTime > 0;
     }
 
     @JsonIgnore
