@@ -124,6 +124,10 @@ public class MallServiceImpl extends PaySupport implements MallService {
         YanXuanCancelStatus status = YanXuanCancelStatus.parse(response.getParsedResult().getCancelStatus());
         String rejectReason = response.getParsedResult().getRejectReason();
         mallOrderFacade.doOrderCancel(mallOrder, status, false, cancelReason, rejectReason);
+        if (!mallOrder.isPaid()) {
+            // 未支付的订单一定返回取消成功
+            response.getParsedResult().setCancelStatus(YanXuanCancelStatus.ALLOWED.getIntValue());
+        }
         return response.getParsedResult();
     }
 

@@ -75,6 +75,7 @@ import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefun
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundExpressConfirm;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundReject;
 import com.netease.snailreader.service.readtime.impl.entity.yanxuan.YanXuanRefundSystemCancel;
+import com.netease.snailreader.service.readtime.impl.task.MallOrderTask;
 import com.netease.snailreader.service.readtime.impl.util.MallUtil;
 
 /**
@@ -295,7 +296,11 @@ public class MallOrderFacade implements MallMessageListener {
             });
             nkvService.remove(lockKey);
         } else if (cancelStatus == YanXuanCancelStatus.AUDIT) {
-            mallOrderService.updateOrderAsCancelAudit(orderId, reason);
+            if (mallOrder.isPaid()) {
+                mallOrderService.updateOrderAsCancelAudit(orderId, reason);
+            } else {
+                mallOrderService.updateOrderAsCanceled(orderId, reason);
+            }
         } else if (cancelStatus == YanXuanCancelStatus.NOT_ALLOWED) {
             if (mallOrder.isPaid()) {
                 // 这里将rejectedReason写入到了cancelReason中，不再另开字段存储
@@ -469,6 +474,9 @@ public class MallOrderFacade implements MallMessageListener {
         return expresses;
     }
 
+    /**
+     * @see MallOrderTask#autoReceivePackage()
+     */
     @Transactional
     public void confirmOrder(long orderId) {
         List<MallOrderPackage> orderPackages = mallOrderPackageService.getPackages(orderId);
