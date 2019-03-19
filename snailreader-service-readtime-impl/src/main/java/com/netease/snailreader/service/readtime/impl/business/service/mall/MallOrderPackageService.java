@@ -33,10 +33,8 @@ public class MallOrderPackageService {
         if (CollectionUtils.isEmpty(packages)) {
             return;
         }
-        SqlInsert sqlInsert = new SqlInsert().mappingAllFields(MallOrderPackage.class, "id").mappingLiteral("id", "seq")
-                                             .onDuplicatedKey()
-                                             .updateValues("expressCompany", "expressNo", "expCreateTime",
-                                                           "confirmTime", "packageStatus");
+        SqlInsert sqlInsert = new SqlInsert().ignore().mappingAllFields(MallOrderPackage.class, "id")
+                                             .mappingLiteral("id", "seq");
         mallOrderPackageMapper.insertCollection(sqlInsert, packages);
     }
 
