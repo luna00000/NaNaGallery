@@ -12,7 +12,7 @@
 
     <rabbit:template id="rabbitTemplate" connection-factory="rabbitConnectionFactory" message-converter="jackson2JsonMessageConverter"/>
 
-    <rabbit:annotation-driven container-factory="rabbitListenerContainerFactory"/>
+    <rabbit:annotation-driven container-factory="rabbitListenerContainerFactory" handler-method-factory="rabbitHandlerMethodFactory"/>
 
     <bean id="rabbitListenerContainerFactory" class="org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory">
         <property name="connectionFactory" ref="rabbitConnectionFactory"/>
@@ -21,5 +21,9 @@
         <property name="prefetchCount" value="10"/>
         <property name="autoStartup" value="#{ '${mode}' != 'dev' }"/>
     </bean>
-
+    <bean id="rabbitHandlerMethodFactory" class="com.netease.yaolu.commons.mq.YaoluMessageHandlerMethodFactory">
+        <property name="messageHandler">
+            <bean class="com.netease.yaolu.commons.mq.DelayToQueueMessageHandler"/>
+        </property>
+    </bean>
 </beans>
