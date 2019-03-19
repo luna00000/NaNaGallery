@@ -83,8 +83,7 @@ public class MallOrderTask {
         while (true) {
             SqlQuery sqlQuery = new SqlQuery();
             sqlQuery.columns("orderId", "orderNo", "payMethod", "userId", "payExpireTime", "tradeStatus")
-                    .whereLessThanEquals("payExpireTime", time)
-                    .andEquals("tradeStatus", TradeStatus.UNPAID)
+                    .whereLessThanEquals("payExpireTime", time).andEquals("tradeStatus", TradeStatus.UNPAID)
                     .andGreaterThan("orderId", anchor).orderAsc("orderId");
 
             List<MallOrder> orders = mallOrderService.getMallOrders(sqlQuery.pageQuery(1, 1000, false));
@@ -176,7 +175,7 @@ public class MallOrderTask {
     }
 
     /**
-     * 用户确认收货时严选时尚有package未发货，这种情况按30天后自动收货逻辑处理
+     * 用户确认收货时严选尚有package未发货，这种情况按30天后自动收货逻辑处理
      */
     @ScheduledTask
     @Scheduled(cron = "0 10 4 * * ?")
@@ -202,7 +201,8 @@ public class MallOrderTask {
                 try {
                     response = yanXuanService
                             .confirmReceived(String.valueOf(orderPackage.getOrderId()), orderPackage.getPackageId());
-                    if (response.isSuccess()) {
+                    // 10501：包裹不存在, 20180：订单不存在
+                    if (response.isSuccess() || response.getCode() == 10501 || response.getCode() == 20108) {
                         orderPackage.setPackageStatus(YanXuanPackageStatus.WAITING_COMMENT.getStringValue());
                         orderPackage.setConfirmTime(System.currentTimeMillis());
                         mallOrderPackageService.updatePackageAsConfirmed(orderPackage);
@@ -231,10 +231,9 @@ public class MallOrderTask {
 
                 try {
                     YanXuanOrderCancelResponse response = yanXuanService.cancelOrder(order.getOrderIdInString());
+                    // 未支付的订单通知到严选取消即可，不管严选是否有审核等
                     // 20108: 订单不存在
-                    if (response.getCode() == 20108 || (response.isSuccess() &&
-                                                        response.getParsedResult().getCancelStatus() ==
-                                                        YanXuanCancelStatus.ALLOWED.getIntValue())) {
+                    if (response.isSuccess() || response.getCode() == 20108) {
                         List<MallOrderDetail> mallOrderDetails = mallOrderDetailService
                                 .getMallOrderDetails(order.getUserId(), orderId);
                         for (MallOrderDetail orderDetail : mallOrderDetails) {

@@ -53,8 +53,7 @@ public class MallOrderService {
 
     public void updateTradeStatus(long orderId, TradeStatus targetStatus, Collection<TradeStatus> updatableStatus,
                                   boolean checkCount) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", targetStatus)
-                                             .whereEquals("orderId", orderId)
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", targetStatus).whereEquals("orderId", orderId)
                                              .andIn("tradeStatus", updatableStatus);
         int count = mallOrderMapper.update(sqlUpdate, null);
         if (checkCount && count != 1) {
@@ -83,19 +82,6 @@ public class MallOrderService {
         if (count != 1) {
             logger.error("update mall order tradeStatus as paid error, orderId: {}, updatedCount: {}", orderId, count);
             throw new IllegalStateException("update mall order tradeStatus paid error");
-        }
-    }
-
-    public void updateCancelToPaid(long orderId) {
-        List<TradeStatus> tradeStatuses = Lists.newArrayList(TradeStatus.CANCEL_AUDIT, TradeStatus.PAID);
-        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("tradeStatus", TradeStatus.PAID)
-                                             .whereEquals("orderId", orderId)
-                                             .andIn("tradeStatus", tradeStatuses);
-        int count = mallOrderMapper.update(sqlUpdate, null);
-        if (count != 1) {
-            logger.error("update mall order tradeStatus from cancel to paid error, orderId: {}, updatedCount: {}",
-                         orderId, count);
-            throw new IllegalStateException("update mall order tradeStatus from cancel to paid error");
         }
     }
 
@@ -147,8 +133,7 @@ public class MallOrderService {
     }
 
     public void updateOrderAsCancelAudit(long orderId, String reason) {
-        List<TradeStatus> updatableStatus = Lists
-                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT);
+        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.PAID, TradeStatus.CANCEL_AUDIT);
         updateStatusWithReason(orderId, reason, TradeStatus.CANCEL_AUDIT, updatableStatus);
     }
 
@@ -161,20 +146,18 @@ public class MallOrderService {
 
     public void updateOrderAsCanceled(long orderId, String reason) {
         List<TradeStatus> updatableStatus = Lists
-                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCELED, TradeStatus.CANCEL_AUDIT,
-                              TradeStatus.CANCEL_REJECTED);
+                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT, TradeStatus.CANCELED);
         updateStatusWithReason(orderId, reason, TradeStatus.CANCELED, updatableStatus);
     }
 
     public void updateOrderAsCancelRejected(long orderId, String reason) {
         List<TradeStatus> updatableStatus = Lists
-                .newArrayList(TradeStatus.UNPAID, TradeStatus.PAID, TradeStatus.CANCEL_AUDIT,
-                              TradeStatus.CANCEL_REJECTED);
+                .newArrayList(TradeStatus.PAID, TradeStatus.CANCEL_AUDIT, TradeStatus.CANCEL_REJECTED);
         updateStatusWithReason(orderId, reason, TradeStatus.CANCEL_REJECTED, updatableStatus);
     }
 
     public void updateOrderAsClosed(long orderId) {
-        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.UNPAID, TradeStatus.CANCEL_AUDIT);
+        List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.UNPAID);
         updateStatusWithReason(orderId, "系统定时关闭", TradeStatus.CLOSE, updatableStatus);
     }
 
