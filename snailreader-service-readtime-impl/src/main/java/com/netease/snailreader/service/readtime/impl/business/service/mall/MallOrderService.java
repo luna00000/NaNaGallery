@@ -87,9 +87,11 @@ public class MallOrderService {
     }
 
     public void updatePayMethod(long orderId, PayMethod payMethod) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("payMethod", payMethod).whereEquals("orderId", orderId)
-                                             .andIsNull("payNo").andEquals("payTime", 0);
-        int count = mallOrderMapper.update(sqlUpdate, null);
+        MallOrder mallOrder = new MallOrder();
+        mallOrder.setPayMethod(payMethod);
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields("payMethod").whereEquals("orderId", orderId).andIsNull("payNo")
+                                             .andEquals("payTime", 0);
+        int count = mallOrderMapper.update(sqlUpdate, mallOrder);
         if (count != 1) {
             throw new IllegalStateException("update mallOrder payMethod error");
         }
