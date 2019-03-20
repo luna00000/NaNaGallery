@@ -517,7 +517,13 @@ public class MallOrderFacade implements MallMessageListener {
             orderPackage.setPackageStatus(YanXuanPackageStatus.WAITING_COMMENT.getStringValue());
             mallOrderPackageService.updatePackageAsConfirmed(orderPackage);
         }
-        mallOrderService.updateMallOrderAsReceived(orderId);
+        MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
+        if (mallOrder.getTradeStatus() == TradeStatus.RECEIVED) {
+            return;
+        }
+        mallOrder.setTradeStatus(TradeStatus.RECEIVED);
+        mallOrder.setConfirmTime(System.currentTimeMillis());
+        mallOrderService.updateMallOrderAsReceived(mallOrder);
     }
 
     public MallOrderExpress buildMallOrderExpress(MallOrderPackage orderPackage,
