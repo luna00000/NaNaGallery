@@ -179,11 +179,13 @@ public class MallOrderFacade implements MallMessageListener {
         try {
             response = yanXuanService.preCreateOrderPaid(mallOrder.getOrderIdInString());
         } catch (Exception ex) {
+            mallLogger.error("request yanXuanPreCreateOrderPaid api failed", ex);
             throw new MallNetworkException(ex);
         }
         MallUtil.handleYanXuanResponse(response);
         YanXuanOrderResult orderResult = response.getParsedResult();
         if (orderResult == null || CollectionUtils.isEmpty(orderResult.getOrderPackages())) {
+            mallLogger.error("yanXuanPreCreateOrderPaid orderResult not valid");
             throw new MallNetworkException();
         }
         if (!YanXuanOrderStatus.PAYED.getStringValue().equalsIgnoreCase(orderResult.getOrderStatus())) {

@@ -59,6 +59,13 @@ public interface MallService {
     PayInfo getMallPayParams(MallPayRequest payRequest);
 
     /**
+     * 删除订单
+     * <p>
+     * 只有在订单终态的订单才能被删除
+     */
+    void deleteOrder(long orderId);
+
+    /**
      * 发起售后申请，调用方确认售后条件
      */
     void applyRefund(MallRefundRequest refundRequest) throws MallException;

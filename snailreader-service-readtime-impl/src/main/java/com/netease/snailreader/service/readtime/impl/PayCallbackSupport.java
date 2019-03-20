@@ -3,6 +3,8 @@ package com.netease.snailreader.service.readtime.impl;
 import java.util.Map;
 import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.netease.snailreader.common.component.pay.meizu.MeizuPay;
@@ -62,6 +64,8 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.Weixinpay
  * @author baizhichao
  */
 public class PayCallbackSupport extends PaySupport {
+
+    private static final Logger mallLogger = LoggerFactory.getLogger("MALL_MESSAGE");
 
     @Autowired
     private ReadTimeTradeService readTimeTradeService;
@@ -231,29 +235,26 @@ public class PayCallbackSupport extends PaySupport {
             logger.error("can not find contract of contract:{}", notify.getInnerContractId());
             return result.setReturnMsg(successMsg);
         }
-        transactionSupport.doWithTransaction(new Runnable() {
-            @Override
-            public void run() {
-                if (contractAction.equals(PayContract.Action.ADD.getStringValue())) {
-                    String wxPlanId = null;
-                    String alipayId = null;
-                    if (notify instanceof WeixinContractNotify) {
-                        wxPlanId = ((WeixinContractNotify) notify).getPlanId();
-                    } else if (notify instanceof AlipayContractNotify) {
-                        alipayId = ((AlipayContractNotify) notify).getAlipayUserId();
-                    }
-                    userWithholdContractService.updateSignContract(id, notify.getContractId(), wxPlanId, alipayId);
-                    UserWithholdRecord record = UserWithholdRecord
-                            .newInstance(id, contract.getUserId(), notify.toJsonString());
-                    userWithholdRecordService.addUserWithholdRecord(record);
-                    userWithholdGoodService.updateContractGood(contract.getUserId(), contract.getId());
-                } else if (contractAction.equals(PayContract.Action.DELETE.getStringValue())) {
-                    userWithholdContractService.updateCancelContract(notify.getContractId());
-                    userWithholdRecordService.updateCancelUserWithholdRecord(id, notify.toJsonString());
-                    userWithholdGoodService.updateContractCancel(contract.getUserId(), contract.getId());
-                } else {
-                    logger.error("contract action not supported: {}", notify.toJsonString());
+        transactionSupport.doWithTransaction(() -> {
+            if (contractAction.equals(PayContract.Action.ADD.getStringValue())) {
+                String wxPlanId = null;
+                String alipayId = null;
+                if (notify instanceof WeixinContractNotify) {
+                    wxPlanId = ((WeixinContractNotify) notify).getPlanId();
+                } else if (notify instanceof AlipayContractNotify) {
+                    alipayId = ((AlipayContractNotify) notify).getAlipayUserId();
                 }
+                userWithholdContractService.updateSignContract(id, notify.getContractId(), wxPlanId, alipayId);
+                UserWithholdRecord record = UserWithholdRecord
+                        .newInstance(id, contract.getUserId(), notify.toJsonString());
+                userWithholdRecordService.addUserWithholdRecord(record);
+                userWithholdGoodService.updateContractGood(contract.getUserId(), contract.getId());
+            } else if (contractAction.equals(PayContract.Action.DELETE.getStringValue())) {
+                userWithholdContractService.updateCancelContract(notify.getContractId());
+                userWithholdRecordService.updateCancelUserWithholdRecord(id, notify.toJsonString());
+                userWithholdGoodService.updateContractCancel(contract.getUserId(), contract.getId());
+            } else {
+                logger.error("contract action not supported: {}", notify.toJsonString());
             }
         });
         return result.setSuccess(true).setReturnMsg(successMsg);
@@ -288,16 +289,16 @@ public class PayCallbackSupport extends PaySupport {
         PayCallbackResult result = new PayCallbackResult(orderNo);
         MallOrder order = mallOrderService.getMallOrder(orderNo);
         if (order == null) {
-            logger.error("can not find mall order of orderNo: {}", orderNo);
+            mallLogger.error("can not find mall order of orderNo: {}", orderNo);
             return result;
         }
         if (order.getOrderMoney() + order.getExpFee() != notify.getMoneyInCents()) {
-            logger.error("order money not match, orderNo: {}", orderNo);
+            mallLogger.error("order money not match, orderNo: {}", orderNo);
             return result;
         }
         if (order.getTradeStatus() != TradeStatus.UNPAID) {
-            logger.error("mall trade tradeStatus not expected, expected: UNPAID, actual: {}, tradeNo: {}",
-                         order.getTradeStatus(), orderNo);
+            mallLogger.error("mall trade tradeStatus not expected, expected: UNPAID, actual: {}, tradeNo: {}",
+                             order.getTradeStatus(), orderNo);
             return result.setReturnMsg(successMsg);
         }
         order.setPayTime(notify.getPayTime());
@@ -328,10 +329,10 @@ public class PayCallbackSupport extends PaySupport {
                 count = refundTradeService.updateByRefundNo(refundTrade, "refundStatus");
             }
             if (count != 1) {
-                logger.error("update refundTrade status error");
+                mallLogger.error("update refundTrade status error");
             }
         } else {
-            logger.error("weixinpay refund callback with fail, response: {}", callbackParams);
+            mallLogger.error("weixinpay refund callback with fail, response: {}", callbackParams);
         }
 
         return WeixinpayConstants.SUCCESS_MSG;
