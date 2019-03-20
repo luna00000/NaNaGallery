@@ -39,6 +39,7 @@ import com.netease.snailreader.service.readtime.api.exception.MallException;
 import com.netease.snailreader.service.readtime.api.exception.MallNetworkException;
 import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderDetailService;
+import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderPackageService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallOrderService;
 import com.netease.snailreader.service.readtime.impl.business.service.mall.MallRefundService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
@@ -46,10 +47,11 @@ import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.MallOrderRefundStatus;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
-import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
+import com.netease.snailreader.service.readtime.impl.constant.YanXuanPackageStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderDetail;
+import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrderPackage;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallRefund;
 import com.netease.snailreader.service.readtime.impl.task.MallOrderTask;
 import com.netease.snailreader.service.readtime.impl.util.MallUtil;
@@ -83,6 +85,9 @@ public class MallServiceImpl extends PaySupport implements MallService {
 
     @Autowired
     private TransactionSupport transactionSupport;
+
+    @Autowired
+    private MallOrderPackageService mallOrderPackageService;
 
     /**
      * 如遇到下单错误，无法确认严选那边下单是否成功，需要在定时任务中取消严选订单，释放严选库存
@@ -233,9 +238,13 @@ public class MallServiceImpl extends PaySupport implements MallService {
             if (refundCount + refundRequest.getCount() > orderDetail.getBuyCount()) {
                 throw new MallException("sku refund count invalid");
             }
-            if (order.getTradeStatus() == TradeStatus.DELIVERED) {
-                //未确认收货的自动确认收货
-                confirmOrder(order.getOrderId());
+            //未确认收货的自动确认收货
+            confirmOrder(order.getOrderId());
+            //查验申请退货的package是否已成功收货
+            MallOrderPackage orderPackage = mallOrderPackageService.getPackage(orderDetail.getPackageId());
+            if (!orderPackage.getPackageStatus()
+                             .equalsIgnoreCase(YanXuanPackageStatus.WAITING_COMMENT.getStringValue())) {
+                throw new MallException("confirm package failed");
             }
             //生成退货请求
             MallRefund mallRefund = new MallRefund();
