@@ -48,22 +48,26 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
 
     @Override
     public void onReadLogAdd(long userId, Set<Long> bookIds, JsonNode clientInfo, long time) {
-        if (clientInfo == null || clientInfo.isNull() || !clientInfo.has("protocolVersion") ||
-            !clientInfo.has("clientPlatform") || !clientInfo.has("deviceId")) {
-            return;
-        }
+        try {
+            if (clientInfo == null || clientInfo.isNull() || !clientInfo.has("protocolVersion") ||
+                !clientInfo.has("clientPlatform") || !clientInfo.has("deviceId")) {
+                return;
+            }
 
-        if (VersionUtil.isLtVersion(clientInfo.get("protocolVersion").asText(), "1.0.5")) {
-            return;
-        }
+            if (VersionUtil.isLtVersion(clientInfo.get("protocolVersion").asText(), "1.0.5")) {
+                return;
+            }
 
-        ClientPlatform clientPlatform = ClientPlatform.parse(clientInfo.get("clientPlatform").asText());
-        if (!PlatformUtil.supportCoinFeature(clientPlatform)) {
-            return;
-        }
+            ClientPlatform clientPlatform = ClientPlatform.parse(clientInfo.get("clientPlatform").asText());
+            if (!PlatformUtil.supportCoinFeature(clientPlatform)) {
+                return;
+            }
 
-        String deviceId = clientInfo.get("deviceId").asText();
-        doUserCoinCalc(userId, clientPlatform, deviceId);
+            String deviceId = clientInfo.get("deviceId").asText();
+            doUserCoinCalc(userId, clientPlatform, deviceId);
+        } catch (Exception e) {
+            logger.error("error add user coins, userId:{}", userId, e);
+        }
     }
 
     @Override
