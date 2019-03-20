@@ -224,7 +224,7 @@ public class MallOrderFacade implements MallMessageListener {
     @Override
     @Transactional
     public void onOrderDelivered(YanXuanOrderPackageCallback callback) {
-        MallOrderPackage orderPackage = mallOrderPackageService.getPackage(callback.getPackageId());
+        MallOrderPackage orderPackage = mallOrderPackageService.getPackage(String.valueOf(callback.getPackageId()));
         if (orderPackage == null) {
             mallLogger.error("orderPackage not found, packageId: " + callback.getPackageId());
             return;
