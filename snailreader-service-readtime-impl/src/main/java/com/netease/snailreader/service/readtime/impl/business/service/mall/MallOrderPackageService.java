@@ -64,7 +64,7 @@ public class MallOrderPackageService {
         }
     }
 
-    public MallOrderPackage getPackage(long packageId) {
+    public MallOrderPackage getPackage(String packageId) {
         SqlQuery sqlQuery = new SqlQuery().whereEquals("packageId", packageId);
         return mallOrderPackageMapper.selectOne(sqlQuery);
     }
