@@ -96,12 +96,7 @@ public class WebReadLogFacade {
         }
 
         Set<String> repeatedMd5s = localReadLogService.getExistsMd5s(userId, readLogs);
-        for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
-            ReadLog readLog = it.next();
-            if (!repeatedMd5s.add(readLog.getMd5())) {
-                it.remove();
-            }
-        }
+        readLogs.removeIf(readLog -> !repeatedMd5s.add(readLog.getMd5()));
     }
 
     public Map<String, Object> buildMessage(long userId, List<ReadLog> readLogs) {

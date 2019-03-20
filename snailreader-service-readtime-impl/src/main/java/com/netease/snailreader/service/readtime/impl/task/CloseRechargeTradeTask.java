@@ -21,7 +21,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.RechargeTr
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
-import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.trade.RechargeTrade;
 
 /**
  * @author baizhichao

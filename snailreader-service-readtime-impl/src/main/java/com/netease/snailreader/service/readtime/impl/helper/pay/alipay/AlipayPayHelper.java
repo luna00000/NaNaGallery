@@ -2,6 +2,8 @@ package com.netease.snailreader.service.readtime.impl.helper.pay.alipay;
 
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,13 +13,18 @@ import com.netease.snailreader.common.component.pay.alipay2.AlipayRequest;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayRequestV1;
 import com.netease.snailreader.common.component.pay.alipay2.AlipaySignType;
 import com.netease.snailreader.common.component.pay.alipay2.IAlipayConfig;
+import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
+import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.RefundStatus;
+import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
@@ -29,6 +36,8 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 @Service
 public class AlipayPayHelper implements PayHelper {
 
+    protected static final Logger logger = LoggerFactory.getLogger("PAY");
+
     @Autowired
     private AlipayPay alipayPay;
 
@@ -37,6 +46,9 @@ public class AlipayPayHelper implements PayHelper {
 
     @Autowired
     private UserWithholdGoodService userWithholdGoodService;
+
+    @Autowired
+    private RefundTradeService refundTradeService;
 
     @Override
     public boolean support(PayMethod payMethod) {
@@ -84,6 +96,20 @@ public class AlipayPayHelper implements PayHelper {
     }
 
     @Override
+    public Object getPayParams(MallPayRequest payRequest, PayMethod payMethod) {
+        IAlipayConfig config = (IAlipayConfig) payMethod.getPayConfig();
+        String name = AlipayConstants.GOODS_NAME;
+        AlipayRequest request = new AlipayRequest().setConfig(config).setSubject(name).setBody(name)
+                                                   .setTradeNo(payRequest.getOrderNo())
+                                                   .setTradeTime(System.currentTimeMillis())
+                                                   .setSignType(AlipaySignType.RSA)
+                                                   .setMoneyInCents(payRequest.getMoneyInCents())
+                                                   .setNotifyUrl(payRequest.getNotifyUrl())
+                                                   .setExtraBiz(payRequest.getExtraMap());
+        return alipayPay.getAppPayParams(request);
+    }
+
+    @Override
     public String getPayUrl(PayTrade trade, String notifyUrl, String returnUrl,
                             Map<String, String> extraMap) throws Exception {
         String goodsName = AlipayConstants.GOODS_NAME;
@@ -96,5 +122,30 @@ public class AlipayPayHelper implements PayHelper {
                                                    .setReturnUrl(returnUrl).setNotifyUrl(notifyUrl)
                                                    .setExtraBiz(extraMap);
         return alipayPay.getPayUrl(request);
+    }
+
+    @Override
+    public boolean refund(RefundTrade refundTrade, int totalMoney) {
+        IAlipayConfig config = AlipayConfig.REFUND;
+        AlipayRequest request = new AlipayRequest().setConfig(config).setSignType(AlipaySignType.RSA)
+                                                   .setTradeNo(refundTrade.getTradeNo())
+                                                   .setRefundAmount(refundTrade.getMoney())
+                                                   .setRefundReason(refundTrade.getRefundReason())
+                                                   .setOutRequestNo(refundTrade.getRefundNo());
+        Map<String, String> result = alipayPay.refund(request);
+        logger.info("orderNo: {}, alipay refund result: {}", refundTrade.getRefundNo(), result);
+        if ("10000".equalsIgnoreCase(result.get("code")) && "Success".equalsIgnoreCase(result.get("msg"))) {
+            refundTrade.setTransactionId(result.get("trade_no"));
+            refundTrade.setRefundTime(
+                    DateUtil.parseDateTime(result.get("gmt_refund_pay"), "yy-MM-dd HH:mm:ss").getMillis());
+            refundTrade.setRefundStatus(RefundStatus.SUCCESS);
+            refundTradeService.update(refundTrade, "transactionId", "refundTime", "refundStatus");
+            return true;
+        } else {
+            refundTrade.setRefundStatus(RefundStatus.FAIL);
+            refundTrade.setAttachInfo(result.get("sub_msg"));
+            refundTradeService.update(refundTrade, "refundStatus", "attachInfo");
+            return false;
+        }
     }
 }

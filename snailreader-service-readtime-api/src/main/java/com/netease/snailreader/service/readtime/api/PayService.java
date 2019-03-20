@@ -11,6 +11,7 @@ import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.api.entity.pay.RefundRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
@@ -26,6 +27,11 @@ public interface PayService {
      * @return 时长商品列表
      */
     List<ReadTimeGood> getGoods() throws ReadTimeServiceException;
+
+    /**
+     * 根据itunesId获取所有的时长商品（当前时间内有效）
+     */
+    List<ReadTimeGood> getGoods(String itunesId) throws ReadTimeServiceException;
 
     /**
      * 获取指定商品id的商品信息
@@ -205,4 +211,18 @@ public interface PayService {
      * @param userId 用户id
      */
     WithholdInfo getWithholdInfo(long userId) throws ReadTimeServiceException;
+
+    /**
+     * 订单退款表
+     * <p>
+     * 返回true时说明提交退款成功，不能代表退款成功(部分平台退款过程是异步的，需要回调确认)
+     * 返回false时说明退款平台拒绝了退款请求（超过时间限制，退款数据错误等）
+     */
+    boolean refund(RefundRequest refundRequest);
+
+    /**
+     * 微信退款回调
+     * @param content 回调xml内容
+     */
+    String weixinpayRefundCallback(String content);
 }

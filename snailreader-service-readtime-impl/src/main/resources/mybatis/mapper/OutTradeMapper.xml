@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.OutTradeMapper">
+
+    <insert id="addOutTrade" useGeneratedKeys="true" keyProperty="id">
+        <![CDATA[
+            insert into Out_Trade
+            (id, tradeNo, outTradeNo, tradeType, tradeStatus, partnerId, userId, money, amount, goodId, relatedId, payTime, createTime, attachInfo)
+            values
+            (seq, #{tradeNo}, #{outTradeNo}, #{tradeType}, #{tradeStatus}, #{partnerId}, #{userId}, #{money}, #{amount}, #{goodId}, #{relatedId}, #{payTime}, #{createTime}, #{attachInfo})
+        ]]>
+    </insert>
+</mapper>

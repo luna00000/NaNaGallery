@@ -10,11 +10,13 @@ import com.netease.snailreader.common.component.pay.meizu.MeizuPay;
 import com.netease.snailreader.common.component.pay.meizu.MeizuPayRequest;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
+import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.entity.pay.RechargeGood;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
+import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
 /**
@@ -49,8 +51,18 @@ public class MeizuPayHelper implements PayHelper {
     }
 
     @Override
+    public Object getPayParams(MallPayRequest payRequest, PayMethod payMethod) {
+        return null;
+    }
+
+    @Override
     public String getPayUrl(PayTrade trade, String notifyUrl, String returnUrl,
                             Map<String, String> extraMap) throws Exception {
         return null;
+    }
+
+    @Override
+    public boolean refund(RefundTrade refundTrade, int totalMoney) {
+        return false;
     }
 }

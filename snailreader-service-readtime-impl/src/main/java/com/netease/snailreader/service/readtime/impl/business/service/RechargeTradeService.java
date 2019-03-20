@@ -12,7 +12,7 @@ import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.RechargeTradeMapper;
 import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
-import com.netease.snailreader.service.readtime.impl.entity.RechargeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.trade.RechargeTrade;
 
 /**
  * @author baizhichao
