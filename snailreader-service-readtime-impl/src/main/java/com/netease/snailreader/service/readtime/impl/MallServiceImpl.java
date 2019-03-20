@@ -45,6 +45,7 @@ import com.netease.snailreader.service.readtime.impl.business.support.Transactio
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.MallOrderRefundStatus;
+import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
@@ -149,7 +150,18 @@ public class MallServiceImpl extends PaySupport implements MallService {
 
     @Override
     public PayInfo getMallPayParams(MallPayRequest payRequest) {
-        return getPayParams(payRequest);
+        PayMethod payMethod = PayMethod.parse(payRequest.getPayMethod());
+        if (payMethod == null) {
+            throw new IllegalStateException("pay method not valid");
+        }
+        PayInfo payInfo = getPayParams(payRequest, payMethod);
+        mallOrderService.updatePayMethod(payRequest.getOrderId(), payMethod);
+        return payInfo;
+    }
+
+    @Override
+    public void deleteOrder(long orderId) {
+        mallOrderService.deleteOrder(orderId);
     }
 
     private static YanXuanOrderRequest buildOrderRequest(MallOrder order, MallOrderRequest orderRequest) {

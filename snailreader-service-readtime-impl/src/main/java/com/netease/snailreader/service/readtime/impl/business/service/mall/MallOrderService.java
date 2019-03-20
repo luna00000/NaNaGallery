@@ -15,6 +15,7 @@ import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
+import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.mall.MallOrderMapper;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
@@ -82,6 +83,15 @@ public class MallOrderService {
         if (count != 1) {
             logger.error("update mall order tradeStatus as paid error, orderId: {}, updatedCount: {}", orderId, count);
             throw new IllegalStateException("update mall order tradeStatus paid error");
+        }
+    }
+
+    public void updatePayMethod(long orderId, PayMethod payMethod) {
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("payMethod", payMethod).whereEquals("orderId", orderId)
+                                             .andIsNull("payNo").andEquals("payTime", 0);
+        int count = mallOrderMapper.update(sqlUpdate, null);
+        if (count != 1) {
+            throw new IllegalStateException("update mallOrder payMethod error");
         }
     }
 
@@ -159,6 +169,15 @@ public class MallOrderService {
     public void updateOrderAsClosed(long orderId) {
         List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.UNPAID);
         updateStatusWithReason(orderId, "系统定时关闭", TradeStatus.CLOSE, updatableStatus);
+    }
+
+    public int deleteOrder(long orderId) {
+        List<TradeStatus> deletableStatus = Lists
+                .newArrayList(TradeStatus.CREATE, TradeStatus.CLOSE, TradeStatus.CANCELED, TradeStatus.CHANNEL_CANCEL,
+                              TradeStatus.RECEIVED);
+        SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("status", 1).whereEquals("orderId", orderId)
+                                             .andEquals("status", 0).andIn("tradeStatus", deletableStatus);
+        return mallOrderMapper.update(sqlUpdate, null);
     }
 
     public int updateCreatedOrdersAsDeleted(Collection<Long> orderIds) {

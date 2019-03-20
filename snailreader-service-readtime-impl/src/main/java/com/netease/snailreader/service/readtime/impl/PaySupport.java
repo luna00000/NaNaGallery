@@ -58,8 +58,7 @@ public class PaySupport {
         }
     }
 
-    public PayInfo getPayParams(MallPayRequest payRequest) {
-        PayMethod payMethod = PayMethod.parse(payRequest.getPayMethod());
+    public PayInfo getPayParams(MallPayRequest payRequest, PayMethod payMethod) {
         PayHelper payHelper = getPayHelper(payMethod);
         try {
             Object payParams = payHelper.getPayParams(payRequest, payMethod);
