@@ -6,9 +6,9 @@
     <insert id="addReadTimeTrade" useGeneratedKeys="true" keyProperty="tradeId">
         <![CDATA[
             insert into ReadTimeTrade
-            (TradeId, TradeNo, UserId, Days, Money, TradeStatus, PayMethod, Platform, DeviceId, ChannelId, Ip, CreateTime, UpdateTime, Status, GoodId, Withhold, RelatedId)
+            (TradeId, TradeNo, UserId, Days, Money, TradeStatus, PayMethod, Platform, DeviceId, ChannelId, Ip, PayTime, CreateTime, UpdateTime, Status, GoodId, Withhold, RelatedId, Amount)
             values
-            (seq, #{tradeNo}, #{userId}, #{days}, #{money}, #{tradeStatus}, #{payMethod}, #{platform}, #{deviceId}, #{channelId}, #{ip}, #{createTime}, #{updateTime}, #{status}, #{goodId}, #{withhold}, #{relatedId})
+            (seq, #{tradeNo}, #{userId}, #{days}, #{money}, #{tradeStatus}, #{payMethod}, #{platform}, #{deviceId}, #{channelId}, #{ip}, #{payTime}, #{createTime}, #{updateTime}, #{status}, #{goodId}, #{withhold}, #{relatedId}, #{amount})
         ]]>
     </insert>
 

@@ -2,7 +2,6 @@ package com.netease.snailreader.service.readtime.impl.task;
 
 import java.io.IOException;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -26,6 +25,7 @@ import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.common.api.YunXinService;
+import com.netease.snailreader.service.readtime.impl.business.message.listener.readlog.ReadLogMessageListener;
 import com.netease.snailreader.service.readtime.impl.business.service.AbstractBookReadLogStatisService;
 import com.netease.snailreader.service.readtime.impl.business.service.AbstractReadLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.AbstractReadLogStatisService;
@@ -46,7 +46,7 @@ import com.netease.snailreader.service.readtime.impl.util.BookUtil;
 /**
  * @author baizhichao
  */
-public abstract class AbstractReadLogStatisTask {
+public abstract class AbstractReadLogStatisTask implements ReadLogMessageListener {
     protected static final Logger logger = LoggerFactory.getLogger("READLOG");
 
     protected final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
@@ -92,12 +92,7 @@ public abstract class AbstractReadLogStatisTask {
     protected void statis(final DateTime dateTime) throws Exception {
         BlockingExecutor executor = new BlockingExecutor(5);
         executor.setExecutorService(executorService);
-        executor.setListener(new BlockingExecutor.Listener() {
-            @Override
-            public void finish() {
-                logger.info("[{}] statis task finished!", dateTime.toString("yyyy-MM-dd HH:mm:ss"));
-            }
-        });
+        executor.setListener(() -> logger.info("[{}] statis task finished!", dateTime.toString("yyyy-MM-dd HH:mm:ss")));
 
         long anchor = 0;
         long fromTime = dateTime.getMillis();
@@ -132,12 +127,8 @@ public abstract class AbstractReadLogStatisTask {
     protected void statisBook(final DateTime dateTime) {
         BlockingExecutor executor = new BlockingExecutor(5);
         executor.setExecutorService(executorService);
-        executor.setListener(new BlockingExecutor.Listener() {
-            @Override
-            public void finish() {
-                logger.info("[{}] statisBook task finished!", dateTime.toString("yyyy-MM-dd HH:mm:ss"));
-            }
-        });
+        executor.setListener(
+                () -> logger.info("[{}] statisBook task finished!", dateTime.toString("yyyy-MM-dd HH:mm:ss")));
 
         long anchor = 0;
         long fromTime = dateTime.getMillis();
@@ -159,6 +150,16 @@ public abstract class AbstractReadLogStatisTask {
             }
             anchor = bookIds.get(bookIds.size() - 1);
         }
+    }
+
+    @Override
+    public void onReadLogAdd(long userId, Set<Long> bookIds, JsonNode clientInfo, long time) {
+        
+    }
+
+    @Override
+    public void onWebReadLogAdd(long userId, Set<Long> bookIds, long time) {
+
     }
 
     protected class StatisTask implements Runnable {
@@ -183,11 +184,7 @@ public abstract class AbstractReadLogStatisTask {
         @Override
         public void run() {
             for (int i = 0; i < 3; i++) {
-                for (Iterator<Long> it = userIds.iterator(); it.hasNext(); ) {
-                    if (statisReadLog(it.next())) {
-                        it.remove();
-                    }
-                }
+                userIds.removeIf(this::statisReadLog);
             }
 
             if (userIds.isEmpty()) {
@@ -316,11 +313,7 @@ public abstract class AbstractReadLogStatisTask {
         @Override
         public void run() {
             for (int i = 0; i < 3; i++) {
-                for (Iterator<Long> it = bookIds.iterator(); it.hasNext(); ) {
-                    if (statisReadLog(it.next())) {
-                        it.remove();
-                    }
-                }
+                bookIds.removeIf(this::statisReadLog);
             }
 
             if (bookIds.isEmpty()) {

@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.stream.Collectors;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.slf4j.Logger;
@@ -18,8 +19,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.google.common.base.Function;
-import com.google.common.collect.FluentIterable;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.netease.snailreader.common.component.adapter.ValueSupplier;
@@ -107,12 +106,14 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     @Override
+    @Deprecated
     public void exchangeBook(long userId, long bookId, int useCoins, String platform,
                              String deviceId) throws ReadTimeServiceException {
         exchangeBook(userId, bookId, useCoins, useCoins, platform, deviceId);
     }
 
     @Override
+    @Deprecated
     public void exchangeBook(long userId, long bookId, int originalUseCoins, int finalUseCoins, String platform,
                              String deviceId) throws ReadTimeServiceException {
         BookExchangeInfo bookExchangeInfo = new BookExchangeInfo(bookId, originalUseCoins, finalUseCoins);
@@ -225,6 +226,7 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     @Override
+    @Deprecated
     public void exchangeBookOfGivingAway(String activityCode, Integer days, Integer money, String tradeNo,
                                          Integer buyType, Integer userActivityStatus, Long userId, List<Long> bookIds,
                                          Integer exchangeType, String platform,
@@ -445,17 +447,14 @@ public class UserCoinServiceImpl implements UserCoinService {
 
             anchor = records.get(records.size() - 1).getId();
 
-            List<BookExchangeInfo> infos = FluentIterable.from(records).transform(
-                    new Function<BookExchangeRecord, BookExchangeInfo>() {
-                        @Override
-                        public BookExchangeInfo apply(BookExchangeRecord input) {
-                            BookExchangeInfo info = new BookExchangeInfo();
-                            info.setBookId(input.getBookId());
-                            info.setOriginalUseCoins(input.getOriginalUseCoins());
-                            info.setFinalUseCoins(0);
-                            return info;
-                        }
-                    }).toList();
+            List<BookExchangeInfo> infos = records.stream().map((input) -> {
+                BookExchangeInfo info = new BookExchangeInfo();
+                info.setBookId(input.getBookId());
+                info.setOriginalUseCoins(input.getOriginalUseCoins());
+                info.setFinalUseCoins(0);
+                return info;
+            }).collect(Collectors.toList());
+
             int exchangeType = BookExchangeType.TRANSFER_COPY.getIntValue();
             exchangeBook(toUserId, infos, platform, null, exchangeType);
 

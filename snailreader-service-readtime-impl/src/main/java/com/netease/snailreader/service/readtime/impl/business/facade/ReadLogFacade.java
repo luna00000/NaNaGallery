@@ -103,12 +103,7 @@ public class ReadLogFacade {
         final ImmutableList<ReadLog> immutableReadLogs = ImmutableList.copyOf(readLogs);//CME
         for (final ReadLogPostProcessor postProcessor : readLogPostProcessors) {
             if (postProcessor.isAsync()) {
-                executorService.execute(new Runnable() {
-                    @Override
-                    public void run() {
-                        postProcessor.process(userId, immutableReadLogs, clientInfo);
-                    }
-                });
+                executorService.execute(() -> postProcessor.process(userId, immutableReadLogs, clientInfo));
             } else {
                 postProcessor.process(userId, immutableReadLogs, clientInfo);
             }
@@ -125,12 +120,7 @@ public class ReadLogFacade {
         }
 
         Set<String> repeatedMd5s = localReadLogService.getExistsMd5s(userId, readLogs);
-        for (Iterator<ReadLog> it = readLogs.iterator(); it.hasNext(); ) {
-            ReadLog readLog = it.next();
-            if (!repeatedMd5s.add(readLog.getMd5())) {
-                it.remove();
-            }
-        }
+        readLogs.removeIf(readLog -> !repeatedMd5s.add(readLog.getMd5()));
     }
 
     public Map<String, Object> buildMessage(long userId, List<ReadLog> readLogs, ClientInfo clientInfo) {

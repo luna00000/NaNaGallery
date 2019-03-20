@@ -13,6 +13,8 @@ public enum AlipayConfig implements IAlipayConfig {
 
     APP(PayType.APP, AlipayConstants.APP_ID, AlipayConstants.PARTNER_ID, AlipayConstants.PRIVATE_KEY),
 
+    REFUND(PayType.REFUND, AlipayConstants.APP_ID, AlipayConstants.PARTNER_ID, AlipayConstants.PRIVATE_KEY),
+
     APP_CONTRACT(PayType.APP_CONTRACT, AlipayConstants.APP_ID, AlipayConstants.PARTNER_ID, AlipayConstants.PRIVATE_KEY),
 
     APP_WITHHOLD(PayType.APP_WITHHOLD, AlipayConstants.APP_ID, AlipayConstants.PARTNER_ID, AlipayConstants.PRIVATE_KEY);

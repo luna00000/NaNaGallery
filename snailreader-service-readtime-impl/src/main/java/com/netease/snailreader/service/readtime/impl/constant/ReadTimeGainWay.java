@@ -69,7 +69,10 @@ public enum ReadTimeGainWay implements IntEnum {
     ACTIVITY_DEADLINE(50, ReadTimeType.DEAD_LINE),
 
     //活动计时型
-    ACTIVITY_COUNTDOWN(51, ReadTimeType.COUNT_DOWN);
+    ACTIVITY_COUNTDOWN(51, ReadTimeType.COUNT_DOWN),
+
+    //外部平台购买
+    OUT_BUY(60, ReadTimeType.DEAD_LINE);
 
     private ReadTimeGainWay(int intValue, ReadTimeType type) {
         this.intValue = intValue;

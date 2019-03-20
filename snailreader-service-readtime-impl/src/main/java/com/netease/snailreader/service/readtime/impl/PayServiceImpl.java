@@ -17,6 +17,7 @@ import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.api.entity.pay.RefundRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ContractFacade;
@@ -24,9 +25,11 @@ import com.netease.snailreader.service.readtime.impl.business.service.IapBindSer
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
+import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 
 /**
  * @author baizhichao
@@ -49,9 +52,17 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     @Autowired
     private ContractFacade contractFacade;
 
+    @Autowired
+    private RefundTradeService refundTradeService;
+
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
         return readTimeGoodService.getAvailableGoods();
+    }
+
+    @Override
+    public List<ReadTimeGood> getGoods(String itunesId) throws ReadTimeServiceException {
+        return readTimeGoodService.getAvailableGoods(itunesId);
     }
 
     @Override
@@ -204,6 +215,22 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     @Override
     public WithholdInfo getWithholdInfo(long userId) throws ReadTimeServiceException {
         return contractFacade.getWithholdInfo(userId);
+    }
+
+    @Override
+    public boolean refund(RefundRequest refundRequest) {
+        PayMethod payMethod = PayMethod.parse(refundRequest.getPayMethod());
+        if (payMethod == null) {
+            throw new IllegalStateException("payMethod not found");
+        }
+        RefundTrade refundTrade = RefundTrade.newInstance(refundRequest, payMethod.getPayPlatform().getStringValue());
+        refundTradeService.insert(refundTrade);
+        return super.refund(refundTrade, payMethod, refundRequest.getTotalMoney());
+    }
+
+    @Override
+    public String weixinpayRefundCallback(String content) {
+        return super.weixinpayRefundCallback(content);
     }
 
     private IapReceiptInfo toIapReceiptInfo(String receipt, ItunesService.ReceiptInfo receiptInfo) {

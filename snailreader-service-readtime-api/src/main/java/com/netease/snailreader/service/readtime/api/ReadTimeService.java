@@ -155,4 +155,6 @@ public interface ReadTimeService {
      */
     void buy(long userId, ReadTimeGood good, String platform, String deviceId, boolean isUnlock,
              boolean autoBuy) throws ReadTimeServiceException;
+
+    void outBuy(String partnerId, String outTradeNo, long userId, int money, int amount, int days, long goodId, long payTime);
 }

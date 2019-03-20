@@ -2,7 +2,6 @@ package com.netease.snailreader.service.readtime.impl.business.service;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -22,7 +21,7 @@ import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeTradeLongLongPairMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeTradeMapper;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
-import com.netease.snailreader.service.readtime.impl.entity.ReadTimeTrade;
+import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 
 /**
  * @author baizhichao

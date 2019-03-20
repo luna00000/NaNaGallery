@@ -16,35 +16,34 @@ import com.netease.snailreader.service.readtime.impl.business.service.freelocati
 import com.netease.snailreader.service.readtime.impl.entity.free.LocationPoint;
 
 @Service
-public class FreeLocationServiceImpl implements FreeLocationService{
+public class FreeLocationServiceImpl implements FreeLocationService {
 
-	@Autowired
-	private FreeLocationOriService freeLocationService;
-	
-	@Autowired
-	private FreeLocationFacade freeLocationFacade;
-	
-	private static final Logger logger = LoggerFactory.getLogger(FreeLocationServiceImpl.class);
-	
-	@Override
-	public List<FreeLocation> getLocations() {
-		return freeLocationService.getLocations();
-	}
+    @Autowired
+    private FreeLocationOriService freeLocationService;
 
-	@Override
-	public FreeVerifyResult verify(String location) {
-		
-		if(logger.isDebugEnabled()) {
-			logger.debug("request verify location is : {}", location);
-		}
-		LocationPoint point = JacksonUtil.readValue(location, LocationPoint.class);
+    @Autowired
+    private FreeLocationFacade freeLocationFacade;
 
-		//扫码免费看
-		if(point.getFreeLocationId() != null) {
-			return freeLocationFacade.verifyOne(point);
-		}
-		//全校验
-		return freeLocationFacade.verifyAll(point);
-	}
+    private static final Logger logger = LoggerFactory.getLogger(FreeLocationServiceImpl.class);
 
+    @Override
+    public List<FreeLocation> getLocations() {
+        return freeLocationService.getLocations();
+    }
+
+    @Override
+    public FreeVerifyResult verify(String location) {
+
+        if (logger.isDebugEnabled()) {
+            logger.debug("request verify location is : {}", location);
+        }
+        LocationPoint point = JacksonUtil.readValue(location, LocationPoint.class);
+
+        //扫码免费看
+        if (point.getFreeLocationId() != null) {
+            return freeLocationFacade.verifyOne(point);
+        }
+        //全校验
+        return freeLocationFacade.verifyAll(point);
+    }
 }

@@ -1,5 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.constant;
 
+import java.time.Duration;
+
 public class CommonConfig {
 
     public static boolean DEV_MODE = ENV.DEV_ENV || ENV.TEST_ENV;
@@ -103,6 +105,11 @@ public class CommonConfig {
         String UUID_WELFARE = DEV_MODE ? "3c7983603b1f456395fa18da27201ed0" : "e99d7aa7c5094f2daa1575847ef10353";
 
         /**
+         * 蜗牛活动账号UUID
+         */
+        String UUID_WNHD = DEV_MODE ? "97a7e571b30c42deb12a48607446f256" : "daedf833b9704b238aec1f7342b36f7c";
+
+        /**
          * 全局通用配置项划分到该用户下，虚拟账号，没有实体账号对应
          */
         long USER_ID_SHARE_CONFIG = 0;
@@ -150,5 +157,11 @@ public class CommonConfig {
         String PRE_ENV = "T(com.netease.snailreader.service.readtime.impl.constant.CommonConfig.ENV).PRE_ENV";
 
         String ONLINE_ENV = "T(com.netease.snailreader.service.readtime.impl.constant.CommonConfig.ENV).ONLINE_ENV";
+    }
+
+    public interface Mall {
+
+        // 支付过期时间间隔
+        long PAY_EXPIRE_INTERVAL = Duration.ofHours(2).toMillis();
     }
 }
