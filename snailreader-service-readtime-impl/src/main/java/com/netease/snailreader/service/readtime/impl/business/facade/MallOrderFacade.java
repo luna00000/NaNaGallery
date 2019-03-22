@@ -224,7 +224,7 @@ public class MallOrderFacade implements MallMessageListener {
     @Override
     @Transactional
     public void onOrderDelivered(YanXuanOrderPackageCallback callback) {
-        MallOrderPackage orderPackage = mallOrderPackageService.getPackage(callback.getPackageId());
+        MallOrderPackage orderPackage = mallOrderPackageService.getPackage(String.valueOf(callback.getPackageId()));
         if (orderPackage == null) {
             mallLogger.error("orderPackage not found, packageId: " + callback.getPackageId());
             return;
@@ -517,7 +517,13 @@ public class MallOrderFacade implements MallMessageListener {
             orderPackage.setPackageStatus(YanXuanPackageStatus.WAITING_COMMENT.getStringValue());
             mallOrderPackageService.updatePackageAsConfirmed(orderPackage);
         }
-        mallOrderService.updateMallOrderAsReceived(orderId);
+        MallOrder mallOrder = mallOrderService.getMallOrder(orderId);
+        if (mallOrder.getTradeStatus() == TradeStatus.RECEIVED) {
+            return;
+        }
+        mallOrder.setTradeStatus(TradeStatus.RECEIVED);
+        mallOrder.setConfirmTime(System.currentTimeMillis());
+        mallOrderService.updateMallOrderAsReceived(mallOrder);
     }
 
     public MallOrderExpress buildMallOrderExpress(MallOrderPackage orderPackage,
