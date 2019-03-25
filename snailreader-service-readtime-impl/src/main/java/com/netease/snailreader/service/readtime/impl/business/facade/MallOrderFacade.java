@@ -447,8 +447,9 @@ public class MallOrderFacade implements MallMessageListener {
         }
         long time = System.currentTimeMillis();
         for (MallOrderExpress express : expresses) {
-            if (time - express.getCreateTime() > Duration.ofDays(20).toMillis()) {
-                // 发货超过20天后不再从严选更新物流状态
+            if (StringUtils.isNotEmpty(express.getExpressTrack()) &&
+                time - express.getCreateTime() > Duration.ofDays(20).toMillis()) {
+                // 已有物流轨迹信息，发货超过20天后不再从严选更新物流状态
                 continue;
             }
             String lockKey = keyMaker.make("mallExpressPullFrequencyLock", express.getId());
@@ -470,12 +471,13 @@ public class MallOrderFacade implements MallMessageListener {
             }
             if (!response.isSuccess()) {
                 // 其他接口错误这里不外抛
+                logger.warn("pull express track failed, response: {}", JacksonUtil.toString(response));
                 continue;
             }
             YanXuanExpressResult expressResult = response.getParsedResult();
             if (expressResult != null && CollectionUtils.isNotEmpty(expressResult.getContent())) {
-                mallOrderExpressService.updateExpressTrack(express);
                 express.setExpressTrack(JacksonUtil.toString(expressResult.getContent()));
+                mallOrderExpressService.updateExpressTrack(express);
             }
         }
         return expresses;
