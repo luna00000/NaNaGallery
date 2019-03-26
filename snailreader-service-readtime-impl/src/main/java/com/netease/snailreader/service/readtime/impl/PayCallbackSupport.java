@@ -204,23 +204,20 @@ public class PayCallbackSupport extends PaySupport {
             return result.setReturnMsg(successMsg);
         }
 
-        transactionSupport.doWithTransaction(new Runnable() {
-            @Override
-            public void run() {
-                Payment payment = Payment.newInstance(trade, notify);
-                readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime());
-                if (good.isWithhold()) {
-                    long userId = trade.getUserId();
-                    long payTime = notify.getPayTime();
-                    UserWithholdGood withholdGood = userWithholdGoodService.getNextWithholdTime(userId);
-                    long nextTime = withholdGood.getNextWithholdTime();
-                    if (nextTime < payTime) {
-                        // 首次扣费或中间发生了续费中断（用户账户余额不足等）
-                        nextTime = payTime;
-                    }
-                    nextTime += withholdGood.getDays() * DateConstants.MILLS_PER_DAY;
-                    userWithholdGoodService.updateNextWithholdTime(userId, nextTime);
+        transactionSupport.doWithTransaction(() -> {
+            Payment payment = Payment.newInstance(trade, notify);
+            readTimeFacade.updateReadTimeTradeAsPaid(trade, payment, notify.getPayTime());
+            if (good.isWithhold()) {
+                long userId = trade.getUserId();
+                long payTime = notify.getPayTime();
+                UserWithholdGood withholdGood = userWithholdGoodService.getNextWithholdTime(userId);
+                long nextTime = withholdGood.getNextWithholdTime();
+                if (nextTime < payTime) {
+                    // 首次扣费或中间发生了续费中断（用户账户余额不足等）
+                    nextTime = payTime;
                 }
+                nextTime += withholdGood.getDays() * DateConstants.MILLS_PER_DAY;
+                userWithholdGoodService.updateNextWithholdTime(userId, nextTime);
             }
         });
         return result.setSuccess(true).setReturnMsg(successMsg);
@@ -297,13 +294,19 @@ public class PayCallbackSupport extends PaySupport {
             return result;
         }
         if (order.getTradeStatus() != TradeStatus.UNPAID) {
-            mallLogger.error("mall trade tradeStatus not expected, expected: UNPAID, actual: {}, tradeNo: {}",
+            mallLogger.error("mall order tradeStatus not expected, expected: UNPAID, actual: {}, tradeNo: {}",
                              order.getTradeStatus(), orderNo);
             return result.setReturnMsg(successMsg);
         }
         order.setPayTime(notify.getPayTime());
         order.setPayNo(notify.getTransactionId());
         order.setTradeStatus(TradeStatus.PAID);
+        PayPlatform payPlatform = order.getPayMethod().getPayPlatform();
+        if ((notify instanceof AlipayNotify && payPlatform != PayPlatform.ALIPAY) ||
+            (notify instanceof WeixinpayNotify && payPlatform != PayPlatform.WEIXINPAY)) {
+            // 如果增加支付方式，最好在此更新order的payMethod，而不在获取支付参数时
+            mallLogger.warn("mall order payMethod not match with callback, this may cause refund problem");
+        }
         MallPayment payment = MallPayment.newInstance(order, notify);
         mallOrderFacade.mallOrderPaid(order, payment);
 

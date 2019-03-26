@@ -15,6 +15,8 @@ public class MallRefundRequest implements Serializable {
 
     private String refundReasonDesc;
 
+    private String picUrls;
+
     public long getOrderId() {
         return orderId;
     }
@@ -53,5 +55,13 @@ public class MallRefundRequest implements Serializable {
 
     public void setRefundReasonDesc(String refundReasonDesc) {
         this.refundReasonDesc = refundReasonDesc;
+    }
+
+    public String getPicUrls() {
+        return picUrls;
+    }
+
+    public void setPicUrls(String picUrls) {
+        this.picUrls = picUrls;
     }
 }
