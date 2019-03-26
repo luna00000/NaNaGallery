@@ -52,4 +52,6 @@ public class MallRefund implements Serializable {
     private long createTime;
 
     private long updateTime;
+
+    private String refundPicUrls;
 }

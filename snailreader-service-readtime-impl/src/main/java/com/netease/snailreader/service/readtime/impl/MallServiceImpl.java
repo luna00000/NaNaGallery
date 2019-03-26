@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -46,6 +47,7 @@ import com.netease.snailreader.service.readtime.impl.business.support.Transactio
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.MallOrderRefundStatus;
+import com.netease.snailreader.service.readtime.impl.constant.MallRefundReason;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanPackageStatus;
@@ -247,34 +249,9 @@ public class MallServiceImpl extends PaySupport implements MallService {
                 throw new MallException("confirm package failed");
             }
             //生成退货请求
-            MallRefund mallRefund = new MallRefund();
-            mallRefund.setUserId(order.getUserId());
-            mallRefund.setOrderId(order.getOrderId());
-            mallRefund.setPackageId(orderDetail.getPackageId());
-            mallRefund.setSkuId(refundRequest.getSkuId());
-            mallRefund.setCount(refundRequest.getCount());
-            mallRefund.setUnitMoney(orderDetail.getUnitMoney());
-            mallRefund.setTotalMoney(orderDetail.getUnitMoney() * refundRequest.getCount());
-            mallRefund.setApplyUserName(JacksonUtil.readTree(order.getReceiverInfo()).get("receiverName").asText());
-            mallRefund.setApplyUserPhone(JacksonUtil.readTree(order.getReceiverInfo()).get("receiverPhone").asText());
-            mallRefund.setRefundReason(refundRequest.getRefundReason());
-            mallRefund.setRefundReasonDesc(refundRequest.getRefundReasonDesc());
-            //初始化为取消状态，防止占用售后数量
-            mallRefund.setRefundStatus(MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue());
-            mallRefundService.insert(mallRefund);
+            MallRefund mallRefund = insertMallRefund(refundRequest, order, orderDetail);
             //向严选发起退货请求
-            YanXuanRefundRequest yanXuanRefundRequest = new YanXuanRefundRequest();
-            yanXuanRefundRequest.setOrderId(String.valueOf(order.getOrderId()))
-                                .setRequestId(String.valueOf(mallRefund.getRequestId())).setApplyUser(
-                    new YanXuanRefundRequest.ApplyUser().setName(mallRefund.getApplyUserName())
-                                                        .setMobile(mallRefund.getApplyUserPhone())).setApplySku(
-                    new YanXuanApplySku().setPackageId(mallRefund.getPackageId()).setSkuId(mallRefund.getSkuId())
-                                         .setCount(mallRefund.getCount()).setApplySkuReason(
-                            new YanXuanApplySku.Reason().setReason(mallRefund.getRefundReason())
-                                                        .setReasonDesc(mallRefund.getRefundReasonDesc()))
-                                         .setOriginalPriceInCents(mallRefund.getUnitMoney())
-                                         .setSubtotalPriceInCents(mallRefund.getTotalMoney()));
-            YanXuanRefundResponse response = yanXuanService.applyRefund(yanXuanRefundRequest);
+            YanXuanRefundResponse response = yanXuanService.applyRefund(getYanXuanRefundRequest(order, mallRefund));
             if (!response.isSuccess()) {
                 String msg = String
                         .format("yanxuan service error, statusCode:%s, msg:%s", response.getCode(), response.getMsg());
@@ -296,6 +273,53 @@ public class MallServiceImpl extends PaySupport implements MallService {
         } finally {
             nkvService.remove(lockKey);
         }
+    }
+
+    private MallRefund insertMallRefund(MallRefundRequest refundRequest, MallOrder order, MallOrderDetail orderDetail) {
+        MallRefund mallRefund = new MallRefund();
+        mallRefund.setUserId(order.getUserId());
+        mallRefund.setOrderId(order.getOrderId());
+        mallRefund.setPackageId(orderDetail.getPackageId());
+        mallRefund.setSkuId(refundRequest.getSkuId());
+        mallRefund.setCount(refundRequest.getCount());
+        mallRefund.setUnitMoney(orderDetail.getUnitMoney());
+        mallRefund.setTotalMoney(orderDetail.getUnitMoney() * refundRequest.getCount());
+        mallRefund.setApplyUserName(JacksonUtil.readTree(order.getReceiverInfo()).get("receiverName").asText());
+        mallRefund.setApplyUserPhone(JacksonUtil.readTree(order.getReceiverInfo()).get("receiverPhone").asText());
+        mallRefund.setRefundReason(refundRequest.getRefundReason());
+        mallRefund.setRefundReasonDesc(refundRequest.getRefundReasonDesc());
+        mallRefund.setRefundPicUrls(refundRequest.getPicUrls());
+        //初始化为取消状态，防止占用售后数量
+        mallRefund.setRefundStatus(MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue());
+        mallRefundService.insert(mallRefund);
+        return mallRefund;
+    }
+
+    private YanXuanRefundRequest getYanXuanRefundRequest(MallOrder order, MallRefund mallRefund) {
+        List<YanXuanApplySku.Picture> applyPicList = null;
+        if (StringUtils.isNotBlank(mallRefund.getRefundPicUrls())) {
+            //处理退货图片
+            applyPicList = Arrays.stream(mallRefund.getRefundPicUrls().split(","))
+                                 .map(url -> new YanXuanApplySku.Picture().setUrl(url).setFileName(
+                                         url.substring(url.lastIndexOf('.') + 1))).collect(Collectors.toList());
+        }
+        YanXuanRefundRequest yanXuanRefundRequest = new YanXuanRefundRequest();
+        yanXuanRefundRequest.setOrderId(String.valueOf(order.getOrderId()))
+                            .setRequestId(String.valueOf(mallRefund.getRequestId())).setApplyUser(
+                new YanXuanRefundRequest.ApplyUser().setName(mallRefund.getApplyUserName())
+                                                    .setMobile(mallRefund.getApplyUserPhone())).setApplySku(
+                new YanXuanApplySku().setPackageId(mallRefund.getPackageId()).setSkuId(mallRefund.getSkuId())
+                                     .setCount(mallRefund.getCount()).setApplySkuReason(
+                        new YanXuanApplySku.Reason().setReason(mallRefund.getRefundReason())
+                                                    .setReasonDesc(mallRefund.getRefundReasonDesc()))
+                                     .setOriginalPriceInCents(mallRefund.getUnitMoney())
+                                     .setSubtotalPriceInCents(mallRefund.getTotalMoney()).setApplyPicList(applyPicList))
+                            .setAsCustomInfo(new YanXuanRefundRequest.AsCustomInfo().setTemplateType(1).setTemplateData(
+                                    new YanXuanRefundRequest.TemplateData().setAuditInfo(
+                                            new YanXuanRefundRequest.AuditInfo().setAuditRes(2).setAuditType(
+                                                    MallRefundReason.parse(mallRefund.getRefundReason())
+                                                                    .getRefundType()))));
+        return yanXuanRefundRequest;
     }
 
     @Override
