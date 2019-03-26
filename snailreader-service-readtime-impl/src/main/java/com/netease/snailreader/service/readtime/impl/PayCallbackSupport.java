@@ -283,13 +283,19 @@ public class PayCallbackSupport extends PaySupport {
             return result;
         }
         if (order.getTradeStatus() != TradeStatus.UNPAID) {
-            mallLogger.error("mall trade tradeStatus not expected, expected: UNPAID, actual: {}, tradeNo: {}",
+            mallLogger.error("mall order tradeStatus not expected, expected: UNPAID, actual: {}, tradeNo: {}",
                              order.getTradeStatus(), orderNo);
             return result.setReturnMsg(successMsg);
         }
         order.setPayTime(notify.getPayTime());
         order.setPayNo(notify.getTransactionId());
         order.setTradeStatus(TradeStatus.PAID);
+        PayPlatform payPlatform = order.getPayMethod().getPayPlatform();
+        if ((notify instanceof AlipayNotify && payPlatform != PayPlatform.ALIPAY) ||
+            (notify instanceof WeixinpayNotify && payPlatform != PayPlatform.WEIXINPAY)) {
+            // 如果增加支付方式，最好在此更新order的payMethod，而不在获取支付参数时
+            mallLogger.warn("mall order payMethod not match with callback, this may cause refund problem");
+        }
         MallPayment payment = MallPayment.newInstance(order, notify);
         mallOrderFacade.mallOrderPaid(order, payment);
 
