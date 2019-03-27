@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import com.netease.snailreader.common.component.pay.alipay2.AbstractAlipayNotify;
 import com.netease.snailreader.common.component.pay.meizu.MeizuPay;
 import com.netease.snailreader.common.component.pay.notify.AbstractContractNotify;
 import com.netease.snailreader.common.component.pay.notify.AbstractPayNotify;
@@ -281,9 +282,24 @@ public class PayCallbackSupport extends PaySupport {
         return result.setSuccess(true).setReturnMsg(successMsg);
     }
 
+    /**
+     * 注意事项:
+     * 1. 支付宝退款会给原订单发送回调：
+     * 全额退款情况：trade_status= TRADE_CLOSED，而refund_status=REFUND_SUCCESS
+     * 非全额退款情况：trade_status= TRADE_SUCCESS，而refund_status=REFUND_SUCCESS
+     * 目前TRADE_CLOSED状态暂未处理
+     * <p>
+     * 2. 如果增加支付方式，最好在此更新order的payMethod，而不在获取支付参数时
+     *
+     * @see AbstractAlipayNotify#isSuccess()
+     */
     private PayCallbackResult mallTradeCallback(AbstractPayNotify notify, String successMsg) {
         String orderNo = notify.getTradeNo();
         PayCallbackResult result = new PayCallbackResult(orderNo);
+        if (notify instanceof AlipayNotify && ((AlipayNotify) notify).isRefundSync()) {
+            alipayRefundSyncCallback((AlipayNotify) notify);
+            return result;
+        }
         MallOrder order = mallOrderService.getMallOrder(orderNo);
         if (order == null) {
             mallLogger.error("can not find mall order of orderNo: {}", orderNo);
@@ -304,13 +320,36 @@ public class PayCallbackSupport extends PaySupport {
         PayPlatform payPlatform = order.getPayMethod().getPayPlatform();
         if ((notify instanceof AlipayNotify && payPlatform != PayPlatform.ALIPAY) ||
             (notify instanceof WeixinpayNotify && payPlatform != PayPlatform.WEIXINPAY)) {
-            // 如果增加支付方式，最好在此更新order的payMethod，而不在获取支付参数时
             mallLogger.warn("mall order payMethod not match with callback, this may cause refund problem");
         }
         MallPayment payment = MallPayment.newInstance(order, notify);
         mallOrderFacade.mallOrderPaid(order, payment);
 
         return result.setSuccess(true).setReturnMsg(successMsg);
+    }
+
+    public void alipayRefundSyncCallback(AlipayNotify alipayNotify) {
+        String refundNo = alipayNotify.getOutBizNo();
+        String tradeNo = alipayNotify.getTradeNo();
+        RefundTrade refundTrade = refundTradeService.getRefundTrade(refundNo, tradeNo);
+        if (refundTrade == null) {
+            mallLogger.error("received refund success callback, but refundTrade not found, refundNo: {}, tradeNo: {}",
+                             refundNo, tradeNo);
+            return;
+        }
+        if (refundTrade.getRefundStatus() != RefundStatus.SUCCESS) {
+            mallLogger.warn("received refund success callback, but refundTrade status not expected, current status: ",
+                            refundTrade.getRefundStatus());
+            refundTrade.setTransactionId(alipayNotify.get("trade_no"));
+            refundTrade.setRefundTime(
+                    DateUtil.parseDateTime(alipayNotify.get("gmt_refund"), "yy-MM-dd HH:mm:ss.SSS").getMillis());
+            refundTrade.setRefundStatus(RefundStatus.SUCCESS);
+            refundTradeService.update(refundTrade, "transactionId", "refundTime", "refundStatus");
+            int count = refundTradeService.updateByRefundNo(refundTrade, "refundStatus");
+            if (count != 1) {
+                mallLogger.error("update refundTrade status error, refundNo: {}", refundNo);
+            }
+        }
     }
 
     public String weixinpayRefundCallback(String callback) {
@@ -320,7 +359,8 @@ public class PayCallbackSupport extends PaySupport {
             Map<String, String> refundParams = WeixinpayCore.decodeXml(content);
             int count;
             RefundTrade refundTrade = new RefundTrade();
-            refundTrade.setRefundNo(refundParams.get("out_refund_no"));
+            String refundNo = refundParams.get("out_refund_no");
+            refundTrade.setRefundNo(refundNo);
             refundTrade.setTransactionId(refundParams.get("transaction_id"));
             if ("SUCCESS".equalsIgnoreCase(refundParams.get("refund_status"))) {
                 refundTrade.setRefundStatus(RefundStatus.SUCCESS);
@@ -332,7 +372,7 @@ public class PayCallbackSupport extends PaySupport {
                 count = refundTradeService.updateByRefundNo(refundTrade, "refundStatus");
             }
             if (count != 1) {
-                mallLogger.error("update refundTrade status error");
+                mallLogger.error("update refundTrade status error, refundNo: {}", refundNo);
             }
         } else {
             mallLogger.error("weixinpay refund callback with fail, response: {}", callbackParams);
