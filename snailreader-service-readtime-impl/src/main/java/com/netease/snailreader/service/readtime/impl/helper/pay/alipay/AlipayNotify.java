@@ -6,6 +6,7 @@ import java.util.Map;
 import com.netease.snailreader.common.component.pay.alipay2.AbstractAlipayNotify;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayCore;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
+import com.netease.snailreader.service.readtime.impl.entity.trade.TradeType;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayPlatformSource;
 
 /**
@@ -35,12 +36,26 @@ public class AlipayNotify extends AbstractAlipayNotify implements PayPlatformSou
         return AlipayConstants.ALIPAY_PUBLIC_KEY;
     }
 
+    @Override
+    public PayPlatform getPayPlatform() {
+        return PayPlatform.ALIPAY;
+    }
+
     private String getPublicKeyV1() {
         return AlipayConstants.ALIPAY_PUBLIC_KEY_V1;
     }
 
-    @Override
-    public PayPlatform getPayPlatform() {
-        return PayPlatform.ALIPAY;
+    public String getNotifyType() {
+        return get("notify_type");
+    }
+
+    public String getOutBizNo() {
+        return get("out_biz_no");
+    }
+
+    public boolean isRefundSync() {
+        String outBizNo = getOutBizNo();
+        return "trade_status_sync".equalsIgnoreCase(getNotifyType()) && outBizNo != null &&
+               outBizNo.startsWith(TradeType.REFUND_TRADE.getPrefix());
     }
 }
