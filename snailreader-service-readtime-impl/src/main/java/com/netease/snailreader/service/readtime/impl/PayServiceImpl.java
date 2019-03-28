@@ -11,6 +11,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronizationAdapter;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.netease.snailreader.common.component.uri.UriBuilder;
 import com.netease.snailreader.service.readtime.api.PayService;
@@ -231,11 +233,16 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
         }
         RefundTrade refundTrade = RefundTrade.newInstance(refundRequest, payMethod.getPayPlatform().getStringValue());
         refundTradeService.insert(refundTrade);
-        Map<String, String> messageMap = new HashMap<>(3);
-        messageMap.put("refundNo", refundTrade.getRefundNo());
-        messageMap.put("payMethod", payMethod.getStringValue());
-        messageMap.put("totalMoney", String.valueOf(refundRequest.getTotalMoney()));
-        rabbitTemplate.convertAndSend(CommonConfig.MQ.DEFAULT_EXCHANGE, "pay.common.refund", messageMap);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
+            @Override
+            public void afterCommit() {
+                Map<String, String> messageMap = new HashMap<>(3);
+                messageMap.put("refundNo", refundTrade.getRefundNo());
+                messageMap.put("payMethod", payMethod.getStringValue());
+                messageMap.put("totalMoney", String.valueOf(refundRequest.getTotalMoney()));
+                rabbitTemplate.convertAndSend(CommonConfig.MQ.DEFAULT_EXCHANGE, "pay.common.refund", messageMap);
+            }
+        });
         return true;
     }
 
