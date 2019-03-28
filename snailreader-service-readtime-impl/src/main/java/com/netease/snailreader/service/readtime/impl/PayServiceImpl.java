@@ -11,6 +11,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationAdapter;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -226,6 +227,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     }
 
     @Override
+    @Transactional
     public boolean refund(RefundRequest refundRequest) {
         PayMethod payMethod = PayMethod.parse(refundRequest.getPayMethod());
         if (payMethod == null) {
