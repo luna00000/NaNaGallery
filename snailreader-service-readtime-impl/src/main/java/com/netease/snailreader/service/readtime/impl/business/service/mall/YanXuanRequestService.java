@@ -166,6 +166,7 @@ public class YanXuanRequestService {
     public YanXuanRefundResponse applyRefund(YanXuanRefundRequest request) throws IOException {
         Map<String, String> params = Maps.newHashMap();
         params.put("applyInfo", JacksonUtil.toString(request));
+        logger.info("yanxuan refund request : {}", JacksonUtil.toString(params));
         return request("yanxuan.order.refund.apply", params, YanXuanRefundResponse.class);
     }
 
