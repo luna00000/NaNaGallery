@@ -85,7 +85,10 @@ public class PaySupport implements PayMessageListener {
     public void refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney) {
         PayHelper payHelper = getPayHelper(payMethod);
         try {
-            payHelper.refund(refundTrade, totalMoney);
+            boolean result = payHelper.refund(refundTrade, totalMoney);
+            if (!result) {
+                throw new IllegalStateException("refund request return failed, refundNo: " + refundTrade.getRefundNo());
+            }
         } catch (Exception e) {
             logger.error("refund error", e);
             throw new RuntimeException(e);
