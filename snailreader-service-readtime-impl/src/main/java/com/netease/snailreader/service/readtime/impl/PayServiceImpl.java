@@ -26,6 +26,7 @@ import com.netease.snailreader.service.readtime.api.entity.pay.RefundRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ContractFacade;
+import com.netease.snailreader.service.readtime.impl.business.message.listener.pay.PayMessageListener;
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
@@ -36,12 +37,13 @@ import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
+import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
 /**
  * @author baizhichao
  */
 @Service
-public class PayServiceImpl extends PayCallbackSupport implements PayService {
+public class PayServiceImpl extends PayCallbackSupport implements PayService, PayMessageListener {
 
     @Autowired
     private ReadTimeGoodService readTimeGoodService;
@@ -251,6 +253,20 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
     @Override
     public String weixinpayRefundCallback(String content) {
         return super.weixinpayRefundCallback(content);
+    }
+
+    @Override
+    public void refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney) {
+        PayHelper payHelper = getPayHelper(payMethod);
+        try {
+            boolean result = payHelper.refund(refundTrade, totalMoney);
+            if (!result) {
+                throw new IllegalStateException("refund request return failed, refundNo: " + refundTrade.getRefundNo());
+            }
+        } catch (Exception e) {
+            logger.error("refund error", e);
+            throw new RuntimeException(e);
+        }
     }
 
     private IapReceiptInfo toIapReceiptInfo(String receipt, ItunesService.ReceiptInfo receiptInfo) {
