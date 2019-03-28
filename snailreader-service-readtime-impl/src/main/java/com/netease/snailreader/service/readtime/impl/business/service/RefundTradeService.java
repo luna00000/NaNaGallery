@@ -29,8 +29,8 @@ public class RefundTradeService {
         }
     }
 
-    public RefundTrade getRefundTrade(String refundNo, String tradeNo) {
-        SqlQuery sqlQuery = new SqlQuery().whereEquals("refundNo", refundNo).andEquals("tradeNo", tradeNo);
+    public RefundTrade getRefundTrade(String refundNo) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("refundNo", refundNo);
         return refundTradeMapper.selectOne(sqlQuery);
     }
 

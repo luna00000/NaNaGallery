@@ -331,7 +331,7 @@ public class PayCallbackSupport extends PaySupport {
     public void alipayRefundSyncCallback(AlipayNotify alipayNotify) {
         String refundNo = alipayNotify.getOutBizNo();
         String tradeNo = alipayNotify.getTradeNo();
-        RefundTrade refundTrade = refundTradeService.getRefundTrade(refundNo, tradeNo);
+        RefundTrade refundTrade = refundTradeService.getRefundTrade(refundNo);
         if (refundTrade == null) {
             mallLogger.error("received refund success callback, but refundTrade not found, refundNo: {}, tradeNo: {}",
                              refundNo, tradeNo);
