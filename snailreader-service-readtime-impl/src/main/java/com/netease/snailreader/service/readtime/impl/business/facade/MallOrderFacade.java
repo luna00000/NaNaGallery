@@ -279,29 +279,31 @@ public class MallOrderFacade implements MallMessageListener {
                 return;
             }
             transactionSupport.doWithTransaction(() -> {
-                // free inventory
-                List<MallOrderDetail> mallOrderDetails = mallOrderDetailService.getMallOrderDetails(userId, orderId);
-                for (MallOrderDetail orderDetail : mallOrderDetails) {
-                    mallSkuService.incInventory(orderDetail.getSkuId(), orderDetail.getBuyCount());
-                }
-                // refund if paid
-                if (mallOrder.isPaid() && refundTradeService.notRefunded(userId, orderNo)) {
-                    int money = mallOrder.getOrderMoney() + mallOrder.getExpFee();
-                    RefundRequest refundRequest = new RefundRequest();
-                    refundRequest.setUserId(userId).setReason(reason).setTradeNo(mallOrder.getOrderNo())
-                                 .setPayMethod(mallOrder.getPayMethod().getStringValue()).setTotalMoney(money)
-                                 .setMoney(money).setType(RefundType.ORDER_CANCEL.getIntValue());
-                    if (!payService.refund(refundRequest)) {
-                        mallLogger.error("mall order cancel refund error, orderId: {}", orderId);
+                try {
+                    // free inventory
+                    List<MallOrderDetail> mallOrderDetails = mallOrderDetailService
+                            .getMallOrderDetails(userId, orderId);
+                    for (MallOrderDetail orderDetail : mallOrderDetails) {
+                        mallSkuService.incInventory(orderDetail.getSkuId(), orderDetail.getBuyCount());
                     }
-                }
-                if (channelCancel) {
-                    mallOrderService.updateOrderAsChannelCancel(orderId, reason);
-                } else {
-                    mallOrderService.updateOrderAsCanceled(orderId, reason);
+                    // refund if paid
+                    if (mallOrder.isPaid() && refundTradeService.notRefunded(userId, orderNo)) {
+                        int money = mallOrder.getOrderMoney() + mallOrder.getExpFee();
+                        RefundRequest refundRequest = new RefundRequest();
+                        refundRequest.setUserId(userId).setReason(reason).setTradeNo(mallOrder.getOrderNo())
+                                     .setPayMethod(mallOrder.getPayMethod().getStringValue()).setTotalMoney(money)
+                                     .setMoney(money).setType(RefundType.ORDER_CANCEL.getIntValue());
+                        payService.refund(refundRequest);
+                    }
+                    if (channelCancel) {
+                        mallOrderService.updateOrderAsChannelCancel(orderId, reason);
+                    } else {
+                        mallOrderService.updateOrderAsCanceled(orderId, reason);
+                    }
+                } finally {
+                    nkvService.remove(lockKey);
                 }
             });
-            nkvService.remove(lockKey);
         } else if (cancelStatus == YanXuanCancelStatus.AUDIT) {
             if (mallOrder.isPaid()) {
                 mallOrderService.updateOrderAsCancelAudit(orderId, reason);

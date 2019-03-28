@@ -12,7 +12,6 @@ import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
-import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
@@ -77,16 +76,6 @@ public class PaySupport {
         } catch (Exception e) {
             logger.error("get pay url error", e);
             throw new ReadTimeServiceException(e);
-        }
-    }
-
-    public boolean refund(RefundTrade trade, PayMethod payMethod, int totalMoney) {
-        PayHelper payHelper = getPayHelper(payMethod);
-        try {
-            return payHelper.refund(trade, totalMoney);
-        } catch (Exception e) {
-            logger.error("refund error", e);
-            throw new RuntimeException(e);
         }
     }
 }
