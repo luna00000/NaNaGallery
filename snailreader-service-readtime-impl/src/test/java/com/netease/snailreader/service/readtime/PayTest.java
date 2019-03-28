@@ -60,10 +60,9 @@ public class PayTest extends BaseTest {
         IWeixinpayConfig config = WeixinpayConfig.APP;
         WeixinpayRequest request = new WeixinpayRequest().setConfig(config).setBody("测试退款")
                                                          .setTradeNo("YX20190306151751161816135")
-                                                         .setRefundNo("REFUND_YX20190306151751161816135")
-                                                         .setNotifyUrl(
-                                                                 "https://testp.du.163.com/pay/callback/weixin/refund")
-                                                         .setMoneyInCents(100).setRefundFee(1).setRefundDesc("不想买了");
+                                                         .setRefundNo("REFUND_YX20190306151751161816135").setNotifyUrl(
+                        "https://testp.du.163.com/pay/callback/weixin/refund").setMoneyInCents(100).setRefundFee(1)
+                                                         .setRefundDesc("不想买了");
         System.out.println(weixinpayPay.refund(request));
     }
 
@@ -92,18 +91,16 @@ public class PayTest extends BaseTest {
     public void alipayRefund() {
         RefundRequest refundRequest = new RefundRequest().setUserId(16135L).setMoney(1).setTotalMoney(1)
                                                          .setTradeNo("YX20190306161941874716135")
-                                                         .setPayMethod("alipay.sdk")
-                                                         .setReason("不想买了")
+                                                         .setPayMethod("alipay.sdk").setReason("不想买了")
                                                          .setType(RefundType.ORDER_CANCEL.getIntValue());
         System.out.println(payService.refund(refundRequest));
     }
 
     @Test
     public void weixinpayRefund() {
-        RefundRequest refundRequest = new RefundRequest().setUserId(50003664L).setMoney(2).setTotalMoney(2)
-                                                         .setTradeNo("12344")
-                                                         .setPayMethod("weixinpay.sdk")
-                                                         .setReason("售后退款")
+        RefundRequest refundRequest = new RefundRequest().setUserId(50003664L).setMoney(1).setTotalMoney(4)
+                                                         .setTradeNo("YX20190328112345831976664")
+                                                         .setPayMethod("weixinpay.sdk").setReason("售后退款")
                                                          .setType(RefundType.AFTER_SALE_REFUND.getIntValue());
         System.out.println(payService.refund(refundRequest));
     }

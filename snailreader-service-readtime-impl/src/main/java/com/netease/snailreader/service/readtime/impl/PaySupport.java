@@ -11,6 +11,7 @@ import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
+import com.netease.snailreader.service.readtime.impl.business.message.listener.pay.PayMessageListener;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
@@ -19,7 +20,7 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 /**
  * @author baizhichao
  */
-public class PaySupport {
+public class PaySupport implements PayMessageListener {
 
     protected static final Logger logger = LoggerFactory.getLogger("PAY");
 
@@ -80,10 +81,11 @@ public class PaySupport {
         }
     }
 
-    public boolean refund(RefundTrade trade, PayMethod payMethod, int totalMoney) {
+    @Override
+    public void refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney) {
         PayHelper payHelper = getPayHelper(payMethod);
         try {
-            return payHelper.refund(trade, totalMoney);
+            payHelper.refund(refundTrade, totalMoney);
         } catch (Exception e) {
             logger.error("refund error", e);
             throw new RuntimeException(e);

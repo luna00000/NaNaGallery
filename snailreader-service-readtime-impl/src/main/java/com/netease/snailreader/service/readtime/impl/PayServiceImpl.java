@@ -1,12 +1,14 @@
 package com.netease.snailreader.service.readtime.impl;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +28,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.ItunesServ
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
@@ -54,6 +57,9 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
 
     @Autowired
     private RefundTradeService refundTradeService;
+
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
 
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
@@ -225,7 +231,12 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService {
         }
         RefundTrade refundTrade = RefundTrade.newInstance(refundRequest, payMethod.getPayPlatform().getStringValue());
         refundTradeService.insert(refundTrade);
-        return super.refund(refundTrade, payMethod, refundRequest.getTotalMoney());
+        Map<String, String> messageMap = new HashMap<>(3);
+        messageMap.put("refundNo", refundTrade.getRefundNo());
+        messageMap.put("payMethod", payMethod.getStringValue());
+        messageMap.put("totalMoney", String.valueOf(refundRequest.getTotalMoney()));
+        rabbitTemplate.convertAndSend(CommonConfig.MQ.DEFAULT_EXCHANGE, "pay.common.refund", messageMap);
+        return true;
     }
 
     @Override
