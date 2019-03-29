@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -205,8 +206,12 @@ public class MallOrderFacade implements MallMessageListener {
         mallOrderPackageService.addOrderPackages(orderPackages);
         Map<String, MallOrderPackage> packageMap = orderPackages.stream().collect(
                 Collectors.toMap(MallOrderPackage::getPackageId, Function.identity(), (p1, p2) -> p2));
-        // 实际下单接口中应该不会包含物流信息
+        // 实际下单接口中应该不会包含具体物流信息
         for (YanXuanOrderPackage orderPackage : orderResult.getOrderPackages()) {
+            Set<String> skuIds = orderPackage.getOrderSkus().stream().map(YanXuanOrderSku::getSkuId)
+                                             .collect(Collectors.toSet());
+            mallOrderDetailService
+                    .updateExpressInfo(mallOrder.getOrderId(), skuIds, orderPackage.getPackageId(), null, null);
             handleExpressDetails(packageMap.get(orderPackage.getPackageId()), orderPackage.getExpressDetailInfos());
         }
     }
