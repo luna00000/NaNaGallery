@@ -49,6 +49,7 @@ import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.MallOrderRefundStatus;
 import com.netease.snailreader.service.readtime.impl.constant.MallRefundReason;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanCancelStatus;
 import com.netease.snailreader.service.readtime.impl.constant.YanXuanPackageStatus;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
@@ -220,6 +221,9 @@ public class MallServiceImpl extends PaySupport implements MallService {
         }
         try {
             MallOrder order = mallOrderService.getMallOrder(refundRequest.getOrderId());
+            if (order.getTradeStatus().getIntValue() < TradeStatus.DELIVERED.getIntValue()) {
+                throw new MallException("order have not delivered");
+            }
             MallOrderDetail orderDetail = mallOrderDetailService
                     .getMallOrderDetail(order.getUserId(), order.getOrderId(), refundRequest.getSkuId());
             SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", order.getUserId())
