@@ -38,11 +38,11 @@ import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.RefundStatus;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
+import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallPayment;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
-import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
 import com.netease.snailreader.service.readtime.impl.entity.trade.RechargeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.trade.TradeType;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
@@ -344,8 +344,7 @@ public class PayCallbackSupport extends PaySupport {
             refundTrade.setRefundTime(
                     DateUtil.parseDateTime(alipayNotify.get("gmt_refund"), "yy-MM-dd HH:mm:ss.SSS").getMillis());
             refundTrade.setRefundStatus(RefundStatus.SUCCESS);
-            refundTradeService.update(refundTrade, "transactionId", "refundTime", "refundStatus");
-            int count = refundTradeService.updateByRefundNo(refundTrade, "refundStatus");
+            int count = refundTradeService.updateByRefundNo(refundTrade, "transactionId", "refundTime", "refundStatus");
             if (count != 1) {
                 mallLogger.error("update refundTrade status error, refundNo: {}", refundNo);
             }
