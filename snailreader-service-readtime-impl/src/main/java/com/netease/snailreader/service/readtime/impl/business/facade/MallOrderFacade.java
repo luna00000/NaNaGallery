@@ -210,8 +210,8 @@ public class MallOrderFacade implements MallMessageListener {
         for (YanXuanOrderPackage orderPackage : orderResult.getOrderPackages()) {
             Set<String> skuIds = orderPackage.getOrderSkus().stream().map(YanXuanOrderSku::getSkuId)
                                              .collect(Collectors.toSet());
-            mallOrderDetailService
-                    .updateExpressInfo(mallOrder.getOrderId(), skuIds, orderPackage.getPackageId(), null, null);
+            mallOrderDetailService.updateExpressInfo(mallOrder.getOrderId(), skuIds, orderPackage.getPackageId(),
+                                                     orderPackage.getExpressCompany(), orderPackage.getExpressNo());
             handleExpressDetails(packageMap.get(orderPackage.getPackageId()), orderPackage.getExpressDetailInfos());
         }
     }
