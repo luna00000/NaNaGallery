@@ -272,6 +272,7 @@ public class MallOrderFacade implements MallMessageListener {
         if (mallOrder.getTradeStatus() == TradeStatus.CREATE) {
             // 创建中的订单更新为订单删除，和定时任务中保持一致
             mallOrderService.updateCreatedOrdersAsDeleted(Collections.singletonList(orderId));
+            return;
         }
         if (cancelStatus == YanXuanCancelStatus.ALLOWED) {
             String lockKey = keyMaker.make("mallOrderCancelLock", orderId);
