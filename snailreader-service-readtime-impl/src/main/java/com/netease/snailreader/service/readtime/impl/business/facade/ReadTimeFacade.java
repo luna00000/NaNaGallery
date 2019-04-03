@@ -3,7 +3,6 @@ package com.netease.snailreader.service.readtime.impl.business.facade;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -298,12 +297,7 @@ public class ReadTimeFacade {
             }
         }
 
-        for (Iterator<ItunesService.PurchaseInfo> it = infos.iterator(); it.hasNext(); ) {
-            ItunesService.PurchaseInfo info = it.next();
-            if (!info.isReadTimeTrade()) {
-                it.remove();
-            }
-        }
+        infos.removeIf(info -> !info.isReadTimeTrade());
         return infos;
     }
 
