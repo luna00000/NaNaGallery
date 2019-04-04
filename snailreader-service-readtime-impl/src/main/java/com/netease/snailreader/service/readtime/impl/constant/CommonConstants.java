@@ -8,10 +8,10 @@ import com.netease.snailreader.common.component.constant.ConstantBinder;
 public class CommonConstants {
 
     static {
-        ConstantBinder.bind(CommonConstants.class, "UTF-8", "/constants.properties", "/services.properties");
+        ConstantBinder.bind(CommonConstants.class, "UTF-8", "/constants.properties");
     }
 
-    public static String NOS_BASE_URL;
+    public static final String NOS_BASE_URL = "https://easyreadfs.nosdn.127.net/";
 
     /**
      * mode环境：online/pre/test/dev
@@ -20,9 +20,6 @@ public class CommonConstants {
 
     public static String getNosUrl(String nosKey) {
         StringBuilder builder = new StringBuilder(NOS_BASE_URL);
-        if (!NOS_BASE_URL.endsWith("/")) {
-            builder.append('/');
-        }
         builder.append(nosKey);
         return builder.toString();
     }

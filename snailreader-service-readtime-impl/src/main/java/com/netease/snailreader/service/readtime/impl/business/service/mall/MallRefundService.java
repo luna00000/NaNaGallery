@@ -21,7 +21,7 @@ public class MallRefundService {
         SqlInsert sqlInsert = new SqlInsert()
                 .mappingAllFields(MallRefund.class, "requestId", "createTime", "updateTime")
                 .mappingLiteral("requestId", "seq").mappingLiteral("createTime", "unix_timestamp()*1000")
-                .mappingLiteral("updateTime", "updateTime");
+                .mappingLiteral("updateTime", "unix_timestamp()*1000");
         mallRefundMapper.insertOne(sqlInsert, mallRefund);
     }
 
