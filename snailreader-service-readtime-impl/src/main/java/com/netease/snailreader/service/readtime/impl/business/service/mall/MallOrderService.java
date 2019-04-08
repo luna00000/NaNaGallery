@@ -11,10 +11,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.google.common.collect.Lists;
+import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.mall.MallOrderMapper;
@@ -97,6 +99,7 @@ public class MallOrderService {
         }
     }
 
+    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "mall.order.delivered", body = "#orderId")
     public void updateOrderAsDelivered(long orderId) {
         List<TradeStatus> updatableStatuses = Lists
                 .newArrayList(TradeStatus.PAID, TradeStatus.CANCEL_AUDIT, TradeStatus.CANCEL_REJECTED);
@@ -113,6 +116,9 @@ public class MallOrderService {
         }
     }
 
+    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                 routingKey = "mall.order.received",
+                 body = "#mallOrder.getOrderId()")
     public void updateMallOrderAsReceived(MallOrder mallOrder) {
         List<TradeStatus> updatableStatus = Lists.newArrayList(TradeStatus.DELIVERED);
         long orderId = mallOrder.getOrderId();

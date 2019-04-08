@@ -125,7 +125,12 @@ public class UserBalanceServiceImpl implements UserBalanceService {
                 userActivityRecordService.add(record);
 
                 int gainMoney = -payMoney;
-                UserBalanceGainWay gainWay = UserBalanceGainWay.ACTIVITY_PAY;
+                UserBalanceGainWay gainWay;
+                if (relatedId != null && relatedId.startsWith("GiftCode_")) {
+                    gainWay = UserBalanceGainWay.BUY_COUPON;
+                } else {
+                    gainWay = UserBalanceGainWay.ACTIVITY_PAY;
+                }
                 String description = StringUtils.defaultIfBlank(payDescription, gainWay.getDescription());
                 localUserBalanceService
                         .addUserBalance(userId, gainMoney, gainWay.getIntValue(), String.valueOf(record.getId()),

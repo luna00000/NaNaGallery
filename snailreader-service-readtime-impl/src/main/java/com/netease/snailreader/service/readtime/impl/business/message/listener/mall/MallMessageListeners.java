@@ -72,6 +72,28 @@ public class MallMessageListeners extends BaseListener {
         }
     }
 
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.MallMessageListeners.onMallOrderDelivered",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "mall.order.delivered"))
+    public void onMallOrderDelivered(Message message) {
+        String body = getMessageBody(message);
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.MallMessageListeners.onMallOrderReceived",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "mall.order.received"))
+    public void onMallOrderReceived(Message message) {
+        String body = getMessageBody(message);
+    }
+
     @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.MallMessageListeners.onOrderCancel",
                                                             durable = "true"),
                                              exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
