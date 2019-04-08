@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
@@ -332,13 +331,13 @@ public class ReadTimeFacade {
             String originalTransactionId = purchaseInfo.getOriginalTransactionId();
             IapBind iapBind = iapBindService.getIapBind(originalTransactionId);
             if (iapBind != null) {
-                //如果已经绑定，则判断绑定的设备和提交凭证的设备是否一致，如果不一致，判定为其他设备找回，这种情况不处理
-                if (StringUtils.isNotBlank(deviceId)) {
-                    long deviceUserId = userAccountService.getDeviceUserId(deviceId);
-                    if (iapBind.getBindUserId() != deviceUserId) {
-                        return false;
-                    }
-                }
+                //如果已经绑定，则判断绑定的设备和提交凭证的设备是否一致，如果不一致，判定为其他设备找回，这种情况不处理(客户端1.7.5版本开始直接绑定在提交的账号，不做设备校验)
+                // if (StringUtils.isNotBlank(deviceId)) {
+                //     long deviceUserId = userAccountService.getDeviceUserId(deviceId);
+                //     if (iapBind.getBindUserId() != deviceUserId) {
+                //         return false;
+                //     }
+                // }
                 userId = iapBind.getBindUserId();
                 if (purchaseInfo.getExpireTime() > iapBind.getExpireTime()) {
                     iapBindService.updateExpireTime(iapBind, purchaseInfo.getExpireTime());
