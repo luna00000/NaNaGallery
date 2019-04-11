@@ -28,7 +28,11 @@ public enum UserBalanceGainWay implements IntEnum {
 
     RECHARGE_REFUND(10, "退款"),
 
-    ACTIVITY_PAY(20, "活动支付");
+    ACTIVITY_PAY(20, "活动支付"),
+
+    BUY_COUPON(21, "购买礼品卡"),
+
+    ;
 
     private UserBalanceGainWay(int intValue, String description) {
         this.intValue = intValue;
@@ -56,4 +60,5 @@ public enum UserBalanceGainWay implements IntEnum {
     public boolean is(int intValue) {
         return getIntValue() == intValue;
     }
+
 }
