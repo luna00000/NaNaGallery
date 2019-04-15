@@ -27,6 +27,8 @@ public class ReadLogStatis implements Serializable {
 
     private long categoryId;
 
+    private int gainCoinReadTimes;
+
     public long getUserId() {
         return userId;
     }
@@ -97,5 +99,13 @@ public class ReadLogStatis implements Serializable {
 
     public void setCategoryId(long categoryId) {
         this.categoryId = categoryId;
+    }
+
+    public int getGainCoinReadTimes() {
+        return gainCoinReadTimes;
+    }
+
+    public void setGainCoinReadTimes(int gainCoinReadTimes) {
+        this.gainCoinReadTimes = gainCoinReadTimes;
     }
 }

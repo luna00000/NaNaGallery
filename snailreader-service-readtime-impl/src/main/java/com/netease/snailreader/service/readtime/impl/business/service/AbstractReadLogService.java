@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
+import java.util.stream.Collectors;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.slf4j.Logger;
@@ -24,6 +25,7 @@ import com.netease.snailreader.common.component.util.Pairs;
 import com.netease.snailreader.common.ext.spring.jdbc.datasource.DataSource;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.service.readtime.impl.constant.ReadFreeType;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLog2StaisMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogIntegerMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogLongLongPairMapper;
@@ -79,20 +81,17 @@ public abstract class AbstractReadLogService {
     }
 
     private void restoreReadLog(final long userId) {
-        executorService.execute(new Runnable() {
-            @Override
-            public void run() {
-                SqlQuery sqlQuery = new SqlQuery().whereEquals("UserId", userId);
-                int count = getReadLogMapper().count(sqlQuery);
-                if (count <= 1000) {
-                    return;
-                }
-
-                long time = System.currentTimeMillis();
-                long beforeTime = DateUtil.getDayZeroTime(time).plusDays(-90).getMillis();
-                sqlQuery = new SqlQuery().whereEquals("UserId", userId).andLessThan("CreateTime", beforeTime);
-                getReadLogMapper().delete(sqlQuery);
+        executorService.execute(() -> {
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("UserId", userId);
+            int count = getReadLogMapper().count(sqlQuery);
+            if (count <= 1000) {
+                return;
             }
+
+            long time = System.currentTimeMillis();
+            long beforeTime = DateUtil.getDayZeroTime(time).plusDays(-90).getMillis();
+            sqlQuery = new SqlQuery().whereEquals("UserId", userId).andLessThan("CreateTime", beforeTime);
+            getReadLogMapper().delete(sqlQuery);
         });
     }
 
@@ -133,6 +132,14 @@ public abstract class AbstractReadLogService {
         sqlQuery.columns("BookId", "sum(ReadTimes) as ReadTimes", "sum(EffectiveReadTimes) as EffectiveReadTimes",
                          "sum(ReadWords) as ReadWords").groupBy("BookId");
         return getReadLog2StaisMapper().partiallySelectListNoLimit(sqlQuery);
+    }
+
+    @DataSource("mirrorDataSource")
+    public Map<Long, Integer> getNonFreeReadTimes(SqlQuery sqlQuery) {
+        sqlQuery.columns("BookId", "sum(ReadTimes) as gainCoinReadTimes").andEquals("Free", ReadFreeType.NON_FREE)
+                .groupBy("BookId");
+        List<ReadLogStatis> statis = getReadLog2StaisMapper().partiallySelectListNoLimit(sqlQuery);
+        return statis.stream().collect(Collectors.toMap(ReadLogStatis::getBookId, ReadLogStatis::getGainCoinReadTimes));
     }
 
     public Set<String> getExistsMd5s(long userId, Collection<ReadLog> readLogs) {
