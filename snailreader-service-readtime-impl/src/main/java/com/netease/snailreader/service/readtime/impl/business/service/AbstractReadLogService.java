@@ -135,11 +135,11 @@ public abstract class AbstractReadLogService {
     }
 
     @DataSource("mirrorDataSource")
-    public Map<Long, Integer> getNonFreeReadTimes(SqlQuery sqlQuery) {
-        sqlQuery.columns("BookId", "sum(ReadTimes) as gainCoinReadTimes").andEquals("Free", ReadFreeType.NON_FREE)
-                .groupBy("BookId");
+    public Map<Long, Integer> getFreeReadTimes(SqlQuery sqlQuery) {
+        sqlQuery.columns("BookId", "sum(ReadTimes) as freeReadTimes")
+                .andGreaterThanEquals("Free", ReadFreeType.MIN_FREE_VALUE).groupBy("BookId");
         List<ReadLogStatis> statis = getReadLog2StaisMapper().partiallySelectListNoLimit(sqlQuery);
-        return statis.stream().collect(Collectors.toMap(ReadLogStatis::getBookId, ReadLogStatis::getGainCoinReadTimes));
+        return statis.stream().collect(Collectors.toMap(ReadLogStatis::getBookId, ReadLogStatis::getFreeReadTimes));
     }
 
     public Set<String> getExistsMd5s(long userId, Collection<ReadLog> readLogs) {

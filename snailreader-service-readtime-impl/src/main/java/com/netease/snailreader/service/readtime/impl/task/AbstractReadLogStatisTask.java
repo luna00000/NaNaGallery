@@ -230,7 +230,7 @@ public abstract class AbstractReadLogStatisTask implements ReadLogMessageListene
                 bookIds.add(statis.getBookId());
             }
             Map<Long, Book> bookMap = bookService.getBookMap(bookIds);
-            Map<Long, Integer> nonFreeTimesMap = getLocalReadLogService().getNonFreeReadTimes(sqlQuery);
+            Map<Long, Integer> freeTimesMap = getLocalReadLogService().getFreeReadTimes(sqlQuery);
 
             long time = System.currentTimeMillis();
             int dayTime = DateUtil.getIntDate(fromTime);
@@ -241,8 +241,8 @@ public abstract class AbstractReadLogStatisTask implements ReadLogMessageListene
                 Book book = bookMap.get(statis.getBookId());
                 statis.setProviderId(book == null ? 0 : book.getProviderId());
                 statis.setCategoryId(book == null ? 0 : book.getCategoryId());
-                Integer nonFreeTimes = nonFreeTimesMap.get(statis.getBookId());
-                statis.setGainCoinReadTimes(nonFreeTimes == null ? 0 : nonFreeTimes);
+                Integer freeTimes = freeTimesMap.get(statis.getBookId());
+                statis.setFreeReadTimes(freeTimes == null ? 0 : freeTimes);
             }
             getReadLogStatisService().addStatis(statises);
 

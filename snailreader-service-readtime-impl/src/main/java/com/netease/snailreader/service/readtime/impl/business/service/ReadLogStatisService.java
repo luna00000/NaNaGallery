@@ -26,7 +26,7 @@ public class ReadLogStatisService extends AbstractReadLogStatisService {
     private static final SqlInsert SQL_INSERT = new SqlInsert().mappingAllFields(ReadLogStatis.class)
                                                                .mappingLiteral("id", "seq").onDuplicatedKey()
                                                                .updateValues("ReadTimes", "EffectiveReadTimes",
-                                                                             "ReadWords", "GainCoinReadTimes");
+                                                                             "ReadWords", "FreeReadTimes");
 
     @Override
     ReadLogStatisMapper getReadLogStatisMapper() {

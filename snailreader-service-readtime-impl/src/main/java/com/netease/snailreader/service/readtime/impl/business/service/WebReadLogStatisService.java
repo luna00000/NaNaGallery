@@ -25,9 +25,10 @@ public class WebReadLogStatisService extends AbstractReadLogStatisService {
     @Autowired
     private WebReadLogStatisIntegerMapper readLogStatisIntegerMapper;
 
-    private static final SqlInsert SQL_INSERT = new SqlInsert()
-            .mappingAllFields(ReadLogStatis.class, "gainCoinReadTimes").mappingLiteral("id", "seq").onDuplicatedKey()
-            .updateValues("ReadTimes", "EffectiveReadTimes", "ReadWords");
+    private static final SqlInsert SQL_INSERT = new SqlInsert().mappingAllFields(ReadLogStatis.class, "freeReadTimes")
+                                                               .mappingLiteral("id", "seq").onDuplicatedKey()
+                                                               .updateValues("ReadTimes", "EffectiveReadTimes",
+                                                                             "ReadWords");
 
     @Override
     ReadLogStatisMapper getReadLogStatisMapper() {

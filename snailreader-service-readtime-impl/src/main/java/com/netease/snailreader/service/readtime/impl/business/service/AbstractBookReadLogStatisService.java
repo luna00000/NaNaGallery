@@ -14,7 +14,7 @@ public abstract class AbstractBookReadLogStatisService {
     abstract BookReadLogStatisMapper getBookReadLogStatisMapper();
 
     private static final SqlInsert SQL_INSERT = new SqlInsert()
-            .mappingAllFields(ReadLogStatis.class, "userId", "categoryId", "gainCoinReadTimes")
+            .mappingAllFields(ReadLogStatis.class, "userId", "categoryId", "freeReadTimes")
             .mappingLiteral("id", "seq").onDuplicatedKey().updateValues("ReadTimes", "EffectiveReadTimes", "ReadWords");
 
     public void addOrUpdate(ReadLogStatis readLogStatis) {
