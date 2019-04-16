@@ -12,7 +12,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayPay;
@@ -113,19 +112,13 @@ public class WithholdPayTask {
             Map<Long, ReadTimeGood> readTimeGoodMap = readTimeGoodService.getGoodMap(goodIds);
             // 授权扣款
             for (UserWithholdGood withhold : validWithholds.values()) {
-                final ReadTimeGood readTimeGood = readTimeGoodMap.get(withhold.getGoodId());
-                final UserWithholdContract contract = contractMap.get(withhold.getContractId());
-                transactionSupport.doWithTransaction(new Runnable() {
-                    @Override
-                    public void run() {
-                        doWithhold(contract, readTimeGood);
-                    }
-                });
+                ReadTimeGood readTimeGood = readTimeGoodMap.get(withhold.getGoodId());
+                UserWithholdContract contract = contractMap.get(withhold.getContractId());
+                doWithhold(contract, readTimeGood);
             }
         }
     }
 
-    @Transactional(rollbackFor = Exception.class)
     public void doWithhold(UserWithholdContract contract, ReadTimeGood readTimeGood) {
         try {
             if (PayContract.Type.ALIPAY.getIntValue() == contract.getType()) {
