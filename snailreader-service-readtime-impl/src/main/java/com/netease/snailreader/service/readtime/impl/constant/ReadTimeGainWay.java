@@ -47,11 +47,23 @@ public enum ReadTimeGainWay implements IntEnum {
     //自动解锁当天时长
     AUTO_UNLOCK_BUY(4, ReadTimeType.DEAD_LINE),
 
+    //每日广告倒计时型免费时长
+    DAILY_AD_GIFT(5, ReadTimeType.COUNT_DOWN),
+
+    //广告截止型免费时长
+    AD_GIFT(6, ReadTimeType.DEAD_LINE),
+
     //WEB每日免费时长
     DAILY_GIFT_WEB(10, ReadTimeType.DEAD_LINE),
 
     //首次发表书评
     FIRST_PUBLISH_BOOK_REVIEW(20, ReadTimeType.COUNT_DOWN),
+
+    //发表书评（回答）被推荐
+    TIMELINE_RECOMMEND_BOOK_REVIEW(21, ReadTimeType.DEAD_LINE),
+
+    //发表书评(回答)被加入备选
+    BOOK_REVIEW_ADDTO_STANDBY(22, ReadTimeType.DEAD_LINE),
 
     //点赞消费
     LIKE_CONSUME(30, ReadTimeType.COUNT_DOWN),
@@ -97,4 +109,5 @@ public enum ReadTimeGainWay implements IntEnum {
     public boolean isNull() {
         return false;
     }
+
 }

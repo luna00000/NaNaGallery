@@ -212,6 +212,10 @@ public class PayCallbackSupport extends PaySupport {
                 long userId = trade.getUserId();
                 long payTime = notify.getPayTime();
                 UserWithholdGood withholdGood = userWithholdGoodService.getNextWithholdTime(userId);
+                if (withholdGood == null) {
+                    logger.error("withhold good not found, userId: {}, tradeNo: {}", userId, notify.getTradeNo());
+                    return;
+                }
                 long nextTime = withholdGood.getNextWithholdTime();
                 if (nextTime < payTime) {
                     // 首次扣费或中间发生了续费中断（用户账户余额不足等）
@@ -338,7 +342,7 @@ public class PayCallbackSupport extends PaySupport {
             return;
         }
         if (refundTrade.getRefundStatus() != RefundStatus.SUCCESS) {
-            mallLogger.warn("received refund success callback, but refundTrade status not expected, current status: ",
+            mallLogger.warn("received refund success callback, but refundTrade status not expected, current status: {}",
                             refundTrade.getRefundStatus());
             refundTrade.setTransactionId(alipayNotify.get("trade_no"));
             refundTrade.setRefundTime(
