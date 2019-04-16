@@ -24,6 +24,7 @@ public abstract class AbstractReadLogStatisService {
                                                    "sum(EffectiveReadTimes) as EffectiveReadTimes",
                                                    "sum(ReadWords) as ReadWords");
         sqlQuery.whereEquals("BookId", bookId).andEquals("DayTime", dayTime);
+        sqlQuery.groupBy("BookId", "DayTime");
         return getReadLogStatisMapper().partiallySelectOne(sqlQuery);
     }
 
