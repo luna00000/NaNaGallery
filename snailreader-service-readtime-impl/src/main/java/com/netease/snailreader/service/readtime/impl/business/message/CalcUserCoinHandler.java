@@ -111,7 +111,8 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
             int secondsPerHundredCoin = DateConstants.SECONDS_PER_HOUR;
             ValueSupplier<Void, Integer> supplier = key -> {
                 int convertedTimes = localUserCoinService.getConvertedTimes(userId);
-                return readDataAdapter.getTotalReadTimes(userId) - convertedTimes;
+                return readDataAdapter.getTotalReadTimes(userId) - readDataAdapter.getTotalFreeReadTimes(userId) -
+                       convertedTimes;
             };
 
             int leftReadTimes = nkvService.incrCounter(leftReadTimesKey, 0, supplier);

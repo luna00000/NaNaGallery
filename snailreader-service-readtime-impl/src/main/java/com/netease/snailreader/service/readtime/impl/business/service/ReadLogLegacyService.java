@@ -22,10 +22,11 @@ public class ReadLogLegacyService {
     SqlInsert sqlInsert = new SqlInsert().mappingAllFields(ReadLogLegacy.class);
 
     @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "legacyReadTime.add", body = "#userId")
-    public void add(long userId, int totalReadTimes, long fromUserId) {
+    public void add(long userId, int totalReadTimes, int freeReadTimes, long fromUserId) {
         ReadLogLegacy readLogLegacy = new ReadLogLegacy();
         readLogLegacy.setUserId(userId);
         readLogLegacy.setTotalReadTimes(totalReadTimes);
+        readLogLegacy.setFreeReadTimes(freeReadTimes);
         readLogLegacy.setFromUserId(fromUserId);
         readLogLegacy.setCreateTime(System.currentTimeMillis());
         readLoglegacyMapper.insertOne(sqlInsert, readLogLegacy);

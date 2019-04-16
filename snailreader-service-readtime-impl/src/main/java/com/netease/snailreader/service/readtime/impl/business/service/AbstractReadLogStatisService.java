@@ -33,6 +33,12 @@ public abstract class AbstractReadLogStatisService {
         return result == null ? 0 : result;
     }
 
+    public int sumFreeReadTimes(SqlQuery sqlQuery) {
+        sqlQuery.columns("sum(FreeReadTimes)");
+        Integer result = getReadLogStatisIntegerMapper().partiallySelectOne(sqlQuery);
+        return result == null ? 0 : result;
+    }
+
     public List<ReadLogStatis> getRecentBookStatis(Set<Long> bookIds, long userId, int readTimes, int dayTime) {
         SqlQuery sqlQuery = new SqlQuery().columns("BookId", "sum(ReadTimes) as ReadTimes", "max(DayTime) as DayTime");
         sqlQuery.whereEquals("UserId", userId).andIn("BookId", bookIds, true).groupBy("BookId").having()

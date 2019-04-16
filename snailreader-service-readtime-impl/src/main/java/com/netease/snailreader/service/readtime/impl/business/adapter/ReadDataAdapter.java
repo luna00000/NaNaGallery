@@ -131,6 +131,16 @@ public class ReadDataAdapter {
         public int getTotalLegacyReadTimes(long userId) {
             return readLogLegacyService.getTotalReadTimes(userId);
         }
+
+        @SingleCache(namespace = "freeReadTimesBefore",
+                     key = "#userId + '#' + #thisObject.getDayZeroTime(#beforeTime)",
+                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
+        public int getTotalFreeReadTimesBefore(long userId, long beforeTime) {
+            int dayTime = DateUtil.getIntDate(beforeTime);
+            SqlQuery sqlQuery = new SqlQuery();
+            sqlQuery.whereEquals("UserId", userId).andLessThan("DayTime", dayTime);
+            return readLogStatisService.sumFreeReadTimes(sqlQuery);
+        }
     }
 
     /**
@@ -236,6 +246,21 @@ public class ReadDataAdapter {
     }
 
     /**
+     * 获取某天之前的免费阅读时长，截止到当天的0点
+     */
+    public int getTotalFreeReadTimesBefore(long userId, long beforeTime) {
+        return delegate.getTotalFreeReadTimesBefore(userId, beforeTime);
+    }
+
+    /**
+     * 获取用户所有的免费阅读时长（不包含复制的）
+     */
+    public int getTotalFreeReadTimes(long userId) {
+        long time = System.currentTimeMillis();
+        return getTotalFreeReadTimesBefore(userId, time) + getDayFreeReadTimes(userId, time);
+    }
+
+    /**
      * 用户阅读历史复制（只复制总的阅读时间）
      */
     public void copyLegacyReadTimes(long fromUserId, long toUserId) {
@@ -246,7 +271,8 @@ public class ReadDataAdapter {
         SqlQuery sqlQuery = new SqlQuery().whereEquals("FromUserId", fromUserId);
         if (readLogLegacyService.count(sqlQuery) <= 0) {
             int totalReadTimes = getTotalReadTimes(fromUserId);
-            readLogLegacyService.add(toUserId, totalReadTimes, fromUserId);
+            int freeReadTimes = getTotalFreeReadTimes(fromUserId);
+            readLogLegacyService.add(toUserId, totalReadTimes, freeReadTimes, fromUserId);
         }
     }
 }
