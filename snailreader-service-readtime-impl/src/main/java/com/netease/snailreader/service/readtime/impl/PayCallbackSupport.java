@@ -212,6 +212,10 @@ public class PayCallbackSupport extends PaySupport {
                 long userId = trade.getUserId();
                 long payTime = notify.getPayTime();
                 UserWithholdGood withholdGood = userWithholdGoodService.getNextWithholdTime(userId);
+                if (withholdGood == null) {
+                    logger.error("withhold good not found, userId: {}, tradeNo: {}", userId, notify.getTradeNo());
+                    return;
+                }
                 long nextTime = withholdGood.getNextWithholdTime();
                 if (nextTime < payTime) {
                     // 首次扣费或中间发生了续费中断（用户账户余额不足等）
