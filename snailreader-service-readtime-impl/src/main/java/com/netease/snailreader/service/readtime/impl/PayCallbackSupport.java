@@ -338,7 +338,7 @@ public class PayCallbackSupport extends PaySupport {
             return;
         }
         if (refundTrade.getRefundStatus() != RefundStatus.SUCCESS) {
-            mallLogger.warn("received refund success callback, but refundTrade status not expected, current status: ",
+            mallLogger.warn("received refund success callback, but refundTrade status not expected, current status: {}",
                             refundTrade.getRefundStatus());
             refundTrade.setTransactionId(alipayNotify.get("trade_no"));
             refundTrade.setRefundTime(
