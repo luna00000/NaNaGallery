@@ -27,6 +27,8 @@ public class ReadLogStatis implements Serializable {
 
     private long categoryId;
 
+    private int freeReadTimes;
+
     public long getUserId() {
         return userId;
     }
@@ -97,5 +99,13 @@ public class ReadLogStatis implements Serializable {
 
     public void setCategoryId(long categoryId) {
         this.categoryId = categoryId;
+    }
+
+    public int getFreeReadTimes() {
+        return freeReadTimes;
+    }
+
+    public void setFreeReadTimes(int freeReadTimes) {
+        this.freeReadTimes = freeReadTimes;
     }
 }
