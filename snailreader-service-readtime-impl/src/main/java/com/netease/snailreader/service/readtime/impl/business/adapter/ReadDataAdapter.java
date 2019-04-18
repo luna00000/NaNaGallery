@@ -132,13 +132,13 @@ public class ReadDataAdapter {
             return readLogLegacyService.getTotalReadTimes(userId);
         }
 
-        @SingleCache(namespace = "freeReadTimesBefore",
-                     key = "#userId + '#' + #thisObject.getDayZeroTime(#beforeTime)",
+        @SingleCache(namespace = "freeReadTimesBetween",
+                     key = "#userId + '#' + #startDate + '#' + #endDate",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
-        public int getTotalFreeReadTimesBefore(long userId, long beforeTime) {
-            int dayTime = DateUtil.getIntDate(beforeTime);
+        public int getTotalFreeReadTimesBetween(long userId, int startDate, int endDate) {
             SqlQuery sqlQuery = new SqlQuery();
-            sqlQuery.whereEquals("UserId", userId).andLessThan("DayTime", dayTime);
+            sqlQuery.whereEquals("UserId", userId).andGreaterThanEquals("DayTime", startDate)
+                    .andLessThan("DayTime", endDate);
             return readLogStatisService.sumFreeReadTimes(sqlQuery);
         }
     }
@@ -246,18 +246,20 @@ public class ReadDataAdapter {
     }
 
     /**
-     * 获取某天之前的免费阅读时长，截止到当天的0点
+     * 获取某几天内的免费阅读时长，截止到当天的0点
      */
-    public int getTotalFreeReadTimesBefore(long userId, long beforeTime) {
-        return delegate.getTotalFreeReadTimesBefore(userId, beforeTime);
+    public int getTotalFreeReadTimesBetween(long userId, long fromTime, long toTime) {
+        int startDate = DateUtil.getIntDate(fromTime);
+        int endDate = DateUtil.getIntDate(toTime);
+        return delegate.getTotalFreeReadTimesBetween(userId, startDate, endDate);
     }
 
     /**
-     * 获取用户所有的免费阅读时长（不包含复制的）
+     * 获取用户某时刻之后的免费阅读时长，包含当天
      */
-    public int getTotalFreeReadTimes(long userId) {
+    public int getTotalFreeReadTimes(long userId, long fromTime) {
         long time = System.currentTimeMillis();
-        return getTotalFreeReadTimesBefore(userId, time) + getDayFreeReadTimes(userId, time);
+        return getTotalFreeReadTimesBetween(userId, fromTime, time) + getDayFreeReadTimes(userId, time);
     }
 
     /**
@@ -271,7 +273,7 @@ public class ReadDataAdapter {
         SqlQuery sqlQuery = new SqlQuery().whereEquals("FromUserId", fromUserId);
         if (readLogLegacyService.count(sqlQuery) <= 0) {
             int totalReadTimes = getTotalReadTimes(fromUserId);
-            int freeReadTimes = getTotalFreeReadTimes(fromUserId);
+            int freeReadTimes = getTotalFreeReadTimes(fromUserId, 0);
             readLogLegacyService.add(toUserId, totalReadTimes, freeReadTimes, fromUserId);
         }
     }
