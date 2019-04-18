@@ -131,6 +131,16 @@ public class ReadDataAdapter {
         public int getTotalLegacyReadTimes(long userId) {
             return readLogLegacyService.getTotalReadTimes(userId);
         }
+
+        @SingleCache(namespace = "freeReadTimesBetween",
+                     key = "#userId + '#' + #startDate + '#' + #endDate",
+                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
+        public int getTotalFreeReadTimesBetween(long userId, int startDate, int endDate) {
+            SqlQuery sqlQuery = new SqlQuery();
+            sqlQuery.whereEquals("UserId", userId).andGreaterThanEquals("DayTime", startDate)
+                    .andLessThan("DayTime", endDate);
+            return readLogStatisService.sumFreeReadTimes(sqlQuery);
+        }
     }
 
     /**
@@ -236,6 +246,23 @@ public class ReadDataAdapter {
     }
 
     /**
+     * 获取某几天内的免费阅读时长，截止到当天的0点
+     */
+    public int getTotalFreeReadTimesBetween(long userId, long fromTime, long toTime) {
+        int startDate = DateUtil.getIntDate(fromTime);
+        int endDate = DateUtil.getIntDate(toTime);
+        return delegate.getTotalFreeReadTimesBetween(userId, startDate, endDate);
+    }
+
+    /**
+     * 获取用户某时刻之后的免费阅读时长，包含当天
+     */
+    public int getTotalFreeReadTimes(long userId, long fromTime) {
+        long time = System.currentTimeMillis();
+        return getTotalFreeReadTimesBetween(userId, fromTime, time) + getDayFreeReadTimes(userId, time);
+    }
+
+    /**
      * 用户阅读历史复制（只复制总的阅读时间）
      */
     public void copyLegacyReadTimes(long fromUserId, long toUserId) {
@@ -246,7 +273,8 @@ public class ReadDataAdapter {
         SqlQuery sqlQuery = new SqlQuery().whereEquals("FromUserId", fromUserId);
         if (readLogLegacyService.count(sqlQuery) <= 0) {
             int totalReadTimes = getTotalReadTimes(fromUserId);
-            readLogLegacyService.add(toUserId, totalReadTimes, fromUserId);
+            int freeReadTimes = getTotalFreeReadTimes(fromUserId, 0);
+            readLogLegacyService.add(toUserId, totalReadTimes, freeReadTimes, fromUserId);
         }
     }
 }
