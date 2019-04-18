@@ -14,10 +14,10 @@ public class YanXuanOrderRequest implements Serializable {
 
     private String orderId;
 
-    //下单时间，格式yyyy-MM-dd hh:mm:ss
+    //下单时间，格式yyyy-MM-dd HH:mm:ss
     private String submitTime;
 
-    //支付时间(预下单可以跟下单时间保持一致)，格式yyyy-MM-dd hh:mm:ss
+    //支付时间(预下单可以跟下单时间保持一致)，格式yyyy-MM-dd HH:mm:ss
     private String payTime;
 
     private String receiverName;
@@ -63,7 +63,7 @@ public class YanXuanOrderRequest implements Serializable {
     }
 
     public YanXuanOrderRequest setSubmitTimeMills(long submitTime) {
-        return setSubmitTime(Util.formatTime(submitTime, "yyyy-MM-dd hh:mm:ss"));
+        return setSubmitTime(Util.formatTime(submitTime, "yyyy-MM-dd HH:mm:ss"));
     }
 
     public String getPayTime() {
@@ -76,7 +76,7 @@ public class YanXuanOrderRequest implements Serializable {
     }
 
     public YanXuanOrderRequest setPayTimeMills(long payTime) {
-        return setPayTime(Util.formatTime(payTime, "yyyy-MM-dd hh:mm:ss"));
+        return setPayTime(Util.formatTime(payTime, "yyyy-MM-dd HH:mm:ss"));
     }
 
     public String getReceiverName() {
