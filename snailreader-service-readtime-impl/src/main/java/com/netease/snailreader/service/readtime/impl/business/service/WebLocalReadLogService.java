@@ -1,8 +1,12 @@
 package com.netease.snailreader.service.readtime.impl.business.service;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLog2StaisMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogIntegerMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogLongLongPairMapper;
@@ -68,5 +72,10 @@ public class WebLocalReadLogService extends AbstractReadLogService {
     @Override
     ReadLog2StaisMapper getReadLog2StaisMapper() {
         return readLog2StaisMapper;
+    }
+
+    @Override
+    public Map<Long, Integer> getFreeReadTimes(SqlQuery sqlQuery) {
+        return new HashMap<>();
     }
 }

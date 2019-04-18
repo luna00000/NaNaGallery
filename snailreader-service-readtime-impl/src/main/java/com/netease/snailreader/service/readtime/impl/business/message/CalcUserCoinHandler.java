@@ -19,6 +19,7 @@ import com.netease.snailreader.service.readtime.impl.business.message.listener.u
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
 import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
@@ -33,6 +34,9 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
     private static final Logger logger = LoggerFactory.getLogger(CalcUserCoinHandler.class);
 
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(CalcUserCoinHandler.class);
+
+    //切换蜗牛壳获取规则的时间：免费阅读的时长，不计入蜗牛壳
+    private static final long switchTime = CommonConfig.DEV_MODE ? 1555344000000L : 1555603200000L;
 
     @Autowired
     private NkvService nkvService;
@@ -111,8 +115,12 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
             int secondsPerHundredCoin = DateConstants.SECONDS_PER_HOUR;
             ValueSupplier<Void, Integer> supplier = key -> {
                 int convertedTimes = localUserCoinService.getConvertedTimes(userId);
-                return readDataAdapter.getTotalReadTimes(userId) - readDataAdapter.getTotalFreeReadTimes(userId) -
-                       convertedTimes;
+                if (System.currentTimeMillis() < switchTime) {
+                    return readDataAdapter.getTotalReadTimes(userId) - convertedTimes;
+                } else {
+                    return readDataAdapter.getTotalReadTimes(userId) -
+                           readDataAdapter.getTotalFreeReadTimes(userId, switchTime) - convertedTimes;
+                }
             };
 
             int leftReadTimes = nkvService.incrCounter(leftReadTimesKey, 0, supplier);
