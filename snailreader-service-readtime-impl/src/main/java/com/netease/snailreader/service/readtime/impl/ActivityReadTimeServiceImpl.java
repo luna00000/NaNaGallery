@@ -164,6 +164,24 @@ public class ActivityReadTimeServiceImpl implements ActivityReadTimeService {
     }
 
     @Override
+    public Map<Long, Long> addActivityAwardReadTime(String activityCode, String relatedId,
+                                                    Map<Long, Integer> userGiftDays, String extraInfo, int status,
+                                                    long time, int gainWay,
+                                                    String platform) throws ReadTimeServiceException {
+        return transactionSupport.doWithTransaction(() -> {
+            Map<Long, Long> result = new HashMap<>(userGiftDays.size());
+            for (Map.Entry<Long, Integer> entry : userGiftDays.entrySet()) {
+                long userId = entry.getKey();
+                int giftDays = entry.getValue();
+                long id = addActivityAwardReadTime(activityCode, relatedId, userId, null, giftDays, extraInfo, status,
+                                                   time, gainWay, platform);
+                result.put(userId, id);
+            }
+            return result;
+        });
+    }
+
+    @Override
     public long addGiftCodeReadTime(final String activityCode, final long userId, final String deviceId,
                                     final String giftCode, final int giftDays,
                                     final long nowTime) throws ReadTimeServiceException {
