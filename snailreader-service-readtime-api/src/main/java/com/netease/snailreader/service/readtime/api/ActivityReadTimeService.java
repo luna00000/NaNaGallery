@@ -1,5 +1,7 @@
 package com.netease.snailreader.service.readtime.api;
 
+import java.util.Map;
+
 import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
@@ -89,6 +91,25 @@ public interface ActivityReadTimeService {
     long addActivityAwardReadTime(String activityCode, String relatedId, long userId, String deviceId, int giftDays,
                                   String extraInfo, int status, long nowTime, int gainWay,
                                   String platform) throws ReadTimeServiceException;
+
+    /**
+     * <b>此接口不做任何校验，调用方必须保证传入参数全部有效，且满足参与活动条件</b>
+     * 同时为多个用户添加活动的奖励时长，同时添加活动参与记录
+     * <p>
+     *
+     * @param activityCode 活动代号
+     * @param relatedId    活动记录参数, 多个用户相同
+     * @param extraInfo    补充信息，多个用户会相同
+     * @param userGiftDays userId - giftDays map
+     * @param status       状态
+     * @param time         活动参与时间
+     * @param gainWay      获取方式
+     * @param platform     平台
+     * @return 活动参与记录(UserActivityRecord)的id
+     */
+    Map<Long, Long> addActivityAwardReadTime(String activityCode, String relatedId, Map<Long, Integer> userGiftDays,
+                                             String extraInfo, int status, long time, int gainWay,
+                                             String platform) throws ReadTimeServiceException;
 
     /**
      * <b>此接口不做任何校验，调用方必须保证传入参数全部有效，且满足参与活动条件</b>
