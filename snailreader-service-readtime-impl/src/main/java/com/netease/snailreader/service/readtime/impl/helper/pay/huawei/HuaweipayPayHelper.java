@@ -55,7 +55,7 @@ public class HuaweipayPayHelper implements PayHelper {
 
     @Override
     public Object getPayParams(MallPayRequest payRequest, PayMethod payMethod) {
-        return null;
+        throw new UnsupportedOperationException();
     }
 
     @Override
@@ -66,6 +66,6 @@ public class HuaweipayPayHelper implements PayHelper {
 
     @Override
     public boolean refund(RefundTrade refundTrade, int totalMoney) {
-        return false;
+        throw new UnsupportedOperationException();
     }
 }
