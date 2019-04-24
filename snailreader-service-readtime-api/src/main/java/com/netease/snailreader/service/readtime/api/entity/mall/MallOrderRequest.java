@@ -35,12 +35,19 @@ public class MallOrderRequest implements Serializable {
 
     private String receiverInfo;
 
+    private String platform;
+
+    private String deviceId;
+
+    private String channelId;
+
+    private String ip;
+
     public List<MallOrderSkuDetail> getSkuDetails() {
         return skuDetails;
     }
 
-    public void setSkuDetails(
-            List<MallOrderSkuDetail> skuDetails) {
+    public void setSkuDetails(List<MallOrderSkuDetail> skuDetails) {
         this.skuDetails = skuDetails;
     }
 
@@ -130,5 +137,37 @@ public class MallOrderRequest implements Serializable {
 
     public void setReceiverInfo(String receiverInfo) {
         this.receiverInfo = receiverInfo;
+    }
+
+    public String getPlatform() {
+        return platform;
+    }
+
+    public void setPlatform(String platform) {
+        this.platform = platform;
+    }
+
+    public String getDeviceId() {
+        return deviceId;
+    }
+
+    public void setDeviceId(String deviceId) {
+        this.deviceId = deviceId;
+    }
+
+    public String getChannelId() {
+        return channelId;
+    }
+
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
+    }
+
+    public String getIp() {
+        return ip;
+    }
+
+    public void setIp(String ip) {
+        this.ip = ip;
     }
 }
