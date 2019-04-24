@@ -295,6 +295,10 @@ public class MallServiceImpl extends PaySupport implements MallService {
         mallRefund.setRefundPicUrls(refundRequest.getPicUrls());
         //初始化为取消状态，防止占用售后数量
         mallRefund.setRefundStatus(MallOrderRefundStatus.SYSTEM_CANCELED.getIntValue());
+        mallRefund.setPlatform(order.getPlatform());
+        mallRefund.setDeviceId(order.getDeviceId());
+        mallRefund.setChannelId(order.getChannelId());
+        mallRefund.setIp(order.getIp());
         mallRefundService.insert(mallRefund);
         return mallRefund;
     }
