@@ -52,17 +52,17 @@ public class MeizuPayHelper implements PayHelper {
 
     @Override
     public Object getPayParams(MallPayRequest payRequest, PayMethod payMethod) {
-        return null;
+        throw new UnsupportedOperationException();
     }
 
     @Override
     public String getPayUrl(PayTrade trade, String notifyUrl, String returnUrl,
                             Map<String, String> extraMap) throws Exception {
-        return null;
+        throw new UnsupportedOperationException();
     }
 
     @Override
     public boolean refund(RefundTrade refundTrade, int totalMoney) {
-        return false;
+        throw new UnsupportedOperationException();
     }
 }
