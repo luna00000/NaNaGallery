@@ -60,6 +60,14 @@ public class MallOrder implements Serializable {
 
     private long deliveredTime;
 
+    private String platform;
+
+    private String deviceId;
+
+    private String channelId;
+
+    private String ip;
+
     // 获取订单状态时最好每次都调用此方法，不要用临时变量缓存，避免订单状态不统一
     public TradeStatus getTradeStatus() {
         if (this.tradeStatus == TradeStatus.UNPAID && this.payExpireTime <= System.currentTimeMillis()) {
@@ -78,7 +86,8 @@ public class MallOrder implements Serializable {
         return String.valueOf(getOrderId());
     }
 
-    public static MallOrder newInstance(long userId, int orderMoney, int expFee, String receiverInfo) {
+    public static MallOrder newInstance(long userId, int orderMoney, int expFee, String receiverInfo, String platform,
+                                        String deviceId, String channelId, String ip) {
         MallOrder mallOrder = new MallOrder();
         long time = System.currentTimeMillis();
         mallOrder.setOrderNo(TradeUtil.genTradeNo(userId, time, TradeType.MALL_TRADE));
@@ -88,13 +97,17 @@ public class MallOrder implements Serializable {
         mallOrder.setReceiverInfo(receiverInfo);
         mallOrder.setTradeStatus(TradeStatus.CREATE);
         mallOrder.setPayExpireTime(time + CommonConfig.Mall.PAY_EXPIRE_INTERVAL);
+        mallOrder.setPlatform(platform);
+        mallOrder.setDeviceId(deviceId);
+        mallOrder.setChannelId(channelId);
+        mallOrder.setIp(ip);
         mallOrder.setCreateTime(time);
         mallOrder.setUpdateTime(time);
         return mallOrder;
     }
 
     public static MallOrder newInstance(MallOrderRequest request) {
-        return newInstance(request.getUserId(), request.getOrderMoney(), request.getExpFee(),
-                           request.getReceiverInfo());
+        return newInstance(request.getUserId(), request.getOrderMoney(), request.getExpFee(), request.getReceiverInfo(),
+                           request.getPlatform(), request.getDeviceId(), request.getChannelId(), request.getIp());
     }
 }

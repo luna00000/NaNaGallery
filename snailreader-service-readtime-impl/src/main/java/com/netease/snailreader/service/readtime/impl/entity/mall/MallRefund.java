@@ -54,4 +54,12 @@ public class MallRefund implements Serializable {
     private long updateTime;
 
     private String refundPicUrls;
+
+    private String platform;
+
+    private String deviceId;
+
+    private String channelId;
+
+    private String ip;
 }
