@@ -16,6 +16,8 @@ public class ReadLogLegacy implements Serializable {
 
     private long createTime;
 
+    private long freeReadTimes;
+
     public long getUserId() {
         return userId;
     }
@@ -46,5 +48,13 @@ public class ReadLogLegacy implements Serializable {
 
     public void setCreateTime(long createTime) {
         this.createTime = createTime;
+    }
+
+    public long getFreeReadTimes() {
+        return freeReadTimes;
+    }
+
+    public void setFreeReadTimes(long freeReadTimes) {
+        this.freeReadTimes = freeReadTimes;
     }
 }
