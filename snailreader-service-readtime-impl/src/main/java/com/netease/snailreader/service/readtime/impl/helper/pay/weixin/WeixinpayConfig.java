@@ -9,7 +9,7 @@ import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
  * @author baizhichao
  */
 public enum WeixinpayConfig implements IWeixinpayConfig {
-    APP("wx0ca9ea7300df70cd", "1292213201", "f8ec990949da460ab6290ccb92c95e9a", PayType.APP),
+    APP("wx0ca9ea7300df70cd", "1387797602", "f8ec990949da460ab6290ccb92c95e9a", PayType.APP),
 
     PAP("wx0ca9ea7300df70cd", "1387797602", "f8ec990949da460ab6290ccb92c95e9a", PayType.PAP),
 
@@ -17,7 +17,9 @@ public enum WeixinpayConfig implements IWeixinpayConfig {
 
     NATIVE("wx50510770e961b73f", "1387797602", "f8ec990949da460ab6290ccb92c95e9a", PayType.NATIVE),
 
-    MWEB("wx0ca9ea7300df70cd", "1387797602", "f8ec990949da460ab6290ccb92c95e9a", PayType.MWEB);
+    MWEB("wx0ca9ea7300df70cd", "1387797602", "f8ec990949da460ab6290ccb92c95e9a", PayType.MWEB),
+
+    APP_MALL("wx0ca9ea7300df70cd", "1292213201", "f8ec990949da460ab6290ccb92c95e9a", PayType.APP);
 
     private WeixinpayConfig(String appId, String mchId, String apiKey, PayType payType) {
         this.appId = appId;
