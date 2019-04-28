@@ -221,12 +221,13 @@ public class MallOrderTask {
             long orderId = order.getOrderId();
             try {
                 int result = closePlatformTrade(order);
-                if (result != 0) {
-                    if (result == -1) {
-                        logger.error("close mallUnpaidOrder fail, orderId: {}", orderId);
-                    }
-                    continue;
-                }
+                //忽略关闭结果
+                // if (result != 0) {
+                //     if (result == -1) {
+                //         logger.error("close mallUnpaidOrder fail, orderId: {}", orderId);
+                //     }
+                //     continue;
+                // }
 
                 try {
                     YanXuanOrderCancelResponse response = yanXuanService.cancelOrder(order.getOrderIdInString());
