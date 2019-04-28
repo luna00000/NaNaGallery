@@ -29,7 +29,7 @@ public enum PayMethod implements StringEnum {
 
     WEIXINPAY_MWEB(PayPlatform.WEIXINPAY, "mweb", WeixinpayConfig.MWEB),
 
-    //fixme  WEIXINPAY_SDK_MALL(PayPlatform.WEIXINPAY, "sdk.mall", WeixinpayConfig.APP),
+    WEIXINPAY_SDK_MALL(PayPlatform.WEIXINPAY, "sdk.mall", WeixinpayConfig.APP_MALL),
 
     ALIPAY_SDK(PayPlatform.ALIPAY, "sdk", AlipayConfig.APP) {
         @Override
