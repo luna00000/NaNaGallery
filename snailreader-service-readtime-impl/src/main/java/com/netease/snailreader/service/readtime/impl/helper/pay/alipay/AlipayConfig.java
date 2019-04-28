@@ -2,6 +2,7 @@ package com.netease.snailreader.service.readtime.impl.helper.pay.alipay;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.netease.snailreader.common.component.pay.alipay2.AlipaySignType;
 import com.netease.snailreader.common.component.pay.alipay2.IAlipayConfig;
 
 /**
@@ -17,7 +18,21 @@ public enum AlipayConfig implements IAlipayConfig {
 
     APP_CONTRACT(PayType.APP_CONTRACT, AlipayConstants.APP_ID, AlipayConstants.PARTNER_ID, AlipayConstants.PRIVATE_KEY),
 
-    APP_WITHHOLD(PayType.APP_WITHHOLD, AlipayConstants.APP_ID, AlipayConstants.PARTNER_ID, AlipayConstants.PRIVATE_KEY);
+    APP_WITHHOLD(PayType.APP_WITHHOLD, AlipayConstants.APP_ID, AlipayConstants.PARTNER_ID, AlipayConstants.PRIVATE_KEY),
+
+    APP_MALL(PayType.APP, AlipayConstants.APP_ID_MALL, null, AlipayConstants.PRIVATE_KEY_MALL) {
+        @Override
+        public AlipaySignType getSignType() {
+            return AlipaySignType.RSA2;
+        }
+    },
+
+    REFUND_MALL(PayType.REFUND, AlipayConstants.APP_ID_MALL, null, AlipayConstants.PRIVATE_KEY_MALL) {
+        @Override
+        public AlipaySignType getSignType() {
+            return AlipaySignType.RSA2;
+        }
+    };
 
     private AlipayConfig(PayType payType, String appId, String partnerId, String privateKey) {
         this.payType = payType;
@@ -54,6 +69,10 @@ public enum AlipayConfig implements IAlipayConfig {
         return privateKey;
     }
 
+    public AlipaySignType getSignType() {
+        return AlipaySignType.RSA;
+    }
+
     public static AlipayConfig parse(String method) {
         for (AlipayConfig config : values()) {
             if (StringUtils.equals(config.getPayType().getMethod(), method)) {
@@ -62,5 +81,4 @@ public enum AlipayConfig implements IAlipayConfig {
         }
         return null;
     }
-
 }
