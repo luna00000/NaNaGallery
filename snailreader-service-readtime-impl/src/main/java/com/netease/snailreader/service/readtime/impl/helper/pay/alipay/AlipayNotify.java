@@ -29,8 +29,11 @@ public class AlipayNotify extends AbstractAlipayNotify implements PayPlatformSou
         String sign = map.remove("sign");
         AlipaySignType signType = AlipaySignType.valueOf(map.remove("sign_type"));
         for (String publicKey : publicKeys) {
-            if (AlipayCore.validateSign(map, sign, publicKey, signType)) {
-                return true;
+            try {
+                if (AlipayCore.validateSign(map, sign, publicKey, signType)) {
+                    return true;
+                }
+            } catch (Exception ignore) {
             }
         }
         return false;
