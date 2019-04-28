@@ -11,8 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayPay;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayRequest;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayRequestV1;
-import com.netease.snailreader.common.component.pay.alipay2.AlipaySignType;
-import com.netease.snailreader.common.component.pay.alipay2.IAlipayConfig;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
@@ -24,8 +22,8 @@ import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.RefundStatus;
-import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
+import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
@@ -63,7 +61,7 @@ public class AlipayPayHelper implements PayHelper {
         long tradeTime = trade.getTradeTime();
         int moneyInCents = trade.getTradeMoneyInCents();
         String goodsName = AlipayConstants.GOODS_NAME;
-        IAlipayConfig config = (IAlipayConfig) trade.getPayMethod().getPayConfig();
+        AlipayConfig config = (AlipayConfig) trade.getPayMethod().getPayConfig();
         if (good instanceof ReadTimeGood && ((ReadTimeGood) good).isWithhold()) {
             config = AlipayConfig.APP_CONTRACT;
             UserWithholdContract contract = UserWithholdContract
@@ -78,18 +76,17 @@ public class AlipayPayHelper implements PayHelper {
                     .setNotifyUrl(AlipayConstants.CONTRACT_NOTIFY_URL)
                     .setExternalAgreementNo(String.valueOf(contract.getId()))
                     .setExternalUserId(String.valueOf(trade.getUserId()));
-            AlipayRequestV1 requestV1 = new AlipayRequestV1().setConfig(config).setBody(goodsName).setSubject(goodsName)
+            AlipayRequestV1 requestV1 = new AlipayRequestV1().setConfig(config).setSignType(config.getSignType())
+                                                             .setBody(goodsName).setSubject(goodsName)
                                                              .setTradeNo(tradeNo).setMoneyInCents(moneyInCents)
-                                                             .setNotifyUrl(notifyUrl).setSignType(AlipaySignType.RSA)
-                                                             .setRequestFromUrl(
-                                                                     AlipayConstants.CONTRACT_REQUEST_FROM_URL)
-                                                             .setReturnUrl(AlipayConstants.CONTRACT_RETURN_URL)
+                                                             .setNotifyUrl(notifyUrl).setRequestFromUrl(
+                            AlipayConstants.CONTRACT_REQUEST_FROM_URL).setReturnUrl(AlipayConstants.CONTRACT_RETURN_URL)
                                                              .setAgreementSignParams(signParams);
             return alipayPay.getAppContractPayParams(requestV1);
         } else {
-            AlipayRequest request = new AlipayRequest().setConfig(config).setSubject(goodsName).setBody(goodsName)
-                                                       .setTradeNo(tradeNo).setTradeTime(tradeTime)
-                                                       .setSignType(AlipaySignType.RSA).setMoneyInCents(moneyInCents)
+            AlipayRequest request = new AlipayRequest().setConfig(config).setSignType(config.getSignType())
+                                                       .setSubject(goodsName).setBody(goodsName).setTradeNo(tradeNo)
+                                                       .setTradeTime(tradeTime).setMoneyInCents(moneyInCents)
                                                        .setNotifyUrl(notifyUrl).setExtraBiz(extraMap);
             return alipayPay.getAppPayParams(request);
         }
@@ -97,12 +94,11 @@ public class AlipayPayHelper implements PayHelper {
 
     @Override
     public Object getPayParams(MallPayRequest payRequest, PayMethod payMethod) {
-        IAlipayConfig config = (IAlipayConfig) payMethod.getPayConfig();
+        AlipayConfig config = (AlipayConfig) payMethod.getPayConfig();
         String name = AlipayConstants.GOODS_NAME;
-        AlipayRequest request = new AlipayRequest().setConfig(config).setSubject(name).setBody(name)
-                                                   .setTradeNo(payRequest.getOrderNo())
+        AlipayRequest request = new AlipayRequest().setConfig(config).setSignType(config.getSignType()).setSubject(name)
+                                                   .setBody(name).setTradeNo(payRequest.getOrderNo())
                                                    .setTradeTime(System.currentTimeMillis())
-                                                   .setSignType(AlipaySignType.RSA)
                                                    .setMoneyInCents(payRequest.getMoneyInCents())
                                                    .setNotifyUrl(payRequest.getNotifyUrl())
                                                    .setExtraBiz(payRequest.getExtraMap());
@@ -113,9 +109,9 @@ public class AlipayPayHelper implements PayHelper {
     public String getPayUrl(PayTrade trade, String notifyUrl, String returnUrl,
                             Map<String, String> extraMap) throws Exception {
         String goodsName = AlipayConstants.GOODS_NAME;
-        IAlipayConfig config = (IAlipayConfig) trade.getPayMethod().getPayConfig();
-        AlipayRequest request = new AlipayRequest().setConfig(config).setSubject(goodsName).setBody(goodsName)
-                                                   .setSignType(AlipaySignType.RSA)
+        AlipayConfig config = (AlipayConfig) trade.getPayMethod().getPayConfig();
+        AlipayRequest request = new AlipayRequest().setConfig(config).setSignType(config.getSignType())
+                                                   .setSubject(goodsName).setBody(goodsName)
                                                    .setTradeNo(trade.getPlatformTradeNo())
                                                    .setTradeTime(trade.getTradeTime())
                                                    .setMoneyInCents(trade.getTradeMoneyInCents())
@@ -125,9 +121,9 @@ public class AlipayPayHelper implements PayHelper {
     }
 
     @Override
-    public boolean refund(RefundTrade refundTrade, int totalMoney) {
-        IAlipayConfig config = AlipayConfig.REFUND;
-        AlipayRequest request = new AlipayRequest().setConfig(config).setSignType(AlipaySignType.RSA)
+    public boolean refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney) {
+        AlipayConfig config = (AlipayConfig) payMethod.getRefundConfig();
+        AlipayRequest request = new AlipayRequest().setConfig(config).setSignType(config.getSignType())
                                                    .setTradeNo(refundTrade.getTradeNo())
                                                    .setRefundAmount(refundTrade.getMoney())
                                                    .setRefundReason(refundTrade.getRefundReason())

@@ -125,7 +125,7 @@ public class WeixinpayPayHelper implements PayHelper {
     }
 
     @Override
-    public boolean refund(RefundTrade refundTrade, int totalMoney) {
+    public boolean refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney) {
         IWeixinpayConfig config = WeixinpayConfig.APP;
         WeixinpayRequest request = new WeixinpayRequest().setConfig(config).setBody("网易蜗牛读书订单退款")
                                                          .setTradeNo(refundTrade.getTradeNo())

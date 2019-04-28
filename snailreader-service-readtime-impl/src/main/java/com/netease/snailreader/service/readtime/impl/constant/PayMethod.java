@@ -29,9 +29,23 @@ public enum PayMethod implements StringEnum {
 
     WEIXINPAY_MWEB(PayPlatform.WEIXINPAY, "mweb", WeixinpayConfig.MWEB),
 
-    ALIPAY_SDK(PayPlatform.ALIPAY, "sdk", AlipayConfig.APP),
+    //fixme  WEIXINPAY_SDK_MALL(PayPlatform.WEIXINPAY, "sdk.mall", WeixinpayConfig.APP),
+
+    ALIPAY_SDK(PayPlatform.ALIPAY, "sdk", AlipayConfig.APP) {
+        @Override
+        public Object getRefundConfig() {
+            return AlipayConfig.REFUND;
+        }
+    },
 
     ALIPAY_WAP(PayPlatform.ALIPAY, "wap", AlipayConfig.WAP),
+
+    ALIPAY_SDK_MALL(PayPlatform.ALIPAY, "sdk.mall", AlipayConfig.APP_MALL) {
+        @Override
+        public Object getRefundConfig() {
+            return AlipayConfig.REFUND_MALL;
+        }
+    },
 
     HUAWEI_IAP(PayPlatform.HUAWEI, "iap", HuaweipayConfig.IAP),
 
@@ -82,6 +96,10 @@ public enum PayMethod implements StringEnum {
 
     public boolean needCheckMoney() {
         return true;
+    }
+
+    public Object getRefundConfig() {
+        throw new UnsupportedOperationException();
     }
 
     public boolean is(String stringValue) {
