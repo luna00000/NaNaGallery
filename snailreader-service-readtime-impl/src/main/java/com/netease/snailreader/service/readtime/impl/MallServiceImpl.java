@@ -158,15 +158,15 @@ public class MallServiceImpl extends PaySupport implements MallService {
 
     @Override
     public PayInfo getMallPayParams(MallPayRequest payRequest) {
-        String strPayMethod = payRequest.getPayMethod();
-        //因商户号切换，使用不同的payMethod区分不同时期产生的订单
-        if (!strPayMethod.endsWith(".mall")) {
-            strPayMethod = strPayMethod + ".mall";
-        }
-        PayMethod payMethod = PayMethod.parse(strPayMethod);
+        PayMethod payMethod = PayMethod.parse(payRequest.getPayMethod());
         if (payMethod == null) {
             throw new IllegalStateException("pay method not valid");
         }
+        //因商户号切换，使用不同的payMethod区分不同时期产生的订单
+        if (payMethod == PayMethod.ALIPAY_SDK) {
+            payMethod = PayMethod.ALIPAY_SDK_MALL;
+        }
+
         PayInfo payInfo = getPayParams(payRequest, payMethod);
         mallOrderService.updatePayMethod(payRequest.getOrderId(), payMethod);
         return payInfo;
