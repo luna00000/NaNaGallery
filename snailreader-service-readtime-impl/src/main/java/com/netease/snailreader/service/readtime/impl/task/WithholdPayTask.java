@@ -16,7 +16,6 @@ import org.springframework.stereotype.Component;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayPay;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayRequestV1;
-import com.netease.snailreader.common.component.pay.alipay2.AlipaySignType;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayRequest;
 import com.netease.snailreader.common.component.task.ScheduledTask;
@@ -131,9 +130,9 @@ public class WithholdPayTask {
                 readTimeTradeService.addReadTimeTrade(trade);
                 AlipayRequestV1.AgreementInfo agreementInfo = new AlipayRequestV1.AgreementInfo()
                         .setAgreementNo(contract.getContractId());
-                AlipayRequestV1 request = new AlipayRequestV1().setConfig(AlipayConfig.APP_WITHHOLD)
+                AlipayConfig config = AlipayConfig.APP_WITHHOLD;
+                AlipayRequestV1 request = new AlipayRequestV1().setConfig(config).setSignType(config.getSignType())
                                                                .setSubject(goodsName).setBody(goodsName)
-                                                               .setSignType(AlipaySignType.RSA)
                                                                .setTradeNo(trade.getPlatformTradeNo())
                                                                .setAgreementInfo(agreementInfo)
                                                                .setMoneyInCents(trade.getTradeMoneyInCents())

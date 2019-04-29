@@ -70,7 +70,7 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
             String deviceId = clientInfo.get("deviceId").asText();
             doUserCoinCalc(userId, clientPlatform, deviceId);
         } catch (Exception e) {
-            logger.error("error add user coins, userId:{}", userId, e);
+            logger.warn("error add user coins, userId:{}", userId, e);
         }
     }
 
@@ -105,7 +105,7 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
 
             propertiesService.set(userId, PropertyName.INIT_COIN_1_3_0, true);
         } catch (Exception e) {
-            logger.error("error init user coins, userId:{}", userId, e);
+            logger.warn("error init user coins, userId:{}", userId, e);
         }
     }
 

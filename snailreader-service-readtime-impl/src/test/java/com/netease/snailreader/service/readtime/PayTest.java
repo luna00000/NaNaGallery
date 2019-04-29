@@ -8,8 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayClose;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayPay;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayRequest;
-import com.netease.snailreader.common.component.pay.alipay2.AlipaySignType;
-import com.netease.snailreader.common.component.pay.alipay2.IAlipayConfig;
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayClose;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
@@ -68,9 +66,9 @@ public class PayTest extends BaseTest {
 
     @Test
     public void testAlipayRefund() {
-        IAlipayConfig config = AlipayConfig.REFUND;
+        AlipayConfig config = AlipayConfig.REFUND;
         // AlipayRequest.GoodDetail goodDetail = new AlipayRequest.GoodDetail().setGoodsId("")
-        AlipayRequest request = new AlipayRequest().setConfig(config).setSignType(AlipaySignType.RSA)
+        AlipayRequest request = new AlipayRequest().setConfig(config).setSignType(config.getSignType())
                                                    .setTradeNo("YX20190306151751161816135").setRefundAmount(1)
                                                    .setRefundReason("无条件退款")
                                                    .setOutRequestNo("REFUND_YX20190306151751161816135");

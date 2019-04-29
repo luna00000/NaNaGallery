@@ -62,7 +62,7 @@ public class MeizuPayHelper implements PayHelper {
     }
 
     @Override
-    public boolean refund(RefundTrade refundTrade, int totalMoney) {
+    public boolean refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney) {
         throw new UnsupportedOperationException();
     }
 }
