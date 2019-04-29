@@ -5,6 +5,7 @@ import java.util.Map;
 
 import com.netease.snailreader.common.component.pay.alipay2.AbstractAlipayNotify;
 import com.netease.snailreader.common.component.pay.alipay2.AlipayCore;
+import com.netease.snailreader.common.component.pay.alipay2.AlipaySignType;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.trade.TradeType;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayPlatformSource;
@@ -14,6 +15,10 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.PayPlatformSourc
  */
 public class AlipayNotify extends AbstractAlipayNotify implements PayPlatformSource {
 
+    private final String[] publicKeys = new String[]{ AlipayConstants.ALIPAY_PUBLIC_KEY,
+                                                      AlipayConstants.ALIPAY_PUBLIC_KEY_V1,
+                                                      AlipayConstants.ALIPAY_PUBLIC_KEY_MALL };
+
     public AlipayNotify(Map<String, String> params) {
         super(params);
     }
@@ -22,27 +27,26 @@ public class AlipayNotify extends AbstractAlipayNotify implements PayPlatformSou
     public boolean validateSign() {
         Map<String, String> map = new HashMap<>(getParams());
         String sign = map.remove("sign");
-        String signType = map.remove("sign_type");
-        boolean valid = AlipayCore.validateSign(map, sign, getPublicKey());
-        if (!valid) {
-            return "RSA".equals(signType) && AlipayCore.validateSign(map, sign, getPublicKeyV1());
-        } else {
-            return true;
+        AlipaySignType signType = AlipaySignType.valueOf(map.remove("sign_type"));
+        for (String publicKey : publicKeys) {
+            try {
+                if (AlipayCore.validateSign(map, sign, publicKey, signType)) {
+                    return true;
+                }
+            } catch (Exception ignore) {
+            }
         }
+        return false;
     }
 
     @Override
     protected String getPublicKey() {
-        return AlipayConstants.ALIPAY_PUBLIC_KEY;
+        throw new IllegalStateException();
     }
 
     @Override
     public PayPlatform getPayPlatform() {
         return PayPlatform.ALIPAY;
-    }
-
-    private String getPublicKeyV1() {
-        return AlipayConstants.ALIPAY_PUBLIC_KEY_V1;
     }
 
     public String getNotifyType() {

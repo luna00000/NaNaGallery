@@ -21,5 +21,5 @@ public interface PayHelper {
 
     String getPayUrl(PayTrade trade, String notifyUrl, String returnUrl, Map<String, String> extraMap) throws Exception;
 
-    boolean refund(RefundTrade refundTrade, int totalMoney);
+    boolean refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney);
 }

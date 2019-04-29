@@ -34,8 +34,8 @@ import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTr
 import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
-import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
+import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
@@ -259,7 +259,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     public void refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney) {
         PayHelper payHelper = getPayHelper(payMethod);
         try {
-            boolean result = payHelper.refund(refundTrade, totalMoney);
+            boolean result = payHelper.refund(refundTrade, payMethod, totalMoney);
             if (!result) {
                 throw new IllegalStateException("refund request return failed, refundNo: " + refundTrade.getRefundNo());
             }
