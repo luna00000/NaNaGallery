@@ -10,7 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.message.SendMessage;
+import com.netease.snailreader.service.readtime.api.ActivityReadTimeService;
 import com.netease.snailreader.service.readtime.api.ReadTimeService;
+import com.netease.snailreader.service.readtime.api.entity.pay.OutBuyRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
@@ -24,6 +26,8 @@ import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTr
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.OutTradeStatus;
+import com.netease.snailreader.service.readtime.impl.constant.OutTradeType;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
@@ -182,6 +186,11 @@ public class ReadTimeServiceImpl implements ReadTimeService {
         delegate.outBuyReadTime(partnerId, outTradeNo, userId, money, amount, days, goodId, payTime, gainWay);
     }
 
+    @Override
+    public void outBuy(OutBuyRequest request) {
+        delegate.outBuy(request);
+    }
+
     @Service
     static class Delegate {
 
@@ -229,6 +238,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
             return map;
         }
 
+        @Deprecated
         @Transactional(rollbackFor = Exception.class)
         public void outBuyReadTime(String partnerId, String outTradeNo, long userId, int money, int amount, int days,
                                    long goodId, long payTime, ReadTimeGainWay readTimeGainWay) {
@@ -241,6 +251,33 @@ public class ReadTimeServiceImpl implements ReadTimeService {
             outTradeService.addOutTrade(outTrade);
             readTimeFacade.addDeadLineReadTime(userId, days, readTimeGainWay.getIntValue(), payTime, trade.getTradeNo(),
                                                clientPlatform, null);
+        }
+
+        @Transactional(rollbackFor = Exception.class)
+        public void outBuy(OutBuyRequest request) {
+            // 当前只支持时长购买
+            ReadTimeGainWay gainWay;
+            if (request.getTradeType() == OutTradeType.READ_TIME_PAY.getIntValue()) {
+                gainWay = ReadTimeGainWay.OUT_BUY;
+            } else if (request.getTradeType() == OutTradeType.READ_TIME_PRESENT.getIntValue()) {
+                gainWay = ReadTimeGainWay.OUT_PRESENT;
+            } else {
+                return;
+            }
+            // 判断订单状态，如果是延迟到账，则不写入时长数据，等条件触发时再写入
+            String clientPlatform = ClientPlatform.CLIENT.getStringValue();
+            ReadTimeTrade trade = ReadTimeTrade.newPaidInstance(request, PayMethod.APP_OUT, clientPlatform, null);
+            OutTrade outTrade = OutTrade.newInstance(request, trade);
+            if (request.getTradeStatus() == OutTradeStatus.COMPLETE.getIntValue()) {
+                readTimeTradeService.addReadTimeTrade(trade);
+                outTradeService.addOutTrade(outTrade);
+                readTimeFacade.addDeadLineReadTime(request.getUserId(), request.getDays(), gainWay.getIntValue(),
+                                                   request.getPayTime(), trade.getTradeNo(), clientPlatform, null);
+            } else if (request.getTradeStatus() == OutTradeStatus.WAIT.getIntValue()) {
+                outTradeService.addOutTrade(outTrade);
+            } else {
+                // do nothing
+            }
         }
     }
 }
