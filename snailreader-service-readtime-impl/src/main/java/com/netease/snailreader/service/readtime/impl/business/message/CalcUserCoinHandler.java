@@ -109,6 +109,11 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
         }
     }
 
+    @Override
+    public void onUserAdd(long userId) {
+
+    }
+
     private void doUserCoinCalc(final long userId, ClientPlatform clientPlatform, String deviceId) {
         String leftReadTimesKey = keyMaker.make("leftReadTimes", userId);
         try {
