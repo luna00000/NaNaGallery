@@ -15,7 +15,7 @@ public enum OutTradeStatus implements IntEnum {
     COMPLETE(10),
 
     // 延迟到账
-    WAIT(20),
+    POSTPONE(20),
 
     ;
 

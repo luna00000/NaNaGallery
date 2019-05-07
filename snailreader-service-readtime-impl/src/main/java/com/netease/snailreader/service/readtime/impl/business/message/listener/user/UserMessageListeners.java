@@ -60,30 +60,4 @@ public class UserMessageListeners extends BaseListener {
             }
         }
     }
-
-    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.UserMessageListeners.onUserAdd",
-                                                            durable = "true"),
-                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
-                                                                  type = ExchangeTypes.TOPIC,
-                                                                  durable = "true",
-                                                                  ignoreDeclarationExceptions = "true"),
-                                             key = "user.add"))
-    public void onUserAdd(Message message) {
-        String body = getMessageBody(message);
-        long userId;
-        try {
-            userId = Long.parseLong(body);
-        } catch (RuntimeException ex) {
-            logger.error("error parse message: {}", body);
-            return;
-        }
-        if (userId <= 0) {
-            return;
-        }
-        if (listeners != null) {
-            for (UserMessageListener listener : listeners) {
-                listener.onUserAdd(userId);
-            }
-        }
-    }
 }
