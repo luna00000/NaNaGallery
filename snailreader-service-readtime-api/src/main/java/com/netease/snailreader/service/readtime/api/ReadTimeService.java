@@ -192,4 +192,13 @@ public interface ReadTimeService {
      * @param request 购买请求
      */
     void outBuy(OutBuyRequest request);
+
+    /**
+     * OpenApi延迟发放
+     *
+     * @param userId 用户id
+     * @param mobile 用户手机号
+     * @return 是否成功发放
+     */
+    boolean outBuyPostpone(long userId, String mobile);
 }

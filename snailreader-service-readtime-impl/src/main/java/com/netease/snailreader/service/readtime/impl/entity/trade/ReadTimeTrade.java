@@ -5,9 +5,9 @@ import java.io.Serializable;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.netease.snailreader.service.readtime.api.entity.pay.OutBuyRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
-import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.entity.OutTrade;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.util.TradeUtil;
 import lombok.Getter;
@@ -174,6 +174,27 @@ public class ReadTimeTrade implements Serializable, PayTrade {
         trade.setUpdateTime(time);
         trade.setStatus(0);
         trade.setGoodId(request.getGoodId());
+        trade.setWithhold(false);
+        return trade;
+    }
+
+    public static ReadTimeTrade newPaidInstance(OutTrade outTrade, PayMethod payMethod, String platform) {
+        long time = System.currentTimeMillis();
+        ReadTimeTrade trade = new ReadTimeTrade();
+        trade.setTradeNo(outTrade.getTradeNo());
+        trade.setUserId(outTrade.getUserId());
+        trade.setDays(Integer.parseInt(outTrade.getAttachInfo()));
+        trade.setMoney(outTrade.getMoney());
+        trade.setAmount(outTrade.getAmount());
+        trade.setTradeStatus(TradeStatus.PAID);
+        trade.setPayMethod(payMethod);
+        trade.setPlatform(platform);
+        trade.setDeviceId(null);
+        trade.setPayTime(outTrade.getPayTime());
+        trade.setCreateTime(time);
+        trade.setUpdateTime(time);
+        trade.setStatus(0);
+        trade.setGoodId(outTrade.getGoodId());
         trade.setWithhold(false);
         return trade;
     }

@@ -10,9 +10,4 @@ public class UserMessageListenerAdapter implements UserMessageListener {
     public void onUserLogin(long userId, long loginAccountId, long time, JsonNode clientInfo) {
 
     }
-
-    @Override
-    public void onUserAdd(long userId) {
-
-    }
 }

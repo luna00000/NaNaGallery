@@ -8,6 +8,4 @@ import com.fasterxml.jackson.databind.JsonNode;
 public interface UserMessageListener {
 
     void onUserLogin(long userId, long loginAccountId, long time, JsonNode clientInfo);
-
-    void onUserAdd(long userId);
 }
