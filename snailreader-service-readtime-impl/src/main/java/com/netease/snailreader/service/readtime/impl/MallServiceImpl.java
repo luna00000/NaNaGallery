@@ -165,6 +165,8 @@ public class MallServiceImpl extends PaySupport implements MallService {
         //因商户号切换，使用不同的payMethod区分不同时期产生的订单
         if (payMethod == PayMethod.ALIPAY_SDK) {
             payMethod = PayMethod.ALIPAY_SDK_MALL;
+        } else if (payMethod == PayMethod.WEIXINPAY_SDK) {
+            payMethod = PayMethod.WEIXINPAY_SDK_MALL;
         }
 
         PayInfo payInfo = getPayParams(payRequest, payMethod);
