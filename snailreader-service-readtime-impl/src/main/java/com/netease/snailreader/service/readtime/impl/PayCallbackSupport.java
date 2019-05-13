@@ -143,7 +143,7 @@ public class PayCallbackSupport extends PaySupport {
         // 魅族支付需要双重验证
         if (PayPlatform.MEIZU.is(payPlatform) &&
             !meizuPay.doubleCheck(MeizuPayConfig.APP, (Map<String, String>) callback)) {
-            logger.warn("{} callback double check failed, tradeNo: {}", className, notify.getTradeNo());
+            logger.error("{} callback double check failed, tradeNo: {}", className, notify.getTradeNo());
             return new PayCallbackResult(notify.getTradeNo());
         }
 
