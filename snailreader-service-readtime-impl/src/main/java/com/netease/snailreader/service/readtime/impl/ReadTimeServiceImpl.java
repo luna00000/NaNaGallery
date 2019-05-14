@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.time.Duration;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -194,7 +195,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     }
 
     @Override
-    public boolean outBuyPostpone(long userId, String mobile) {
+    public int outBuyPostpone(long userId, String mobile) {
         return delegate.outBuyPostpone(userId, mobile);
     }
 
@@ -287,16 +288,20 @@ public class ReadTimeServiceImpl implements ReadTimeService {
         }
 
         @Transactional
-        public boolean outBuyPostpone(long userId, String mobile) {
+        public int outBuyPostpone(long userId, String mobile) {
             if (userId <= 0 || !StringUtils.isNumeric(mobile)) {
-                return false;
+                return 0;
             }
+            long time = System.currentTimeMillis();
+            long minCreateTime = time - Duration.ofDays(180).toMillis();
             SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", 0).andEquals("relatedId", mobile)
+                                              .andGreaterThanEquals("createTime", minCreateTime)
                                               .andEquals("tradeStatus", OutTradeStatus.POSTPONE.getIntValue());
             List<OutTrade> outTrades = outTradeService.selectList(sqlQuery);
             if (outTrades.isEmpty()) {
-                return false;
+                return 0;
             }
+            int totalDays = 0;
             for (OutTrade outTrade : outTrades) {
                 ReadTimeGainWay gainWay;
                 if (outTrade.getTradeType() == OutTradeType.READ_TIME_PAY.getIntValue()) {
@@ -308,15 +313,17 @@ public class ReadTimeServiceImpl implements ReadTimeService {
                 }
                 outTrade.setUserId(userId);
                 outTrade.setTradeStatus(OutTradeStatus.COMPLETE.getIntValue());
+                outTrade.setPayTime(time);
                 String clientPlatform = ClientPlatform.CLIENT.getStringValue();
                 ReadTimeTrade trade = ReadTimeTrade.newPaidInstance(outTrade, PayMethod.APP_OUT, clientPlatform);
+                totalDays += trade.getDays();
                 outTradeService.updatePostpone(outTrade);
                 readTimeTradeService.addReadTimeTrade(trade);
                 readTimeFacade
                         .addDeadLineReadTime(userId, trade.getDays(), gainWay.getIntValue(), System.currentTimeMillis(),
                                              trade.getTradeNo(), clientPlatform, null);
             }
-            return true;
+            return totalDays;
         }
     }
 }

@@ -35,6 +35,7 @@ public class OutTrade implements Serializable {
 
     private int money;
 
+    // 对于时长类订单且没有对应的goodId时，amount即为对应的天数
     private int amount;
 
     private long goodId;
@@ -79,7 +80,11 @@ public class OutTrade implements Serializable {
         trade.setMoney(request.getMoney());
         trade.setAmount(request.getAmount());
         trade.setGoodId(request.getGoodId());
-        trade.setPayTime(request.getPayTime());
+        if (request.getTradeStatus() == OutTradeStatus.COMPLETE.getIntValue()) {
+            trade.setPayTime(request.getPayTime());
+        } else {
+            trade.setPayTime(0L);
+        }
         trade.setRelatedId(request.getRelatedId());
         trade.setAttachInfo(request.getAttachInfo());
         trade.setCreateTime(time);

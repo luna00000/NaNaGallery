@@ -174,6 +174,9 @@ public interface ReadTimeService {
 
     /**
      * OpenApi购买/发放时长
+     * <p>
+     * 延迟发放时用户id设为0
+     * 对于没有固定goodId的订单，goodId的值传0，如果商品类型是时长，则amount传会员天数
      *
      * @param request 购买请求
      */
@@ -184,7 +187,7 @@ public interface ReadTimeService {
      *
      * @param userId 用户id
      * @param mobile 用户手机号
-     * @return 是否成功发放
+     * @return 发放天数
      */
-    boolean outBuyPostpone(long userId, String mobile);
+    int outBuyPostpone(long userId, String mobile);
 }
