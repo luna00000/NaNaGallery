@@ -32,7 +32,8 @@ public class OutTradeService {
     }
 
     public void updatePostpone(OutTrade outTrade) {
-        SqlUpdate sqlUpdate = new SqlUpdate().setFields("userId", "tradeStatus").whereEquals("id", outTrade.getId());
+        SqlUpdate sqlUpdate = new SqlUpdate().setFields("userId", "tradeStatus", "payTime")
+                                             .whereEquals("id", outTrade.getId());
         int count = outTradeMapper.update(sqlUpdate, outTrade);
         if (count != 1) {
             throw new IllegalStateException("update postpone error, updated count: " + count);
