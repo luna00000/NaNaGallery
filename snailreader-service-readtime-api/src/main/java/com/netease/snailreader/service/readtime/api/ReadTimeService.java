@@ -198,7 +198,7 @@ public interface ReadTimeService {
      *
      * @param userId 用户id
      * @param mobile 用户手机号
-     * @return 是否成功发放
+     * @return 发放天数
      */
-    boolean outBuyPostpone(long userId, String mobile);
+    int outBuyPostpone(long userId, String mobile);
 }
