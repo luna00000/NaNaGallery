@@ -188,6 +188,9 @@ public interface ReadTimeService {
 
     /**
      * OpenApi购买/发放时长
+     * <p>
+     * 延迟发放时用户id设为0
+     * 对于没有固定goodId的订单，goodId的值传0，如果商品类型是时长，则amount传会员天数
      *
      * @param request 购买请求
      */

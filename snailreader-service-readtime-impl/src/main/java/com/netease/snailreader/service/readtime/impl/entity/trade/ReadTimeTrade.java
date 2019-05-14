@@ -183,7 +183,7 @@ public class ReadTimeTrade implements Serializable, PayTrade {
         ReadTimeTrade trade = new ReadTimeTrade();
         trade.setTradeNo(outTrade.getTradeNo());
         trade.setUserId(outTrade.getUserId());
-        trade.setDays(Integer.parseInt(outTrade.getAttachInfo()));
+        trade.setDays(outTrade.getAmount());
         trade.setMoney(outTrade.getMoney());
         trade.setAmount(outTrade.getAmount());
         trade.setTradeStatus(TradeStatus.PAID);

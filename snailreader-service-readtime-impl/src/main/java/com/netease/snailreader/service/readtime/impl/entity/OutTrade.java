@@ -35,6 +35,7 @@ public class OutTrade implements Serializable {
 
     private int money;
 
+    // 对于时长类订单且没有对应的goodId时，amount即为对应的天数
     private int amount;
 
     private long goodId;
