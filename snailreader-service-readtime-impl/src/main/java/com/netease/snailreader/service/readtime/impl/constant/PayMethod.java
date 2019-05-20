@@ -7,6 +7,7 @@ import com.netease.snailreader.common.component.enumeration.StringEnum;
 import com.netease.snailreader.service.readtime.impl.helper.pay.alipay.AlipayConfig;
 import com.netease.snailreader.service.readtime.impl.helper.pay.huawei.HuaweipayConfig;
 import com.netease.snailreader.service.readtime.impl.helper.pay.meizu.MeizuPayConfig;
+import com.netease.snailreader.service.readtime.impl.helper.pay.oppo.OppoPayConfig;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayConfig;
 
 /**
@@ -59,7 +60,7 @@ public enum PayMethod implements StringEnum {
 
     MEIZU_SDK(PayPlatform.MEIZU, "sdk", MeizuPayConfig.APP),
 
-    OPPO_SDK(PayPlatform.OPPO, "sdk", MeizuPayConfig.APP),
+    OPPO_SDK(PayPlatform.OPPO, "sdk", OppoPayConfig.APP),
 
     ;
 
