@@ -56,6 +56,8 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.huawei.Huaweipay
 import com.netease.snailreader.service.readtime.impl.helper.pay.meizu.MeizuPayConfig;
 import com.netease.snailreader.service.readtime.impl.helper.pay.meizu.MeizuPayConstants;
 import com.netease.snailreader.service.readtime.impl.helper.pay.meizu.MeizuPayNotify;
+import com.netease.snailreader.service.readtime.impl.helper.pay.oppo.OppoPayConstants;
+import com.netease.snailreader.service.readtime.impl.helper.pay.oppo.OppoPayNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinContractNotify;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayConfig;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayConstants;
@@ -126,6 +128,9 @@ public class PayCallbackSupport extends PaySupport {
         } else if (PayPlatform.MEIZU.is(payPlatform)) {
             notify = new MeizuPayNotify((Map<String, String>) callback);
             successMsg = MeizuPayConstants.SUCCESS_MSG;
+        } else if (PayPlatform.OPPO.is(payPlatform)) {
+            notify = new OppoPayNotify((Map<String, String>) callback);
+            successMsg = OppoPayConstants.SUCCESS_MSG;
         } else {
             throw new IllegalArgumentException("payPlatform of " + payPlatform + " not support");
         }
