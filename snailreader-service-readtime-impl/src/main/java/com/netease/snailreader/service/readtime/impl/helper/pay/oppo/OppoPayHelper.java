@@ -41,7 +41,7 @@ public class OppoPayHelper implements PayHelper {
         String attach = extraMap != null ? JacksonUtil.toString(extraMap) : String.valueOf(goodId);
         OppoPayRequest request = new OppoPayRequest().setTradeNo(trade.getPlatformTradeNo())
                                                      .setProductName(OppoPayConstants.GOODS_NAME)
-                                                     .setProductDesc(good.getTitle())
+                                                     .setProductDesc(OppoPayConstants.GOODS_NAME)
                                                      .setTotalMoney(trade.getTradeMoneyInCents())
                                                      .setCallbackUrl(OppoPayConstants.NOTIFY_URL).setAttach(attach)
                                                      .setSetUserCachedChannel(false);
