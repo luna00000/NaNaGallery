@@ -19,7 +19,11 @@ public enum PayPlatform implements StringEnum {
 
     HUAWEI("huawei", "华为支付"),
 
-    MEIZU("meizu", "魅族支付");
+    MEIZU("meizu", "魅族支付"),
+
+    OPPO("oppo", "Oppo支付"),
+
+    ;
 
     private PayPlatform(String stringValue, String showName) {
         this.stringValue = stringValue;

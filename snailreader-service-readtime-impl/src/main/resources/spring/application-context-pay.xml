@@ -23,4 +23,6 @@
     <bean id="meizuPay" class="com.netease.snailreader.common.component.pay.meizu.MeizuPay">
         <constructor-arg name="httpClientService" ref="httpClientService"/>
     </bean>
+
+    <bean id="oppoPay" class="com.netease.snailreader.common.component.pay.oppo.OppoPay"/>
 </beans>
