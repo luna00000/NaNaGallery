@@ -48,6 +48,7 @@ public interface ReadTimeService {
      * @param operator 操作者信息
      * @param remark   赠送备注
      */
+    @Deprecated
     void grantDeadLineReadTime(Collection<Long> userIds, int days, String operator,
                                String remark) throws ReadTimeServiceException;
 

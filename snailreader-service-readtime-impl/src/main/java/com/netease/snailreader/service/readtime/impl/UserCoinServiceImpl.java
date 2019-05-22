@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -10,14 +11,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
@@ -28,6 +30,7 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.UserCoinService;
 import com.netease.snailreader.service.readtime.api.entity.pay.BookExchangeInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
@@ -38,17 +41,26 @@ import com.netease.snailreader.service.readtime.impl.business.service.CoinGoodSe
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
 import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserCoinGrantService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserDeviceService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.business.service.activity.UserActivityRecordService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.BookExchangeType;
+import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PropertyName;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
 import com.netease.snailreader.service.readtime.impl.entity.Book;
 import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
+import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoin;
+import com.netease.snailreader.service.readtime.impl.entity.UserCoinGrant;
 import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivityRecord;
+import com.netease.snailreader.service.readtime.impl.util.PlatformUtil;
 
 /**
  * @author baizhichao
@@ -86,13 +98,22 @@ public class UserCoinServiceImpl implements UserCoinService {
     @Autowired
     private UserActivityRecordService userActivityRecordService;
 
-    private Comparator<UserCoin> userCoinComparator = new Comparator<UserCoin>() {
-        @Override
-        public int compare(UserCoin o1, UserCoin o2) {
-            Integer coinType1 = o1.getCoinType();
-            Integer coinType2 = o2.getCoinType();
-            return coinType2.compareTo(coinType1);
-        }
+    @Autowired
+    private UserDeviceService userDeviceService;
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private YunXinService yunXinService;
+
+    @Autowired
+    private UserCoinGrantService userCoinGrantService;
+
+    private Comparator<UserCoin> userCoinComparator = (o1, o2) -> {
+        Integer coinType1 = o1.getCoinType();
+        Integer coinType2 = o2.getCoinType();
+        return coinType2.compareTo(coinType1);
     };
 
     @Override
@@ -141,12 +162,9 @@ public class UserCoinServiceImpl implements UserCoinService {
                 notExchangedInfos.add(info);
             }
         }
-        transactionSupport.doWithTransaction(new Runnable() {
-            @Override
-            public void run() {
-                for (BookExchangeInfo bookExchangeInfo : notExchangedInfos) {
-                    exchangeBookInternal(userId, bookExchangeInfo, platform, deviceId, exchangeType);
-                }
+        transactionSupport.doWithTransaction(() -> {
+            for (BookExchangeInfo bookExchangeInfo : notExchangedInfos) {
+                exchangeBookInternal(userId, bookExchangeInfo, platform, deviceId, exchangeType);
             }
         });
     }
@@ -160,67 +178,62 @@ public class UserCoinServiceImpl implements UserCoinService {
             throw new ReadTimeServiceException("bookId < 0 || originalUseCoins < 0 || finalUseCoins < 0");
         }
 
-        transactionSupport.doWithTransaction(new Runnable() {
-            @Override
-            public void run() {
-                int consumeCoins = finalUseCoins;
-                int useCostCoins = 0;
-                Map<Integer, Integer> consumeCoinMap = new HashMap<>();
+        transactionSupport.doWithTransaction(() -> {
+            int consumeCoins = finalUseCoins;
+            int useCostCoins = 0;
+            Map<Integer, Integer> consumeCoinMap = new HashMap<>();
 
-                Map<Integer, UserCoin> userCoinMap = localUserCoinService
-                        .getPlatformUserCoinMap(userId, platform, false);
-                List<UserCoin> userCoins = new ArrayList<>(userCoinMap.values());
-                Collections.sort(userCoins, userCoinComparator);
-                for (UserCoin userCoin : userCoins) {
-                    int coinType = userCoin.getCoinType();
-                    UserCoinType userCoinType = UserCoinType.parse(coinType);
-                    if (userCoinType == null) {
-                        throw new IllegalStateException("unknown coin type:" + coinType);
-                    }
-
-                    if (userCoin.getCoins() >= consumeCoins) {
-                        consumeCoinMap.put(coinType, consumeCoins);
-                        if (userCoinType.isCost()) {
-                            useCostCoins += consumeCoins;
-                        }
-                        consumeCoins = 0;
-                    } else {
-                        consumeCoinMap.put(coinType, userCoin.getCoins());
-                        if (userCoinType.isCost()) {
-                            useCostCoins += userCoin.getCoins();
-                        }
-                        consumeCoins -= userCoin.getCoins();
-                    }
-
-                    if (consumeCoins <= 0) {
-                        break;
-                    }
+            Map<Integer, UserCoin> userCoinMap = localUserCoinService.getPlatformUserCoinMap(userId, platform, false);
+            List<UserCoin> userCoins = new ArrayList<>(userCoinMap.values());
+            userCoins.sort(userCoinComparator);
+            for (UserCoin userCoin : userCoins) {
+                int coinType = userCoin.getCoinType();
+                UserCoinType userCoinType = UserCoinType.parse(coinType);
+                if (userCoinType == null) {
+                    throw new IllegalStateException("unknown coin type:" + coinType);
                 }
 
-                if (consumeCoins != 0) {
-                    throw new IllegalStateException("unexpected consumeCoins != 0");
+                if (userCoin.getCoins() >= consumeCoins) {
+                    consumeCoinMap.put(coinType, consumeCoins);
+                    if (userCoinType.isCost()) {
+                        useCostCoins += consumeCoins;
+                    }
+                    consumeCoins = 0;
+                } else {
+                    consumeCoinMap.put(coinType, userCoin.getCoins());
+                    if (userCoinType.isCost()) {
+                        useCostCoins += userCoin.getCoins();
+                    }
+                    consumeCoins -= userCoin.getCoins();
                 }
 
-                BookExchangeRecord record = new BookExchangeRecord();
-                record.setUserId(userId);
-                record.setBookId(bookId);
-                record.setExchangeType(exchangeType);
-                record.setUseCoins(finalUseCoins);
-                record.setUseCostCoins(useCostCoins);
-                record.setOriginalUseCoins(originalUseCoins);
-                long time = System.currentTimeMillis();
-                record.setCreateTime(time);
-                record.setUpdateTime(time);
-                bookExchangeService.addRecord(record);
-
-                for (Map.Entry<Integer, Integer> entry : consumeCoinMap.entrySet()) {
-                    int coinType = entry.getKey();
-                    int gainCoins = -entry.getValue();
-                    int gainWay = UserCoinGainWay.EXCHANGE_BOOK.getIntValue();
-                    String relatedId = String.valueOf(record.getId());
-                    localUserCoinService
-                            .addUserCoins(userId, platform, coinType, gainCoins, gainWay, relatedId, deviceId);
+                if (consumeCoins <= 0) {
+                    break;
                 }
+            }
+
+            if (consumeCoins != 0) {
+                throw new IllegalStateException("unexpected consumeCoins != 0");
+            }
+
+            BookExchangeRecord record = new BookExchangeRecord();
+            record.setUserId(userId);
+            record.setBookId(bookId);
+            record.setExchangeType(exchangeType);
+            record.setUseCoins(finalUseCoins);
+            record.setUseCostCoins(useCostCoins);
+            record.setOriginalUseCoins(originalUseCoins);
+            long time = System.currentTimeMillis();
+            record.setCreateTime(time);
+            record.setUpdateTime(time);
+            bookExchangeService.addRecord(record);
+
+            for (Map.Entry<Integer, Integer> entry : consumeCoinMap.entrySet()) {
+                int coinType = entry.getKey();
+                int gainCoins = -entry.getValue();
+                int gainWay = UserCoinGainWay.EXCHANGE_BOOK.getIntValue();
+                String relatedId = String.valueOf(record.getId());
+                localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, gainWay, relatedId, deviceId);
             }
         });
     }
@@ -284,19 +297,16 @@ public class UserCoinServiceImpl implements UserCoinService {
                                        final String activityCode, final Map<String, Object> activityExtraInfo,
                                        final String userActivityRelatedId,
                                        final Integer userActivityStatus) throws ReadTimeServiceException {
-        transactionSupport.doWithTransaction(new Runnable() {
-            @Override
-            public void run() {
-                for (BookExchangeInfo bookExchangeInfo : bookExchangeInfos) {
-                    exchangeBookInternal(userId, bookExchangeInfo, platform, deviceId, exchangeType);
-                }
-
-                String extraInfo = JacksonUtil.toString(activityExtraInfo);
-                UserActivityRecord record = new UserActivityRecord(userId, activityCode, extraInfo,
-                                                                   userActivityRelatedId, userActivityStatus);
-                record.setDeviceId(deviceId);
-                userActivityRecordService.add(record);
+        transactionSupport.doWithTransaction(() -> {
+            for (BookExchangeInfo bookExchangeInfo : bookExchangeInfos) {
+                exchangeBookInternal(userId, bookExchangeInfo, platform, deviceId, exchangeType);
             }
+
+            String extraInfo = JacksonUtil.toString(activityExtraInfo);
+            UserActivityRecord record = new UserActivityRecord(userId, activityCode, extraInfo, userActivityRelatedId,
+                                                               userActivityStatus);
+            record.setDeviceId(deviceId);
+            userActivityRecordService.add(record);
         });
     }
 
@@ -318,24 +328,20 @@ public class UserCoinServiceImpl implements UserCoinService {
     @Override
     public void buy(final long userId, final CoinGood good, final String platform,
                     final String deviceId) throws ReadTimeServiceException {
-        transactionSupport.doWithTransaction(new Runnable() {
-            @Override
-            public void run() {
-                String relatedId = UUID.randomUUID().toString() + "#" + good.getCoinGoodId();
+        transactionSupport.doWithTransaction(() -> {
+            String relatedId = UUID.randomUUID().toString() + "#" + good.getCoinGoodId();
 
-                int coinType = UserCoinType.COSTLY.getIntValue();
-                int gainCoins = good.getCoins();
-                int coinGainWay = UserCoinGainWay.BALANCE_BUY.getIntValue();
-                localUserCoinService
-                        .addUserCoins(userId, platform, coinType, gainCoins, coinGainWay, relatedId, deviceId);
+            int coinType = UserCoinType.COSTLY.getIntValue();
+            int gainCoins = good.getCoins();
+            int coinGainWay = UserCoinGainWay.BALANCE_BUY.getIntValue();
+            localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, coinGainWay, relatedId, deviceId);
 
-                int gainMoney = -good.getMoney();
-                int balanceGainWay = UserBalanceGainWay.BUY_COIN.getIntValue();
-                String description = UserBalanceGainWay.BUY_COIN.getDescription();
-                localUserBalanceService
-                        .addUserBalance(userId, gainMoney, balanceGainWay, relatedId, description, platform, deviceId,
-                                        good.getCoinGoodId());
-            }
+            int gainMoney = -good.getMoney();
+            int balanceGainWay = UserBalanceGainWay.BUY_COIN.getIntValue();
+            String description = UserBalanceGainWay.BUY_COIN.getDescription();
+            localUserBalanceService
+                    .addUserBalance(userId, gainMoney, balanceGainWay, relatedId, description, platform, deviceId,
+                                    good.getCoinGoodId());
         });
     }
 
@@ -391,37 +397,33 @@ public class UserCoinServiceImpl implements UserCoinService {
 
         logger.info("transfer coin from:{} to:{}", fromUserId, toUserId);
 
-        transactionSupport.doWithTransaction(new Callable<Integer>() {
-            @Override
-            public Integer call() {
-                int totalCoin = 0;
-                Map<String, Map<Integer, UserCoin>> userCoinMap = localUserCoinService
-                        .getUserCoinMap(fromUserId, false);
-                for (String platform : userCoinMap.keySet()) {
-                    Map<Integer, UserCoin> coinMap = userCoinMap.get(platform);
-                    if (coinMap.isEmpty()) {
+        transactionSupport.doWithTransaction(() -> {
+            int totalCoin = 0;
+            Map<String, Map<Integer, UserCoin>> userCoinMap = localUserCoinService.getUserCoinMap(fromUserId, false);
+            for (String platform : userCoinMap.keySet()) {
+                Map<Integer, UserCoin> coinMap = userCoinMap.get(platform);
+                if (coinMap.isEmpty()) {
+                    continue;
+                }
+
+                for (Integer coinType : coinMap.keySet()) {
+                    int coin = coinMap.get(coinType).getCoins();
+                    if (coin <= 0) {
                         continue;
                     }
+                    totalCoin += coin;
 
-                    for (Integer coinType : coinMap.keySet()) {
-                        int coin = coinMap.get(coinType).getCoins();
-                        if (coin <= 0) {
-                            continue;
-                        }
-                        totalCoin += coin;
+                    UserCoinGainWay gainWay = UserCoinGainWay.TRANSFER_OUT;
+                    localUserCoinService.addUserCoins(fromUserId, platform, coinType, -coin, gainWay.getIntValue(),
+                                                      String.valueOf(toUserId), null);
 
-                        UserCoinGainWay gainWay = UserCoinGainWay.TRANSFER_OUT;
-                        localUserCoinService.addUserCoins(fromUserId, platform, coinType, -coin, gainWay.getIntValue(),
-                                                          String.valueOf(toUserId), null);
-
-                        gainWay = UserCoinGainWay.TRANSFER_IN;
-                        localUserCoinService.addUserCoins(toUserId, platform, coinType, coin, gainWay.getIntValue(),
-                                                          String.valueOf(fromUserId), null);
-                    }
+                    gainWay = UserCoinGainWay.TRANSFER_IN;
+                    localUserCoinService.addUserCoins(toUserId, platform, coinType, coin, gainWay.getIntValue(),
+                                                      String.valueOf(fromUserId), null);
                 }
-                propertiesService.set(fromUserId, PropertyName.TRANSFER_COIN, "true");
-                return totalCoin;
             }
+            propertiesService.set(fromUserId, PropertyName.TRANSFER_COIN, "true");
+            return totalCoin;
         });
     }
 
@@ -464,5 +466,68 @@ public class UserCoinServiceImpl implements UserCoinService {
         }
 
         propertiesService.set(fromUserId, PropertyName.TRANSFER_BOOK_EXCHANGE, "true");
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void grantFreeCoins(long taskId, long userId, int grantCoins, String operator, String remark,
+                               String message) throws ReadTimeServiceException {
+        ClientPlatform clientPlatform = userDeviceService.getLatestClientPlatformMap(Sets.newHashSet(userId))
+                                                         .get(userId);
+        if (clientPlatform == null) {
+            logger.error("error find clientPlatform for task : {}, userId : {}", taskId, userId);
+            return;
+        }
+        User user = userService.getUser(userId);
+        if (user == null) {
+            logger.error("error find user for task : {} , userId : {}", taskId, userId);
+            return;
+        }
+        int coinType = UserCoinType.FREELY.getIntValue();
+        String lockKey = keyMaker.make("grantFreeCoins", userId + "#" + taskId);
+        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            logger.error("error get lockKey for task : {}, userId : {}", taskId, userId);
+            return;
+        }
+        try {
+            //查询此任务用户是否已经操作过
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("taskId", taskId).andEquals("userId", userId);
+            if(userCoinGrantService.count(sqlQuery) > 0) {
+                return;
+            }
+            if(grantCoins < 0) {
+                String platform = PlatformUtil.toTradePlatform(clientPlatform.getStringValue());
+                Map<Integer, UserCoin> userCoinMap = localUserCoinService.getPlatformUserCoinMap(userId, platform, false);
+                UserCoin userCoin = userCoinMap.get(coinType);
+                //若扣减平台没有免费蜗牛壳，则略过不扣减
+                if(userCoin == null) {
+                    logger.warn("not fount free coins to minus, task : {}, userId : {}", taskId, userId);
+                    return;
+                }
+                //如果免费蜗牛壳不够扣减，则只扣减免费蜗牛壳部分
+                if (userCoin.getCoins() + grantCoins < 0) {
+                    grantCoins = -userCoin.getCoins();
+                }
+            }
+            UserCoinGrant grant = new UserCoinGrant();
+            grant.setUserId(userId);
+            grant.setOperator(operator);
+            grant.setRemark(remark);
+            grant.setTaskId(taskId);
+            userCoinGrantService.insert(grant);
+
+            String relatedId = String.valueOf(grant.getId());
+            int gainWay = UserCoinGainWay.BACKEND_GRANT.getIntValue();
+            localUserCoinService.addUserCoins(userId, clientPlatform.getStringValue(), coinType, grantCoins, gainWay, relatedId, null);
+            if (StringUtils.isNotBlank(message)) {
+                try {
+                    yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+                } catch (IOException e) {
+                    throw new ReadTimeServiceException();
+                }
+            }
+        } finally {
+            nkvService.remove(lockKey);
+        }
     }
 }
