@@ -523,7 +523,7 @@ public class UserCoinServiceImpl implements UserCoinService {
                 try {
                     yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
                 } catch (IOException e) {
-                    throw new ReadTimeServiceException();
+                    logger.error("error send message for task : {}, user : {}", taskId, userId);
                 }
             }
         } finally {
