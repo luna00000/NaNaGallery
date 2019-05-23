@@ -487,6 +487,9 @@ public class ReadTimeFacade {
                             startTime, endTime, fromExpireReadTime);
 
         startTime = toExpireTime;
+        if (startTime < time) {
+            startTime = new DateTime(time).withMillisOfDay(0).getMillis();
+        }
         endTime = fromExpireTime;
         relatedId = String.valueOf(fromUserId);
         addDeadLineReadTime(toUserId, platform, null, time, ReadTimeGainWay.TRANSFER_IN.getIntValue(), relatedId,
