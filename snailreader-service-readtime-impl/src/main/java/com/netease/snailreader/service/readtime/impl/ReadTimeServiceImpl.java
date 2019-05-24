@@ -1,15 +1,24 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.io.IOException;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.message.SendMessage;
+import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.ReadTimeService;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
@@ -21,9 +30,11 @@ import com.netease.snailreader.service.readtime.impl.business.service.LocalUserB
 import com.netease.snailreader.service.readtime.impl.business.service.OutTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGrantService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
@@ -31,6 +42,7 @@ import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay
 import com.netease.snailreader.service.readtime.impl.entity.OutTrade;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeGrant;
+import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 
 /**
@@ -38,6 +50,10 @@ import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
  */
 @Service
 public class ReadTimeServiceImpl implements ReadTimeService {
+
+    private final Logger logger = LoggerFactory.getLogger(getClass());
+
+    private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
 
     @Autowired
     private TransactionSupport transactionSupport;
@@ -56,6 +72,15 @@ public class ReadTimeServiceImpl implements ReadTimeService {
 
     @Autowired
     private ReadTimeFacade readTimeFacade;
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private NkvService nkvService;
+
+    @Autowired
+    private YunXinService yunXinService;
 
     @Autowired
     private Delegate delegate;
@@ -79,31 +104,66 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     @Override
     public void grantDeadLineReadTime(final Collection<Long> userIds, final int days, final String operator,
                                       final String remark) throws ReadTimeServiceException {
-        transactionSupport.doWithTransaction(new Runnable() {
-            @Override
-            public void run() {
-                long nowTime = System.currentTimeMillis();
-                int gainWay = ReadTimeGainWay.AWARD.getIntValue();
-                String platform = ClientPlatform.CLIENT.getStringValue();
-
-                for (long userId : userIds) {
-                    ReadTimeGrant grant = new ReadTimeGrant();
-                    grant.setUserId(userId);
-                    grant.setOperator(operator);
-                    grant.setRemark(remark);
-                    grant.setCreateTime(nowTime);
-                    readTimeGrantService.addGrant(grant);
-
-                    String relatedId = String.valueOf(grant.getId());
-                    if (days > 0) {
-                        readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, null);
-                    } else {
-                        readTimeFacade
-                                .takeBackDeadLineReadTime(userId, -days, gainWay, nowTime, relatedId, platform, null);
-                    }
-                }
+        transactionSupport.doWithTransaction(() -> {
+            for (long userId : userIds) {
+                doGrant(0, userId, days, operator, remark, null);
             }
         });
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void grantDeadLineReadTime(long taskId, long userId, int days, String operator, String remark,
+                                      String message) throws ReadTimeServiceException {
+        String lockKey = keyMaker.make("grantDeadLineReadTime", userId + "#" + taskId);
+        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            logger.error("error get lockKey for task : {}, userId : {}", taskId, userId);
+            return;
+        }
+        try {
+            //查询此任务用户是否已经操作过
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("taskId", taskId);
+            if (readTimeGrantService.count(sqlQuery) > 0) {
+                return;
+            }
+            doGrant(taskId, userId, days, operator, remark, message);
+        } finally {
+            nkvService.remove(lockKey);
+        }
+    }
+
+    private void doGrant(long taskId, long userId, int days, String operator, String remark, String message) {
+        long nowTime = System.currentTimeMillis();
+        int gainWay = ReadTimeGainWay.AWARD.getIntValue();
+        String platform = ClientPlatform.CLIENT.getStringValue();
+
+        ReadTimeGrant grant = new ReadTimeGrant();
+        grant.setUserId(userId);
+        grant.setOperator(operator);
+        grant.setRemark(remark);
+        grant.setCreateTime(nowTime);
+        grant.setTaskId(taskId);
+        readTimeGrantService.addGrant(grant);
+
+        String relatedId = String.valueOf(grant.getId());
+        if (days > 0) {
+            readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, null);
+        } else {
+            readTimeFacade.takeBackDeadLineReadTime(userId, -days, gainWay, nowTime, relatedId, platform, null);
+        }
+        if (StringUtils.isNotBlank(message)) {
+            try {
+                User user = userService.getUser(userId);
+                if (user == null) {
+                    logger.error("error find user for task : {} , userId : {}", taskId, userId);
+                    return;
+                }
+                message = message.replace("###day###", String.valueOf(days));
+                yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+            } catch (IOException e) {
+                logger.error("error send message for task : {}, user : {}", taskId, userId);
+            }
+        }
     }
 
     @Override

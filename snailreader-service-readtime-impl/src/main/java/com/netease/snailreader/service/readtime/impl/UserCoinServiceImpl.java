@@ -491,16 +491,17 @@ public class UserCoinServiceImpl implements UserCoinService {
         }
         try {
             //查询此任务用户是否已经操作过
-            SqlQuery sqlQuery = new SqlQuery().whereEquals("taskId", taskId).andEquals("userId", userId);
-            if(userCoinGrantService.count(sqlQuery) > 0) {
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("taskId", taskId);
+            if (userCoinGrantService.count(sqlQuery) > 0) {
                 return;
             }
-            if(grantCoins < 0) {
+            if (grantCoins < 0) {
                 String platform = PlatformUtil.toTradePlatform(clientPlatform.getStringValue());
-                Map<Integer, UserCoin> userCoinMap = localUserCoinService.getPlatformUserCoinMap(userId, platform, false);
+                Map<Integer, UserCoin> userCoinMap = localUserCoinService
+                        .getPlatformUserCoinMap(userId, platform, false);
                 UserCoin userCoin = userCoinMap.get(coinType);
                 //若扣减平台没有免费蜗牛壳，则略过不扣减
-                if(userCoin == null) {
+                if (userCoin == null) {
                     logger.warn("not fount free coins to minus, task : {}, userId : {}", taskId, userId);
                     return;
                 }
@@ -518,7 +519,9 @@ public class UserCoinServiceImpl implements UserCoinService {
 
             String relatedId = String.valueOf(grant.getId());
             int gainWay = UserCoinGainWay.BACKEND_GRANT.getIntValue();
-            localUserCoinService.addUserCoins(userId, clientPlatform.getStringValue(), coinType, grantCoins, gainWay, relatedId, null);
+            localUserCoinService
+                    .addUserCoins(userId, clientPlatform.getStringValue(), coinType, grantCoins, gainWay, relatedId,
+                                  null);
             if (StringUtils.isNotBlank(message)) {
                 try {
                     yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
