@@ -57,11 +57,7 @@ public enum PayMethod implements StringEnum {
         }
     },
 
-    MEIZU_SDK(PayPlatform.MEIZU, "sdk", MeizuPayConfig.APP),
-
-    OPPO_SDK(PayPlatform.OPPO, "sdk", MeizuPayConfig.APP),
-
-    ;
+    MEIZU_SDK(PayPlatform.MEIZU, "sdk", MeizuPayConfig.APP);
 
     private PayMethod(PayPlatform payPlatform, String type, Object payConfig) {
         this.payPlatform = payPlatform;
