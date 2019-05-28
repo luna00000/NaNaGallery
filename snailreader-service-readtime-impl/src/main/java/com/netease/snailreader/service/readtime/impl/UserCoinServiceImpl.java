@@ -472,8 +472,7 @@ public class UserCoinServiceImpl implements UserCoinService {
     @Transactional(rollbackFor = Exception.class)
     public void grantFreeCoins(long taskId, long userId, int grantCoins, String operator, String remark,
                                String message) throws ReadTimeServiceException {
-        ClientPlatform clientPlatform = userDeviceService.getLatestClientPlatformMap(Sets.newHashSet(userId))
-                                                         .get(userId);
+        ClientPlatform clientPlatform = userDeviceService.getLatestDevice(userId).getClientPlatform();
         if (clientPlatform == null) {
             logger.error("error find clientPlatform for task : {}, userId : {}", taskId, userId);
             return;
