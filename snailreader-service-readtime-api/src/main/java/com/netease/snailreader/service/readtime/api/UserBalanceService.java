@@ -78,7 +78,8 @@ public interface UserBalanceService {
      * @param description 描述
      * @param platform    平台
      * @param deviceId    设备id
+     * @return 余额记录id
      */
-    void changeBalance(long userId, int gainMoney, int gainWay, String relatedId, String description, String platform,
+    long changeBalance(long userId, int gainMoney, int gainWay, String relatedId, String description, String platform,
                        String deviceId);
 }

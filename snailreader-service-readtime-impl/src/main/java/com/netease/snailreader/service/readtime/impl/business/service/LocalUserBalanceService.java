@@ -56,13 +56,13 @@ public class LocalUserBalanceService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void addUserBalance(long userId, int gainMoney, int gainWay, String relatedId, String description,
+    public long addUserBalance(long userId, int gainMoney, int gainWay, String relatedId, String description,
                                String platform, String deviceId) {
-        addUserBalance(userId, gainMoney, gainWay, relatedId, description, platform, deviceId, 0);
+        return addUserBalance(userId, gainMoney, gainWay, relatedId, description, platform, deviceId, 0);
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void addUserBalance(long userId, int gainMoney, int gainWay, String relatedId, String description,
+    public long addUserBalance(long userId, int gainMoney, int gainWay, String relatedId, String description,
                                String platform, String deviceId, long goodId) {
         platform = PlatformUtil.toTradePlatform(platform);
 
@@ -98,6 +98,7 @@ public class LocalUserBalanceService {
         userBalanceRecordMapper.addRecord(record);
 
         delegate.removeUserBalanceCache(userId);
+        return record.getId();
     }
 
     public Map<String, Integer> getPlatformBalanceMap(long userId, boolean useCache) {

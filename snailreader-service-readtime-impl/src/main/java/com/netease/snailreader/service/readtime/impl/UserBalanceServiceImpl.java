@@ -142,8 +142,10 @@ public class UserBalanceServiceImpl implements UserBalanceService {
     }
 
     @Override
-    public void changeBalance(long userId, int gainMoney, int gainWay, String relatedId, String description,
+    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "userBalance.change", body = "#returnValue")
+    public long changeBalance(long userId, int gainMoney, int gainWay, String relatedId, String description,
                               String platform, String deviceId) {
-        localUserBalanceService.addUserBalance(userId, gainMoney, gainWay, relatedId, description, platform, deviceId);
+        return localUserBalanceService
+                .addUserBalance(userId, gainMoney, gainWay, relatedId, description, platform, deviceId);
     }
 }
