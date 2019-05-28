@@ -50,7 +50,7 @@ public interface UserBalanceService {
      */
     long activityPay(long userId, String activityCode, String deviceId, String extraInfo, String relatedId,
                      String payPlatform, int payMoney, String payDescription);
-    
+
     /**
      * 活动支付，不会校验重复购买，调用方需根据业务需要做校验及限制
      *
@@ -67,4 +67,18 @@ public interface UserBalanceService {
      */
     long activityPayV2(long userId, String activityCode, String deviceId, String extraInfo, String relatedId,
                        int status, String payPlatform, int payMoney, String payDescription);
+
+    /**
+     * 修改余额，包含增加和减少
+     *
+     * @param userId      用户id
+     * @param gainMoney   变化的金额（分）
+     * @param gainWay     变化的类型
+     * @param relatedId   关联id
+     * @param description 描述
+     * @param platform    平台
+     * @param deviceId    设备id
+     */
+    void changeBalance(long userId, int gainMoney, int gainWay, String relatedId, String description, String platform,
+                       String deviceId);
 }

@@ -140,4 +140,10 @@ public class UserBalanceServiceImpl implements UserBalanceService {
 
         return record.getId();
     }
+
+    @Override
+    public void changeBalance(long userId, int gainMoney, int gainWay, String relatedId, String description,
+                              String platform, String deviceId) {
+        localUserBalanceService.addUserBalance(userId, gainMoney, gainWay, relatedId, description, platform, deviceId);
+    }
 }
