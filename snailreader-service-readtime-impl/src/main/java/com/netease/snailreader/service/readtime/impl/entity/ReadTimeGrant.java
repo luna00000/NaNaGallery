@@ -18,6 +18,8 @@ public class ReadTimeGrant implements Serializable {
 
     private long createTime;
 
+    private long taskId;
+
     public long getId() {
         return id;
     }
@@ -56,5 +58,13 @@ public class ReadTimeGrant implements Serializable {
 
     public void setCreateTime(long createTime) {
         this.createTime = createTime;
+    }
+
+    public long getTaskId() {
+        return taskId;
+    }
+
+    public void setTaskId(long taskId) {
+        this.taskId = taskId;
     }
 }

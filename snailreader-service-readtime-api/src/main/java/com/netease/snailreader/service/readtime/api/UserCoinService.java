@@ -193,4 +193,16 @@ public interface UserCoinService {
      * @param platform   平台
      */
     void copyExchange(long fromUserId, long toUserId, String platform) throws ReadTimeServiceException;
+
+    /**
+     * 后台增减用户蜗牛壳
+     *
+     * @param taskId     增减任务的主键id
+     * @param userId     操作的用户id
+     * @param grantCoins 增减的蜗牛壳数量，负数为扣除
+     * @param operator   操作人
+     * @param remark     操作理由
+     */
+    void grantFreeCoins(long taskId, long userId, int grantCoins, String operator, String remark,
+                        String message) throws ReadTimeServiceException;
 }
