@@ -110,6 +110,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     }
 
     @Override
+    @Deprecated
     public void grantDeadLineReadTime(final Collection<Long> userIds, final int days, final String operator,
                                       final String remark) throws ReadTimeServiceException {
         transactionSupport.doWithTransaction(() -> {
