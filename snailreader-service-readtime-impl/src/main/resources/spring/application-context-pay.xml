@@ -7,7 +7,7 @@
     </bean>
 
     <bean id="weixinpayPay" class="com.netease.snailreader.common.component.pay.weixin.WeixinpayPay">
-        <constructor-arg name="httpClientService" ref="httpClientService"/>
+        <constructor-arg name="httpClientService" ref="httpClientService4WeixinPay"/>
     </bean>
 
     <bean id="huaweiPay" class="com.netease.snailreader.common.component.pay.huawei.HuaweipayPay"/>

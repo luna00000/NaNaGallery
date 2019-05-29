@@ -2,6 +2,19 @@
 <beans xmlns="http://www.springframework.org/schema/beans" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
 
+    <bean id="httpClientService4WeixinPay" class="com.netease.snailreader.common.component.http.HttpClientService">
+        <property name="httpClient">
+            <bean class="com.netease.snailreader.common.component.http.httpclient.HttpClientFactoryBean">
+                <property name="maxThreadsPerHost" value="1000"/>
+                <property name="connTimeoutSecs" value="5"/>
+                <property name="soTimeoutSecs" value="10"/>
+                <property name="keyStore" value="classpath:/key/weixinpay.p12"/>
+                <property name="keyStorePassword" value="snailreader"/>
+                <property name="keyStoreType" value="pkcs12"/>
+            </bean>
+        </property>
+    </bean>
+
     <!-- 普通请求 -->
     <bean id="httpClientService" class="com.netease.snailreader.common.component.http.HttpClientService">
         <property name="httpClient">
@@ -9,9 +22,6 @@
                 <property name="maxThreadsPerHost" value="1000"/>
                 <property name="connTimeoutSecs" value="5"/>
                 <property name="soTimeoutSecs" value="10"/>
-                <property name="keyStore" value="classpath:/key/keystore.jks"/>
-                <property name="keyStorePassword" value="snailreader"/>
-                <property name="keyStoreType" value="pkcs12"/>
             </bean>
         </property>
     </bean>
