@@ -48,8 +48,22 @@ public interface ReadTimeService {
      * @param operator 操作者信息
      * @param remark   赠送备注
      */
+    @Deprecated
     void grantDeadLineReadTime(Collection<Long> userIds, int days, String operator,
                                String remark) throws ReadTimeServiceException;
+
+    /**
+     * 后台赠送APP截止类型时长
+     *
+     * @param taskId   增减任务的主键id
+     * @param userId   操作的用户id
+     * @param days     增减的天数，负数为扣除
+     * @param operator 操作人
+     * @param remark   操作理由
+     * @param message  私信
+     */
+    void grantDeadLineReadTime(long taskId, long userId, int days, String operator, String remark,
+                               String message) throws ReadTimeServiceException;
 
     /**
      * 获取APP计时类型时长
@@ -156,5 +170,6 @@ public interface ReadTimeService {
     void buy(long userId, ReadTimeGood good, String platform, String deviceId, boolean isUnlock,
              boolean autoBuy) throws ReadTimeServiceException;
 
-    void outBuy(String partnerId, String outTradeNo, long userId, int money, int amount, int days, long goodId, long payTime);
+    void outBuy(String partnerId, String outTradeNo, long userId, int money, int amount, int days, long goodId,
+                long payTime);
 }

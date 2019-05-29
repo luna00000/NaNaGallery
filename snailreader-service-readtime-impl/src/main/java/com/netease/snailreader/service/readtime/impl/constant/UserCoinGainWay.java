@@ -26,7 +26,10 @@ public enum UserCoinGainWay implements IntEnum {
     ACTIVITY_GIFT(10),
 
     // 共读奖励蜗牛壳
-    SHARE_READ_AWARD(20);
+    SHARE_READ_AWARD(20),
+
+    //后台操作
+    BACKEND_GRANT(-4);
 
     private UserCoinGainWay(int intValue) {
         this.intValue = intValue;

@@ -5,10 +5,8 @@
 
     <insert id="addGrant" useGeneratedKeys="true" keyProperty="id">
         <![CDATA[
-            insert into ReadTimeGrant
-            (Id, UserId, Operator, Remark, CreateTime)
-            values
-            (seq, #{userId}, #{operator}, #{remark}, #{createTime})
+            insert into ReadTimeGrant(Id, UserId, Operator, Remark, CreateTime, TaskId)
+            values (seq, #{userId}, #{operator}, #{remark}, #{createTime}, #{taskId})
         ]]>
     </insert>
 
