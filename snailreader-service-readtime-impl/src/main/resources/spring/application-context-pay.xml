@@ -7,7 +7,20 @@
     </bean>
 
     <bean id="weixinpayPay" class="com.netease.snailreader.common.component.pay.weixin.WeixinpayPay">
-        <constructor-arg name="httpClientService" ref="httpClientService4WeixinPay"/>
+        <constructor-arg name="httpClientService">
+            <bean class="com.netease.snailreader.common.component.http.HttpClientService">
+                <property name="httpClient">
+                    <bean class="com.netease.snailreader.common.component.http.httpclient.HttpClientFactoryBean">
+                        <property name="maxThreadsPerHost" value="1000"/>
+                        <property name="connTimeoutSecs" value="5"/>
+                        <property name="soTimeoutSecs" value="10"/>
+                        <property name="keyStore" value="classpath:/key/weixinpay.p12"/>
+                        <property name="keyStorePassword" value="snailreader"/>
+                        <property name="keyStoreType" value="pkcs12"/>
+                    </bean>
+                </property>
+            </bean>
+        </constructor-arg>
     </bean>
 
     <bean id="huaweiPay" class="com.netease.snailreader.common.component.pay.huawei.HuaweipayPay"/>
