@@ -10,6 +10,7 @@ import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -25,7 +26,6 @@ import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGo
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
-import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -48,9 +48,6 @@ public class WithholdPayTask {
     protected static final Logger logger = LoggerFactory.getLogger("PAY");
 
     @Autowired
-    private TransactionSupport transactionSupport;
-
-    @Autowired
     private UserWithholdContractService userWithholdContractService;
 
     @Autowired
@@ -66,6 +63,7 @@ public class WithholdPayTask {
     private AlipayPay alipayPay;
 
     @Autowired
+    @Qualifier("weixinpayPay")
     private WeixinpayPay weixinpayPay;
 
     @ScheduledTask

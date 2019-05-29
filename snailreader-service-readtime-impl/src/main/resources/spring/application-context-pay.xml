@@ -6,6 +6,7 @@
         <property name="httpClientService" ref="httpClientService"/>
     </bean>
 
+    <!--微信退款有双向认证校验，广州网易商户用这个实例-->
     <bean id="weixinpayPay" class="com.netease.snailreader.common.component.pay.weixin.WeixinpayPay">
         <constructor-arg name="httpClientService">
             <bean class="com.netease.snailreader.common.component.http.HttpClientService">
@@ -14,8 +15,26 @@
                         <property name="maxThreadsPerHost" value="1000"/>
                         <property name="connTimeoutSecs" value="5"/>
                         <property name="soTimeoutSecs" value="10"/>
-                        <property name="keyStore" value="classpath:/key/weixinpay.p12"/>
-                        <property name="keyStorePassword" value="snailreader"/>
+                        <property name="keyStore" value="classpath:/key/weixinpay_cert_1387797602.p12"/>
+                        <property name="keyStorePassword" value="1387797602"/>
+                        <property name="keyStoreType" value="pkcs12"/>
+                    </bean>
+                </property>
+            </bean>
+        </constructor-arg>
+    </bean>
+
+    <!--微信退款有双向认证校验，杭州网易商户用这个实例-->
+    <bean id="weixinpayPayMall" class="com.netease.snailreader.common.component.pay.weixin.WeixinpayPay">
+        <constructor-arg name="httpClientService">
+            <bean class="com.netease.snailreader.common.component.http.HttpClientService">
+                <property name="httpClient">
+                    <bean class="com.netease.snailreader.common.component.http.httpclient.HttpClientFactoryBean">
+                        <property name="maxThreadsPerHost" value="1000"/>
+                        <property name="connTimeoutSecs" value="5"/>
+                        <property name="soTimeoutSecs" value="10"/>
+                        <property name="keyStore" value="classpath:/key/weixinpay_cert_1292213201.p12"/>
+                        <property name="keyStorePassword" value="1292213201"/>
                         <property name="keyStoreType" value="pkcs12"/>
                     </bean>
                 </property>
