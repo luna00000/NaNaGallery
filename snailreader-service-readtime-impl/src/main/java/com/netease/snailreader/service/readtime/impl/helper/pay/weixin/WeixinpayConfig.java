@@ -1,5 +1,8 @@
 package com.netease.snailreader.service.readtime.impl.helper.pay.weixin;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.apache.commons.lang3.StringUtils;
 
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
@@ -89,5 +92,21 @@ public enum WeixinpayConfig implements IWeixinpayConfig {
             }
         }
         return planId;
+    }
+
+    private static Map<String, String> mchKeyMap;
+
+    public static String getApiKey(String mchId) {
+        if (mchKeyMap == null) {
+            synchronized (WeixinpayConfig.class) {
+                if (mchKeyMap == null) {
+                    mchKeyMap = new HashMap<>();
+                    for (WeixinpayConfig config : values()) {
+                        mchKeyMap.put(config.getMchId(), config.getApiKey());
+                    }
+                }
+            }
+        }
+        return mchKeyMap.get(mchId);
     }
 }
