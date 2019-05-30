@@ -363,7 +363,8 @@ public class PayCallbackSupport extends PaySupport {
     public String weixinpayRefundCallback(String callback) {
         Map<String, String> callbackParams = WeixinpayCore.decodeXml(callback);
         if ("SUCCESS".equalsIgnoreCase(callbackParams.get("return_code")) && callbackParams.containsKey("req_info")) {
-            String content = decryptCallback(callbackParams.get("req_info"), WeixinpayConfig.APP.getApiKey());
+            String mchId = callbackParams.get("mch_id");
+            String content = decryptCallback(callbackParams.get("req_info"), WeixinpayConfig.getApiKey(mchId));
             Map<String, String> refundParams = WeixinpayCore.decodeXml(content);
             int count;
             RefundTrade refundTrade = new RefundTrade();

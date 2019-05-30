@@ -1,5 +1,8 @@
 package com.netease.snailreader.service.readtime.impl.helper.pay.weixin;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.apache.commons.lang3.StringUtils;
 
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
@@ -19,7 +22,7 @@ public enum WeixinpayConfig implements IWeixinpayConfig {
 
     MWEB("wx0ca9ea7300df70cd", "1387797602", "f8ec990949da460ab6290ccb92c95e9a", PayType.MWEB),
 
-    APP_MALL("wx0ca9ea7300df70cd", "1292213201", "f8ec990949da460ab6290ccb92c95e9a", PayType.APP);
+    APP_MALL("wx0ca9ea7300df70cd", "1292213201", "abcdefghijklmnopqrstuvwxyz123456", PayType.APP);
 
     private WeixinpayConfig(String appId, String mchId, String apiKey, PayType payType) {
         this.appId = appId;
@@ -89,5 +92,21 @@ public enum WeixinpayConfig implements IWeixinpayConfig {
             }
         }
         return planId;
+    }
+
+    private static Map<String, String> mchKeyMap;
+
+    public static String getApiKey(String mchId) {
+        if (mchKeyMap == null) {
+            synchronized (WeixinpayConfig.class) {
+                if (mchKeyMap == null) {
+                    mchKeyMap = new HashMap<>();
+                    for (WeixinpayConfig config : values()) {
+                        mchKeyMap.put(config.getMchId(), config.getApiKey());
+                    }
+                }
+            }
+        }
+        return mchKeyMap.get(mchId);
     }
 }
