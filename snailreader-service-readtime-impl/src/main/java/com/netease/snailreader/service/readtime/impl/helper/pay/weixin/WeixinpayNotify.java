@@ -1,6 +1,10 @@
 package com.netease.snailreader.service.readtime.impl.helper.pay.weixin;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.netease.snailreader.common.component.pay.weixin.AbstractWeixinpayNotify;
+import com.netease.snailreader.common.component.pay.weixin.WeixinpayCore;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayPlatformSource;
 
@@ -14,14 +18,16 @@ public class WeixinpayNotify extends AbstractWeixinpayNotify implements PayPlatf
     }
 
     @Override
+    public boolean validateSign() {
+        Map<String, String> map = new HashMap<String, String>(getParams());
+        String sign = map.remove("sign");
+        String mchId = map.get("mch_id");
+        return sign.equals(WeixinpayCore.sign(map, WeixinpayConfig.getApiKey(mchId)));
+    }
+
+    @Override
     protected String getApiKey(String tradeType) {
-        WeixinpayConfig config = WeixinpayConfig.parse(tradeType);
-        // 兼容微信自动扣款回调
-        if (config == null && get("contract_id") != null) {
-            config = WeixinpayConfig.PAP;
-        }
-        assert config != null;
-        return config.getApiKey();
+        throw new IllegalStateException();
     }
 
     @Override
