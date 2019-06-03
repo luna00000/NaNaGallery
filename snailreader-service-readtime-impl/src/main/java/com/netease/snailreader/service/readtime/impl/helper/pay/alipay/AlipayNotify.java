@@ -26,6 +26,10 @@ public class AlipayNotify extends AbstractAlipayNotify implements PayPlatformSou
     @Override
     public boolean validateSign() {
         Map<String, String> map = new HashMap<>(getParams());
+        //兼容wap支付时前端在回调url中传了参数的情况，这部分支付宝不会加入签名
+        if ("alipay.trade.wap.pay.return".equals(get("method"))) {
+            map.remove("tradeNo");
+        }
         String sign = map.remove("sign");
         AlipaySignType signType = AlipaySignType.valueOf(map.remove("sign_type"));
         for (String publicKey : publicKeys) {
