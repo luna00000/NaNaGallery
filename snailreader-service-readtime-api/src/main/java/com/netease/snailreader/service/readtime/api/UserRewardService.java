@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.api;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
+import com.netease.snailreader.service.readtime.api.entity.reward.CashOutRequest;
 import com.netease.snailreader.service.readtime.api.entity.reward.RewardRequest;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
@@ -22,4 +23,25 @@ public interface UserRewardService {
      * @return 是否添加成功
      */
     boolean addShareReadReward(RewardRequest rewardRequest);
+
+    /**
+     * 获取用户提现已到账金额
+     *
+     * @param userId 用户id
+     */
+    int cashOutMoney(long userId);
+
+    /**
+     * 获取用户提现审核中金额
+     *
+     * @param userId 用户id
+     */
+    int pendingMoney(long userId);
+
+    /**
+     * 发起提现申请，调用方需控制好发起频率与条件
+     *
+     * @param request 请求参数
+     */
+    void applyCashOut(CashOutRequest request);
 }

@@ -17,7 +17,8 @@ public enum TradeType {
     // 退款
     REFUND_TRADE("TK"),
 
-    ;
+    //提现
+    CASH_OUT("TX");
 
     private String prefix;
 
