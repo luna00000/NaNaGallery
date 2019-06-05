@@ -33,7 +33,7 @@ public class UserRewardCashOutTradeService {
 
     @SingleCache(namespace = pendingMoney,
                  key = "#userId",
-                 expireSeconds = DateConstants.SECONDS_PER_MINUTE,
+                 expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
                  syncOption = @SyncOption)
     public int pendingMoney(long userId) {
         SqlQuery sqlQuery = new SqlQuery().columns("sum(money) as money").whereEquals("userId", userId)
