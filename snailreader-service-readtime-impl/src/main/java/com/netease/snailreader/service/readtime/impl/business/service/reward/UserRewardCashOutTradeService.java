@@ -50,7 +50,7 @@ public class UserRewardCashOutTradeService {
         return trade == null ? 0 : trade.getMoney();
     }
 
-    @SingleInvalidCache(namespace = pendingMoney, key = "#userId", syncOption = @SyncOption)
+    @SingleInvalidCache(namespace = pendingMoney, key = "#trade.userId", syncOption = @SyncOption)
     public void insert(UserRewardCashOutTrade trade) {
         trade.setTradeStatus(TradeStatus.UNPAID);
         trade.setStatus(CashOutStatus.PENDING);
