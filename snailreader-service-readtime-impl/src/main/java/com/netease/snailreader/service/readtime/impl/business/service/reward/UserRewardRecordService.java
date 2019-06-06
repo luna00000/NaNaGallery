@@ -14,9 +14,8 @@ public class UserRewardRecordService {
     @Autowired
     private UserRewardRecordMapper userRewardRecordMapper;
 
-    private static final SqlInsert SQL_INSERT = new SqlInsert()
-            .mappingAllFields(UserRewardRecord.class, "id", "createTime").mappingLiteral("id", "seq")
-            .mappingLiteral("createTime", "UNIX_TIMESTAMP()*1000");
+    private static final SqlInsert SQL_INSERT = new SqlInsert().mappingAllFields(UserRewardRecord.class, "id")
+                                                               .mappingLiteral("id", "seq");
 
     public void insert(UserRewardRecord record) {
         userRewardRecordMapper.insertOne(SQL_INSERT, record);

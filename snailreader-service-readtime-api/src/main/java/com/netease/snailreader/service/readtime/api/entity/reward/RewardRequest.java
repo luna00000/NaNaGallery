@@ -21,6 +21,8 @@ public class RewardRequest implements Serializable {
 
     private int dayTime;
 
+    private long createTime;
+
     public long getUserId() {
         return userId;
     }
@@ -83,5 +85,13 @@ public class RewardRequest implements Serializable {
 
     public void setDayTime(int dayTime) {
         this.dayTime = dayTime;
+    }
+
+    public long getCreateTime() {
+        return createTime;
+    }
+
+    public void setCreateTime(long createTime) {
+        this.createTime = createTime;
     }
 }
