@@ -319,8 +319,8 @@ public class PayCallbackSupport extends PaySupport {
             return result;
         }
         if (order.getTradeStatus() != TradeStatus.UNPAID) {
-            mallLogger.error("mall order tradeStatus not expected, expected: UNPAID, actual: {}, tradeNo: {}",
-                             order.getTradeStatus(), orderNo);
+            mallLogger.warn("mall order tradeStatus not expected, expected: UNPAID, actual: {}, tradeNo: {}",
+                            order.getTradeStatus(), orderNo);
             return result.setReturnMsg(successMsg);
         }
         order.setPayTime(notify.getPayTime());
