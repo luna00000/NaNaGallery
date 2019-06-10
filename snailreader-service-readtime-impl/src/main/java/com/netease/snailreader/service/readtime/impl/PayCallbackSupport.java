@@ -218,7 +218,7 @@ public class PayCallbackSupport extends PaySupport {
                 long payTime = notify.getPayTime();
                 UserWithholdGood withholdGood = userWithholdGoodService.getNextWithholdTime(userId);
                 if (withholdGood == null) {
-                    logger.error("withhold good not found, userId: {}, tradeNo: {}", userId, notify.getTradeNo());
+                    logger.warn("withhold good not found, userId: {}, tradeNo: {}", userId, notify.getTradeNo());
                     return;
                 }
                 long nextTime = withholdGood.getNextWithholdTime();
