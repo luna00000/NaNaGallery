@@ -26,7 +26,8 @@ public class UserRewardCashOutTradeService {
 
     private static final SqlInsert SQL_INSERT = new SqlInsert()
             .mappingAllFields(UserRewardCashOutTrade.class, "id", "createTime").mappingLiteral("id", "seq")
-            .mappingLiteral("createTime", "UNIX_TIMESTAMP()*1000");
+            .mappingLiteral("createTime", "UNIX_TIMESTAMP()*1000")
+            .mappingLiteral("updateTime", "UNIX_TIMESTAMP()*1000");
 
     @Autowired
     private UserRewardCashOutTradeMapper userRewardCashOutTradeMapper;

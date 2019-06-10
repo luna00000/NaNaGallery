@@ -36,6 +36,11 @@ public class UserRewardServiceImpl implements UserRewardService {
     }
 
     @Override
+    public boolean addBookReward(long userId, int dayTime) {
+        return userRewardFacade.addBookReward(userId, dayTime);
+    }
+
+    @Override
     public int cashOutMoney(long userId) {
         return userRewardCashOutTradeService.cashOutMoney(userId);
     }

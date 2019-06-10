@@ -25,6 +25,15 @@ public interface UserRewardService {
     boolean addShareReadReward(RewardRequest rewardRequest);
 
     /**
+     * 统一发放用户当日荐书收益
+     *
+     * @param userId  用户id
+     * @param dayTime 日期
+     * @return 是否添加成功
+     */
+    boolean addBookReward(long userId, int dayTime);
+
+    /**
      * 获取用户提现已到账金额
      *
      * @param userId 用户id
