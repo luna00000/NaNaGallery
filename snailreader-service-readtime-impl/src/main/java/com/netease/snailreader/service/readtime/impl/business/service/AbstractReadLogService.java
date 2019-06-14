@@ -18,6 +18,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.google.common.collect.Sets;
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
@@ -25,6 +28,7 @@ import com.netease.snailreader.common.component.util.Pairs;
 import com.netease.snailreader.common.ext.spring.jdbc.datasource.DataSource;
 import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.ReadFreeType;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLog2StaisMapper;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.readlog.ReadLogIntegerMapper;
@@ -40,6 +44,11 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadLogStatis;
  */
 public abstract class AbstractReadLogService {
     protected final Logger logger = LoggerFactory.getLogger(getClass());
+
+    private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
+
+    @Autowired
+    protected NkvService nkvService;
 
     @Autowired
     @Qualifier("sharedExecutorService")
@@ -82,6 +91,11 @@ public abstract class AbstractReadLogService {
 
     private void restoreReadLog(final long userId) {
         executorService.execute(() -> {
+            String key = keyMaker.make("restoreLock", userId);
+            if (!nkvService.getLock(key, DateConstants.SECONDS_PER_HOUR)) {
+                return;
+            }
+
             SqlQuery sqlQuery = new SqlQuery().whereEquals("UserId", userId);
             int count = getReadLogMapper().count(sqlQuery);
             if (count <= 1000) {
