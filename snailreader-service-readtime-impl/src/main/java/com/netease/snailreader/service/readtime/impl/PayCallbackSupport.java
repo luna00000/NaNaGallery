@@ -218,7 +218,7 @@ public class PayCallbackSupport extends PaySupport {
                 long payTime = notify.getPayTime();
                 UserWithholdGood withholdGood = userWithholdGoodService.getNextWithholdTime(userId);
                 if (withholdGood == null) {
-                    logger.error("withhold good not found, userId: {}, tradeNo: {}", userId, notify.getTradeNo());
+                    logger.warn("withhold good not found, userId: {}, tradeNo: {}", userId, notify.getTradeNo());
                     return;
                 }
                 long nextTime = withholdGood.getNextWithholdTime();
@@ -319,8 +319,8 @@ public class PayCallbackSupport extends PaySupport {
             return result;
         }
         if (order.getTradeStatus() != TradeStatus.UNPAID) {
-            mallLogger.error("mall order tradeStatus not expected, expected: UNPAID, actual: {}, tradeNo: {}",
-                             order.getTradeStatus(), orderNo);
+            mallLogger.warn("mall order tradeStatus not expected, expected: UNPAID, actual: {}, tradeNo: {}",
+                            order.getTradeStatus(), orderNo);
             return result.setReturnMsg(successMsg);
         }
         order.setPayTime(notify.getPayTime());
@@ -363,7 +363,8 @@ public class PayCallbackSupport extends PaySupport {
     public String weixinpayRefundCallback(String callback) {
         Map<String, String> callbackParams = WeixinpayCore.decodeXml(callback);
         if ("SUCCESS".equalsIgnoreCase(callbackParams.get("return_code")) && callbackParams.containsKey("req_info")) {
-            String content = decryptCallback(callbackParams.get("req_info"), WeixinpayConfig.APP.getApiKey());
+            String mchId = callbackParams.get("mch_id");
+            String content = decryptCallback(callbackParams.get("req_info"), WeixinpayConfig.getApiKey(mchId));
             Map<String, String> refundParams = WeixinpayCore.decodeXml(content);
             int count;
             RefundTrade refundTrade = new RefundTrade();
