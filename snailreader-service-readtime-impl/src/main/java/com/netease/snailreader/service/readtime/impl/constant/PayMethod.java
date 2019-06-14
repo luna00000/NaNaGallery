@@ -32,6 +32,8 @@ public enum PayMethod implements StringEnum {
 
     WEIXINPAY_SDK_MALL(PayPlatform.WEIXINPAY, "sdk.mall", WeixinpayConfig.APP_MALL),
 
+    WEIXINPAY_REMIT(PayPlatform.WEIXINPAY, "remit", WeixinpayConfig.REMIT),
+
     ALIPAY_SDK(PayPlatform.ALIPAY, "sdk", AlipayConfig.APP) {
         @Override
         public Object getRefundConfig() {

@@ -22,7 +22,9 @@ public enum WeixinpayConfig implements IWeixinpayConfig {
 
     MWEB("wx0ca9ea7300df70cd", "1387797602", "f8ec990949da460ab6290ccb92c95e9a", PayType.MWEB),
 
-    APP_MALL("wx0ca9ea7300df70cd", "1292213201", "abcdefghijklmnopqrstuvwxyz123456", PayType.APP);
+    APP_MALL("wx0ca9ea7300df70cd", "1292213201", "abcdefghijklmnopqrstuvwxyz123456", PayType.APP),
+
+    REMIT("wx0ca9ea7300df70cd", "1292213201", "abcdefghijklmnopqrstuvwxyz123456", PayType.APP);
 
     private WeixinpayConfig(String appId, String mchId, String apiKey, PayType payType) {
         this.appId = appId;
