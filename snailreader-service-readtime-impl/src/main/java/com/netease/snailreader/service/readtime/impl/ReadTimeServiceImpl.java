@@ -11,7 +11,6 @@ import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,8 +21,6 @@ import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.common.api.YunXinService;
-import com.netease.snailreader.service.readtime.api.ActivityReadTimeService;
-import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.api.ReadTimeService;
 import com.netease.snailreader.service.readtime.api.entity.pay.OutBuyRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
@@ -339,6 +336,10 @@ public class ReadTimeServiceImpl implements ReadTimeService {
             ReadTimeTrade trade = ReadTimeTrade.newPaidInstance(request, PayMethod.APP_OUT, clientPlatform, null);
             OutTrade outTrade = OutTrade.newInstance(request, trade);
             if (request.getTradeStatus() == OutTradeStatus.COMPLETE.getIntValue()) {
+                if (request.getUserId() <= 0) {
+                    throw new IllegalArgumentException("userId <= 0");
+                }
+
                 readTimeTradeService.addReadTimeTrade(trade);
                 outTradeService.addOutTrade(outTrade);
                 readTimeFacade.addDeadLineReadTime(request.getUserId(), request.getDays(), gainWay.getIntValue(),
