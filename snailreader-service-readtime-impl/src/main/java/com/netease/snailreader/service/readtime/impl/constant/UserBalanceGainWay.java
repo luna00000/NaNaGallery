@@ -26,6 +26,10 @@ public enum UserBalanceGainWay implements IntEnum {
 
     AUTO_UNLOCK_READ_TIME(5, "自动解锁当天时长"),
 
+    BUY_SHARE_READ(6, "购买共读"),
+
+    WATCH_SHARE_READ(7, "付费围观共读"),
+
     RECHARGE_REFUND(10, "退款"),
 
     ACTIVITY_PAY(20, "活动支付"),
@@ -60,5 +64,4 @@ public enum UserBalanceGainWay implements IntEnum {
     public boolean is(int intValue) {
         return getIntValue() == intValue;
     }
-
 }
