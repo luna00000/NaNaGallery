@@ -2,12 +2,15 @@ package com.netease.snailreader.service.readtime.impl.entity;
 
 import java.io.Serializable;
 
+import com.netease.snailreader.common.ext.mybatis.annotation.KeyProperty;
+
 /**
  * @author baizhichao
  */
 public class UserBalanceRecord implements Serializable {
     private static final long serialVersionUID = -7331873772251948483L;
 
+    @KeyProperty
     private long id;
 
     private long userId;

@@ -3,9 +3,11 @@ package com.netease.snailreader.service.readtime.impl.entity.trade;
 import java.io.Serializable;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.netease.snailreader.service.readtime.api.entity.pay.OutBuyRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.entity.OutTrade;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.util.TradeUtil;
 import lombok.Getter;
@@ -149,6 +151,50 @@ public class ReadTimeTrade implements Serializable, PayTrade {
         trade.setUpdateTime(time);
         trade.setStatus(0);
         trade.setGoodId(goodId);
+        trade.setWithhold(false);
+        return trade;
+    }
+
+    public static ReadTimeTrade newPaidInstance(OutBuyRequest request, PayMethod payMethod, String platform,
+                                                String deviceId) {
+        long time = System.currentTimeMillis();
+        ReadTimeTrade trade = new ReadTimeTrade();
+        long userId = request.getUserId();
+        trade.setTradeNo(TradeUtil.genTradeNo(userId, time, TradeType.READ_TIME_TRADE));
+        trade.setUserId(userId);
+        trade.setDays(request.getDays());
+        trade.setMoney(request.getMoney());
+        trade.setAmount(request.getAmount());
+        trade.setTradeStatus(TradeStatus.PAID);
+        trade.setPayMethod(payMethod);
+        trade.setPlatform(platform);
+        trade.setDeviceId(deviceId);
+        trade.setPayTime(request.getPayTime());
+        trade.setCreateTime(time);
+        trade.setUpdateTime(time);
+        trade.setStatus(0);
+        trade.setGoodId(request.getGoodId());
+        trade.setWithhold(false);
+        return trade;
+    }
+
+    public static ReadTimeTrade newPaidInstance(OutTrade outTrade, PayMethod payMethod, String platform) {
+        long time = System.currentTimeMillis();
+        ReadTimeTrade trade = new ReadTimeTrade();
+        trade.setTradeNo(outTrade.getTradeNo());
+        trade.setUserId(outTrade.getUserId());
+        trade.setDays(outTrade.getAmount());
+        trade.setMoney(outTrade.getMoney());
+        trade.setAmount(outTrade.getAmount());
+        trade.setTradeStatus(TradeStatus.PAID);
+        trade.setPayMethod(payMethod);
+        trade.setPlatform(platform);
+        trade.setDeviceId(null);
+        trade.setPayTime(outTrade.getPayTime());
+        trade.setCreateTime(time);
+        trade.setUpdateTime(time);
+        trade.setStatus(0);
+        trade.setGoodId(outTrade.getGoodId());
         trade.setWithhold(false);
         return trade;
     }
