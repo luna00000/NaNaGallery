@@ -3,7 +3,7 @@
 
 <mapper namespace="com.netease.snailreader.service.readtime.impl.dao.mapper.UserBalanceRecordMapper">
 
-    <insert id="addRecord">
+    <insert id="addRecord" useGeneratedKeys="true" keyProperty="id">
         <![CDATA[
             insert into UserBalanceRecord
             (Id, UserId, Platform, DeviceId, GainMoney, GainWay, RelatedId, OldBalance, NewBalance, CreateTime, Description, GoodId)

@@ -71,10 +71,10 @@ public enum ReadTimeGainWay implements IntEnum {
     //点赞收入
     LIKE_INCOME(31, ReadTimeType.COUNT_DOWN),
 
-    // 邀请码活动奖励
+    //邀请码活动奖励
     ACTIVITY_GIFT_INVITE_CODE(40, ReadTimeType.DEAD_LINE),
 
-    // 兑换码活动奖励
+    //兑换码活动奖励
     ACTIVITY_GIFT_GIFT_CODE(41, ReadTimeType.DEAD_LINE),
 
     //活动截止日期型
@@ -84,7 +84,12 @@ public enum ReadTimeGainWay implements IntEnum {
     ACTIVITY_COUNTDOWN(51, ReadTimeType.COUNT_DOWN),
 
     //外部平台购买
-    OUT_BUY(60, ReadTimeType.DEAD_LINE);
+    OUT_BUY(60, ReadTimeType.DEAD_LINE),
+
+    //外部平台赠送
+    OUT_PRESENT(62, ReadTimeType.DEAD_LINE),
+
+    ;
 
     private ReadTimeGainWay(int intValue, ReadTimeType type) {
         this.intValue = intValue;
@@ -109,5 +114,4 @@ public enum ReadTimeGainWay implements IntEnum {
     public boolean isNull() {
         return false;
     }
-
 }

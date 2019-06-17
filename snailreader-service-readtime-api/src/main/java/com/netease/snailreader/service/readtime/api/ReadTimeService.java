@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.Map;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
+import com.netease.snailreader.service.readtime.api.entity.pay.OutBuyRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
@@ -170,6 +171,37 @@ public interface ReadTimeService {
     void buy(long userId, ReadTimeGood good, String platform, String deviceId, boolean isUnlock,
              boolean autoBuy) throws ReadTimeServiceException;
 
+    /**
+     * OpenApi购买时长
+     *
+     * @param partnerId  合作id
+     * @param outTradeNo 外部订单号
+     * @param userId     蜗牛用户id
+     * @param money      价格
+     * @param amount     数量
+     * @param days       天数
+     * @param goodId     商品id
+     * @param payTime    支付时间
+     */
     void outBuy(String partnerId, String outTradeNo, long userId, int money, int amount, int days, long goodId,
                 long payTime);
+
+    /**
+     * OpenApi购买/发放时长
+     * <p>
+     * 延迟发放时用户id设为0
+     * 对于没有固定goodId的订单，goodId的值传0，如果商品类型是时长，则amount传会员天数
+     *
+     * @param request 购买请求
+     */
+    void outBuy(OutBuyRequest request);
+
+    /**
+     * OpenApi延迟发放
+     *
+     * @param userId 用户id
+     * @param mobile 用户手机号
+     * @return 发放天数
+     */
+    int outBuyPostpone(long userId, String mobile);
 }
