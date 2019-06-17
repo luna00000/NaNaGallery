@@ -53,4 +53,13 @@ public interface UserRewardService {
      * @param request 请求参数
      */
     void applyCashOut(CashOutRequest request);
+
+    /**
+     * 通过提现申请
+     *
+     * @param cashOutId 提现id
+     * @param realName  真实姓名
+     * @param operator  操作人
+     */
+    boolean passCashOut(long cashOutId, String realName, String operator);
 }

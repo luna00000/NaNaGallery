@@ -56,4 +56,9 @@ public class UserRewardServiceImpl implements UserRewardService {
         BeanUtil.copyProperties(trade, request);
         userRewardCashOutTradeService.insert(trade);
     }
+
+    @Override
+    public boolean passCashOut(long cashOutId, String realName, String operator) {
+        return userRewardFacade.passCashOut(cashOutId, realName, operator);
+    }
 }

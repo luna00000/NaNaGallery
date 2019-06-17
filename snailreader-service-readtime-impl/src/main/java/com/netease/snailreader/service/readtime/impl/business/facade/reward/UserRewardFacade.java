@@ -19,15 +19,22 @@ import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
 import com.netease.snailreader.common.util.BeanUtil;
 import com.netease.snailreader.service.readtime.api.entity.reward.RewardRequest;
+import com.netease.snailreader.service.readtime.impl.PaySupport;
 import com.netease.snailreader.service.readtime.impl.business.service.reward.LocalUserRewardService;
+import com.netease.snailreader.service.readtime.impl.business.service.reward.UserRewardCashOutTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.reward.UserRewardRecordService;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
+import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.constant.reward.CashOutStatus;
 import com.netease.snailreader.service.readtime.impl.constant.reward.UserRewardGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.reward.UserRewardRecordStatus;
+import com.netease.snailreader.service.readtime.impl.entity.reward.UserRewardCashOutTrade;
 import com.netease.snailreader.service.readtime.impl.entity.reward.UserRewardRecord;
+import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
 @Service
-public class UserRewardFacade {
+public class UserRewardFacade extends PaySupport {
 
     private static final KeyMaker keymaker = KeyMakerFactory.getKeyMaker(UserRewardFacade.class);
 
@@ -41,6 +48,9 @@ public class UserRewardFacade {
 
     @Autowired
     private NkvService nkvService;
+
+    @Autowired
+    private UserRewardCashOutTradeService userRewardCashOutTradeService;
 
     @Transactional(rollbackFor = Exception.class)
     public boolean addShareReadReward(RewardRequest rewardRequest) {
@@ -95,6 +105,63 @@ public class UserRewardFacade {
             localUserRewardService
                     .addRewardBalance(userId, gainMoney, UserRewardGainWay.BOOK_REWARD, StringUtils.join(ids, ","));
             return true;
+        } finally {
+            nkvService.remove(lockKey);
+        }
+    }
+
+    public boolean passCashOut(long id, String realName, String operator) {
+        String lockKey = keymaker.make("passCashOut", id);
+        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            logger.error("get passCashOut lock error for id : {}", id);
+            return false;
+        }
+        try {
+            UserRewardCashOutTrade trade = userRewardCashOutTradeService.getById(id);
+            if (trade == null) {
+                return false;
+            }
+            if (trade.getStatus() != CashOutStatus.PENDING) {
+                return false;
+            }
+            if (localUserRewardService.getBalance(trade.getUserId(), false) - trade.getMoney() < 0) {
+                throw new IllegalStateException("lack balance for cash out");
+            }
+            PayMethod payMethod = PayMethod.parse(trade.getPayMethod());
+            if (payMethod == null) {
+                throw new IllegalStateException("payMethod not found");
+            }
+            PayHelper payHelper = getPayHelper(payMethod);
+            return payHelper.remit(trade, payMethod, realName, operator);
+        } finally {
+            nkvService.remove(lockKey);
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void cashOutSuccess(long id, String operator, String appId, long payTime, String paymentNo) {
+        String lockKey = keymaker.make("cashOutSuccess", id);
+        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            logger.error("get cashOutSuccess lock error for id : {}", id);
+            return;
+        }
+        try {
+            UserRewardCashOutTrade trade = userRewardCashOutTradeService.getById(id);
+            if (trade == null) {
+                return;
+            }
+            if (trade.getStatus() != CashOutStatus.PENDING) {
+                return;
+            }
+            trade.setAppId(appId);
+            trade.setPaymentNo(paymentNo);
+            trade.setPayTime(payTime);
+            trade.setTradeStatus(TradeStatus.PAID);
+            trade.setStatus(CashOutStatus.PASS);
+            trade.setOperator(operator);
+            userRewardCashOutTradeService.updateCacheOut(trade);
+            localUserRewardService.addRewardBalance(trade.getUserId(), -trade.getMoney(), UserRewardGainWay.CASH_OUT,
+                                                    String.valueOf(id));
         } finally {
             nkvService.remove(lockKey);
         }

@@ -9,6 +9,7 @@ import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCa
 import com.netease.snailreader.common.component.concurrent.annotation.SyncOption;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
+import com.netease.snailreader.common.component.sql.SqlUpdate;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.reward.CashOutStatus;
@@ -31,6 +32,11 @@ public class UserRewardCashOutTradeService {
 
     @Autowired
     private UserRewardCashOutTradeMapper userRewardCashOutTradeMapper;
+
+    public UserRewardCashOutTrade getById(long id) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("id", id);
+        return userRewardCashOutTradeMapper.selectOne(sqlQuery);
+    }
 
     @SingleCache(namespace = pendingMoney,
                  key = "#userId",
@@ -60,9 +66,12 @@ public class UserRewardCashOutTradeService {
     }
 
     @SingleInvalidCaches(singles = {
-            @SingleInvalidCache(namespace = pendingMoney, key = "#userId", syncOption = @SyncOption),
-            @SingleInvalidCache(namespace = cashOutMoney, key = "#userId") })
-    public void updateCacheOut(long userId) {//后台通过或驳回
-        //TODO
+            @SingleInvalidCache(namespace = pendingMoney, key = "#trade.userId", syncOption = @SyncOption),
+            @SingleInvalidCache(namespace = cashOutMoney, key = "#trade.userId") })
+    public void updateCacheOut(UserRewardCashOutTrade trade) {//后台通过或驳回
+        SqlUpdate sqlUpdate = new SqlUpdate()
+                .setFields("tradeStatus", "appId", "payTime", "operator", "remark", "status", "paymentNo")
+                .setLiteral("updateTime", "UNIX_TIMESTAMP()*1000").whereEquals("id", trade.getId());
+        userRewardCashOutTradeMapper.update(sqlUpdate, trade);
     }
 }
