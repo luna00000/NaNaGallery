@@ -44,8 +44,6 @@ public class RewardMessageHandler extends BaseListener {
             logger.error("parse cashOut success message error, message: {}, ex: {}", message, ex.getMessage());
             return;
         }
-        userRewardFacade
-                .cashOutSuccess(id, operator, appId, DateUtil.parseDateTime(payTime, "yyyy-MM-dd HH：mm：ss").getMillis(),
-                                paymentNo);
+        userRewardFacade.cashOutSuccess(id, operator, appId, DateUtil.parseDateTime(payTime).getMillis(), paymentNo);
     }
 }

@@ -18,6 +18,7 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
 import com.netease.snailreader.common.util.BeanUtil;
+import com.netease.snailreader.service.account.api.AccountService;
 import com.netease.snailreader.service.readtime.api.entity.reward.RewardRequest;
 import com.netease.snailreader.service.readtime.impl.PaySupport;
 import com.netease.snailreader.service.readtime.impl.business.service.reward.LocalUserRewardService;
@@ -27,6 +28,7 @@ import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.reward.CashOutStatus;
+import com.netease.snailreader.service.readtime.impl.constant.reward.IdentityStatus;
 import com.netease.snailreader.service.readtime.impl.constant.reward.UserRewardGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.reward.UserRewardRecordStatus;
 import com.netease.snailreader.service.readtime.impl.entity.reward.UserRewardCashOutTrade;
@@ -51,6 +53,9 @@ public class UserRewardFacade extends PaySupport {
 
     @Autowired
     private UserRewardCashOutTradeService userRewardCashOutTradeService;
+
+    @Autowired
+    private AccountService accountService;
 
     @Transactional(rollbackFor = Exception.class)
     public boolean addShareReadReward(RewardRequest rewardRequest) {
@@ -162,6 +167,7 @@ public class UserRewardFacade extends PaySupport {
             userRewardCashOutTradeService.updateCacheOut(trade);
             localUserRewardService.addRewardBalance(trade.getUserId(), -trade.getMoney(), UserRewardGainWay.CASH_OUT,
                                                     String.valueOf(id));
+            accountService.updateIdentityStatus(trade.getUserId(), IdentityStatus.Pass.getIntValue());
         } finally {
             nkvService.remove(lockKey);
         }
