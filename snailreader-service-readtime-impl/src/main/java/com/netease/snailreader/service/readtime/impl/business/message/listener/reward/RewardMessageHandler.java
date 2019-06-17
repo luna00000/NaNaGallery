@@ -45,7 +45,7 @@ public class RewardMessageHandler extends BaseListener {
             return;
         }
         userRewardFacade
-                .CashOutSuccess(id, operator, appId, DateUtil.parseDateTime(payTime, "yyyy-MM-dd HH：mm：ss").getMillis(),
+                .cashOutSuccess(id, operator, appId, DateUtil.parseDateTime(payTime, "yyyy-MM-dd HH：mm：ss").getMillis(),
                                 paymentNo);
     }
 }
