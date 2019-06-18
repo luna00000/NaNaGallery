@@ -1,5 +1,7 @@
 package com.netease.snailreader.service.readtime.api;
 
+import java.io.IOException;
+
 import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.entity.reward.CashOutRequest;
 import com.netease.snailreader.service.readtime.api.entity.reward.RewardRequest;
@@ -62,4 +64,14 @@ public interface UserRewardService {
      * @param operator  操作人
      */
     boolean passCashOut(long cashOutId, String realName, String operator);
+
+    /**
+     * 驳回提现申请
+     *
+     * @param cashOutId 提现id
+     * @param operator  操作人
+     * @param remark    驳回理由
+     * @param message   私信通知文案
+     */
+    boolean rejectCashOut(long cashOutId, String operator, String remark, String message) throws IOException;
 }
