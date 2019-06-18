@@ -74,4 +74,31 @@ public interface UserRewardService {
      * @param message   私信通知文案
      */
     boolean rejectCashOut(long cashOutId, String operator, String remark, String message) throws IOException;
+
+    /**
+     * 发放嫌疑违规收益
+     *
+     * @param id       违规记录id
+     * @param operator 操作人
+     */
+    boolean passCheat(long id, String operator);
+
+    /**
+     * 清空违规收益
+     *
+     * @param id       违规记录id
+     * @param operator 操作人
+     * @param remark   操作记录
+     */
+    void clearCheat(long id, String operator, String remark);
+
+    /**
+     * 撤销违规判定重新发放收益
+     *
+     * @param id       违规记录id
+     * @param operator 操作人
+     * @param remark   操作记录
+     * @param message  复核私信
+     */
+    boolean revertCheat(long id, String operator, String remark, String message) throws IOException;
 }
