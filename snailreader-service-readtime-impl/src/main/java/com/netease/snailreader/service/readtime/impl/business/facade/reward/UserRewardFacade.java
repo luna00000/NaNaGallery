@@ -190,6 +190,22 @@ public class UserRewardFacade extends PaySupport {
         }
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    public void keepCheat(long id, String operator, String remark, String message) throws IOException {
+        UserCheatRecord record = userCheatRecordService.getById(id);
+        if (record == null) {
+            return;
+        }
+        if (record.getStatus() != CheatRecordStatus.CLEAR) {
+            return;
+        }
+        record.setOperator(operator);
+        record.setRemark(remark);
+        userCheatRecordService.update(record);
+        User user = userService.getUser(record.getUserId());
+        yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+    }
+
     private boolean doBookReward(long userId, int dayTime, UserRewardRecordStatus fromStatus,
                                  UserRewardGainWay gainWay) {
         if (fromStatus == UserRewardRecordStatus.VALID) {

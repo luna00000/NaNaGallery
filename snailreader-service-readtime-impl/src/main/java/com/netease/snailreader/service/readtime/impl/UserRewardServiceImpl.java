@@ -83,4 +83,9 @@ public class UserRewardServiceImpl implements UserRewardService {
     public boolean revertCheat(long id, String operator, String remark, String message) throws IOException {
         return userRewardFacade.revertCheat(id, operator, remark, message);
     }
+
+    @Override
+    public void keepCheat(long id, String operator, String remark, String message) throws IOException {
+        userRewardFacade.keepCheat(id, operator, remark, message);
+    }
 }

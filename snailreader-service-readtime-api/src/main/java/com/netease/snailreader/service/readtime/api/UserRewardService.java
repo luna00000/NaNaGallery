@@ -101,4 +101,14 @@ public interface UserRewardService {
      * @param message  复核私信
      */
     boolean revertCheat(long id, String operator, String remark, String message) throws IOException;
+
+    /**
+     * 撤销违规判定-维持原判
+     *
+     * @param id       违规记录id
+     * @param operator 操作人
+     * @param remark   操作记录
+     * @param message  复核私信
+     */
+    void keepCheat(long id, String operator, String remark, String message) throws IOException;
 }
