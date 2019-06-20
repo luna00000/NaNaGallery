@@ -1,5 +1,7 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.io.IOException;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -60,5 +62,30 @@ public class UserRewardServiceImpl implements UserRewardService {
     @Override
     public boolean passCashOut(long cashOutId, String realName, String operator) {
         return userRewardFacade.passCashOut(cashOutId, realName, operator);
+    }
+
+    @Override
+    public boolean rejectCashOut(long cashOutId, String operator, String remark, String message) throws IOException {
+        return userRewardFacade.rejectCashOut(cashOutId, operator, remark, message);
+    }
+
+    @Override
+    public boolean passCheat(long id, String operator, String remark) {
+        return userRewardFacade.passCheat(id, operator, remark);
+    }
+
+    @Override
+    public void clearCheat(long id, String operator, String remark) {
+        userRewardFacade.clearCheat(id, operator, remark);
+    }
+
+    @Override
+    public boolean revertCheat(long id, String operator, String remark, String message) throws IOException {
+        return userRewardFacade.revertCheat(id, operator, remark, message);
+    }
+
+    @Override
+    public void keepCheat(long id, String operator, String remark, String message) throws IOException {
+        userRewardFacade.keepCheat(id, operator, remark, message);
     }
 }

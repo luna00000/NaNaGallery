@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.impl.business.facade.reward;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -18,17 +19,26 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
 import com.netease.snailreader.common.util.BeanUtil;
+import com.netease.snailreader.service.account.api.AccountService;
+import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.entity.reward.RewardRequest;
 import com.netease.snailreader.service.readtime.impl.PaySupport;
+import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.business.service.reward.LocalUserRewardService;
+import com.netease.snailreader.service.readtime.impl.business.service.reward.UserCheatRecordService;
 import com.netease.snailreader.service.readtime.impl.business.service.reward.UserRewardCashOutTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.reward.UserRewardRecordService;
+import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.reward.CashOutStatus;
+import com.netease.snailreader.service.readtime.impl.constant.reward.CheatRecordStatus;
+import com.netease.snailreader.service.readtime.impl.constant.reward.IdentityStatus;
 import com.netease.snailreader.service.readtime.impl.constant.reward.UserRewardGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.reward.UserRewardRecordStatus;
+import com.netease.snailreader.service.readtime.impl.entity.User;
+import com.netease.snailreader.service.readtime.impl.entity.reward.UserCheatRecord;
 import com.netease.snailreader.service.readtime.impl.entity.reward.UserRewardCashOutTrade;
 import com.netease.snailreader.service.readtime.impl.entity.reward.UserRewardRecord;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
@@ -51,6 +61,18 @@ public class UserRewardFacade extends PaySupport {
 
     @Autowired
     private UserRewardCashOutTradeService userRewardCashOutTradeService;
+
+    @Autowired
+    private AccountService accountService;
+
+    @Autowired
+    private YunXinService yunXinService;
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private UserCheatRecordService userCheatRecordService;
 
     @Transactional(rollbackFor = Exception.class)
     public boolean addShareReadReward(RewardRequest rewardRequest) {
@@ -88,26 +110,123 @@ public class UserRewardFacade extends PaySupport {
             return false;
         }
         try {
-            SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("dayTime", dayTime)
-                                              .andEquals("status", UserRewardRecordStatus.PENDING);
-            List<UserRewardRecord> recordList = userRewardRecordService.selectListNoLimit(sqlQuery);
-            if (CollectionUtils.isEmpty(recordList)) {
+            return doBookReward(userId, dayTime, UserRewardRecordStatus.PENDING, UserRewardGainWay.BOOK_REWARD);
+        } finally {
+            nkvService.remove(lockKey);
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public boolean passCheat(long id, String operator, String remark) {
+        String lockKey = keymaker.make("passCheat", id);
+        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            logger.error("get passCheat lock error for id : {}", id);
+            return false;
+        }
+        try {
+            UserCheatRecord record = userCheatRecordService.getById(id);
+            if (record == null) {
                 return false;
             }
-            Set<Long> ids = recordList.stream().map(UserRewardRecord::getId).collect(Collectors.toSet());
-            SqlUpdate sqlUpdate = new SqlUpdate().whereIn("id", ids, true)
-                                                 .andEquals("status", UserRewardRecordStatus.PENDING)
-                                                 .setLiteral("status", UserRewardRecordStatus.VALID);
-            if (userRewardRecordService.update(sqlUpdate, null) != recordList.size()) {
-                throw new IllegalStateException("update error count for addBookReward");
+            if (record.getStatus() != CheatRecordStatus.PENDING) {
+                return false;
             }
-            int gainMoney = recordList.stream().mapToInt(UserRewardRecord::getGainMoney).sum();
-            localUserRewardService
-                    .addRewardBalance(userId, gainMoney, UserRewardGainWay.BOOK_REWARD, StringUtils.join(ids, ","));
+            record.setOperator(operator);
+            record.setRemark(remark);
+            record.setStatus(CheatRecordStatus.PASS);
+            userCheatRecordService.update(record);
+            return doBookReward(record.getUserId(), record.getDayTime(), UserRewardRecordStatus.VIOLATION,
+                                UserRewardGainWay.PASS_CHEAT);
+        } finally {
+            nkvService.remove(lockKey);
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void clearCheat(long id, String operator, String remark) {
+        UserCheatRecord record = userCheatRecordService.getById(id);
+        if (record == null) {
+            return;
+        }
+        if (record.getStatus() != CheatRecordStatus.PENDING) {
+            return;
+        }
+        record.setOperator(operator);
+        record.setRemark(remark);
+        record.setStatus(CheatRecordStatus.CLEAR);
+        userCheatRecordService.update(record);
+        SqlUpdate sqlUpdate = new SqlUpdate().whereEquals("userId", record.getUserId())
+                                             .andEquals("dayTime", record.getDayTime())
+                                             .andEquals("status", UserRewardRecordStatus.VIOLATION)
+                                             .setLiteral("status", UserRewardRecordStatus.INVALID);
+        userRewardRecordService.update(sqlUpdate, null);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public boolean revertCheat(long id, String operator, String remark, String message) throws IOException {
+        String lockKey = keymaker.make("revertCheat", id);
+        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            logger.error("get revertCheat lock error for id : {}", id);
+            return false;
+        }
+        try {
+            UserCheatRecord record = userCheatRecordService.getById(id);
+            if (record == null) {
+                return false;
+            }
+            if (record.getStatus() != CheatRecordStatus.CLEAR) {
+                return false;
+            }
+            record.setOperator(operator);
+            record.setRemark(remark);
+            record.setStatus(CheatRecordStatus.PASS);
+            userCheatRecordService.update(record);
+            doBookReward(record.getUserId(), record.getDayTime(), UserRewardRecordStatus.INVALID,
+                         UserRewardGainWay.REVERT_CHEAT);
+            User user = userService.getUser(record.getUserId());
+            yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
             return true;
         } finally {
             nkvService.remove(lockKey);
         }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void keepCheat(long id, String operator, String remark, String message) throws IOException {
+        UserCheatRecord record = userCheatRecordService.getById(id);
+        if (record == null) {
+            return;
+        }
+        if (record.getStatus() != CheatRecordStatus.CLEAR) {
+            return;
+        }
+        record.setOperator(operator);
+        record.setRemark(remark);
+        userCheatRecordService.update(record);
+        User user = userService.getUser(record.getUserId());
+        yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+    }
+
+    private boolean doBookReward(long userId, int dayTime, UserRewardRecordStatus fromStatus,
+                                 UserRewardGainWay gainWay) {
+        if (fromStatus == UserRewardRecordStatus.VALID) {
+            return false;
+        }
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("dayTime", dayTime)
+                                          .andEquals("status", fromStatus);
+        List<UserRewardRecord> recordList = userRewardRecordService.selectListNoLimit(sqlQuery);
+        if (CollectionUtils.isEmpty(recordList)) {
+            return false;
+        }
+        Set<Long> ids = recordList.stream().map(UserRewardRecord::getId).collect(Collectors.toSet());
+        SqlUpdate sqlUpdate = new SqlUpdate().whereIn("id", ids, true).andEquals("status", fromStatus)
+                                             .setLiteral("status", UserRewardRecordStatus.VALID);
+        if (userRewardRecordService.update(sqlUpdate, null) != recordList.size()) {
+            throw new IllegalStateException("update error count for doBookReward");
+        }
+        int gainMoney = recordList.stream().mapToInt(UserRewardRecord::getGainMoney).sum();
+        localUserRewardService.addRewardBalance(userId, gainMoney, gainWay, StringUtils.join(ids, ","));
+        return true;
     }
 
     public boolean passCashOut(long id, String realName, String operator) {
@@ -162,6 +281,34 @@ public class UserRewardFacade extends PaySupport {
             userRewardCashOutTradeService.updateCacheOut(trade);
             localUserRewardService.addRewardBalance(trade.getUserId(), -trade.getMoney(), UserRewardGainWay.CASH_OUT,
                                                     String.valueOf(id));
+            accountService.updateIdentityStatus(trade.getUserId(), IdentityStatus.Pass.getIntValue());
+        } finally {
+            nkvService.remove(lockKey);
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public boolean rejectCashOut(long cashOutId, String operator, String remark, String message) throws IOException {
+        String lockKey = keymaker.make("rejectCashOut", cashOutId);
+        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            logger.error("get rejectCashOut lock error for id : {}", cashOutId);
+            return false;
+        }
+        try {
+            UserRewardCashOutTrade trade = userRewardCashOutTradeService.getById(cashOutId);
+            if (trade == null) {
+                return false;
+            }
+            if (trade.getStatus() != CashOutStatus.PENDING) {
+                return false;
+            }
+            trade.setStatus(CashOutStatus.DENY);
+            trade.setOperator(operator);
+            trade.setRemark(remark);
+            userRewardCashOutTradeService.updateCacheOut(trade);
+            User user = userService.getUser(trade.getUserId());
+            yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+            return true;
         } finally {
             nkvService.remove(lockKey);
         }

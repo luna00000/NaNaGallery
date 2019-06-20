@@ -5,6 +5,10 @@ import com.netease.snailreader.common.component.enumeration.StringEnum;
 public enum UserRewardGainWay implements StringEnum {
     BOOK_REWARD("BookReward"),
 
+    PASS_CHEAT("PassCheat"),
+
+    REVERT_CHEAT("RevertCheat"),
+
     SHARE_READ_REWARD("ShareReadReward"),
 
     CASH_OUT("CashOut");
