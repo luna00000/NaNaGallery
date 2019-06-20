@@ -80,8 +80,9 @@ public interface UserRewardService {
      *
      * @param id       违规记录id
      * @param operator 操作人
+     * @param remark   操作记录
      */
-    boolean passCheat(long id, String operator);
+    boolean passCheat(long id, String operator, String remark);
 
     /**
      * 清空违规收益

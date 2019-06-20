@@ -70,8 +70,8 @@ public class UserRewardServiceImpl implements UserRewardService {
     }
 
     @Override
-    public boolean passCheat(long id, String operator) {
-        return userRewardFacade.passCheat(id, operator);
+    public boolean passCheat(long id, String operator, String remark) {
+        return userRewardFacade.passCheat(id, operator, remark);
     }
 
     @Override

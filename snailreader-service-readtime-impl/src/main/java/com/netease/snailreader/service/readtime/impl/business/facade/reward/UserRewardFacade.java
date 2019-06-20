@@ -117,7 +117,7 @@ public class UserRewardFacade extends PaySupport {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public boolean passCheat(long id, String operator) {
+    public boolean passCheat(long id, String operator, String remark) {
         String lockKey = keymaker.make("passCheat", id);
         if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.error("get passCheat lock error for id : {}", id);
@@ -132,6 +132,7 @@ public class UserRewardFacade extends PaySupport {
                 return false;
             }
             record.setOperator(operator);
+            record.setRemark(remark);
             record.setStatus(CheatRecordStatus.PASS);
             userCheatRecordService.update(record);
             return doBookReward(record.getUserId(), record.getDayTime(), UserRewardRecordStatus.VIOLATION,
