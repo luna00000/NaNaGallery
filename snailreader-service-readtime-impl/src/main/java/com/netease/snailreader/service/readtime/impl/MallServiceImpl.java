@@ -294,6 +294,7 @@ public class MallServiceImpl extends PaySupport implements MallService {
         mallRefund.setSkuId(refundRequest.getSkuId());
         mallRefund.setCount(refundRequest.getCount());
         mallRefund.setUnitMoney(orderDetail.getUnitMoney());
+        mallRefund.setTotalExpFee(orderDetail.getTotalExpFee());
         mallRefund.setTotalMoney(orderDetail.getUnitMoney() * refundRequest.getCount());
         mallRefund.setApplyUserName(JacksonUtil.readTree(order.getReceiverInfo()).get("receiverName").asText());
         mallRefund.setApplyUserPhone(JacksonUtil.readTree(order.getReceiverInfo()).get("receiverPhone").asText());

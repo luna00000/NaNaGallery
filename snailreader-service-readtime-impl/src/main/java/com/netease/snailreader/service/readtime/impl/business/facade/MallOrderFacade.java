@@ -145,8 +145,7 @@ public class MallOrderFacade implements MallMessageListener {
         if (insertCount != 1) {
             throw new IllegalStateException("add mall order error");
         }
-        List<MallOrderDetail> mallOrderDetails = orderRequest.getSkuDetails().stream().map(skuDetail -> MallOrderDetail
-                .newInstance(mallOrder, skuDetail)).collect(Collectors.toList());
+        List<MallOrderDetail> mallOrderDetails = MallOrderDetail.newInstances(mallOrder, skuDetails);
         insertCount = mallOrderDetailService.insertOrderDetails(mallOrderDetails);
         if (insertCount != orderRequest.getSkuDetails().size()) {
             throw new IllegalStateException("add mall order details error");

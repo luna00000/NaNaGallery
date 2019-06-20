@@ -25,6 +25,8 @@ public class MallRefund implements Serializable {
 
     private int unitMoney;
 
+    private int totalExpFee;
+
     private int totalMoney;
 
     private String applyUserName;
