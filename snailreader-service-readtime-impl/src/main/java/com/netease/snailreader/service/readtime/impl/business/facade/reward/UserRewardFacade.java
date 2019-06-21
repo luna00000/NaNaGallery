@@ -25,6 +25,7 @@ import com.netease.snailreader.service.readtime.api.entity.reward.RewardRequest;
 import com.netease.snailreader.service.readtime.impl.PaySupport;
 import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.business.service.reward.LocalUserRewardService;
+import com.netease.snailreader.service.readtime.impl.business.service.reward.UserCheatOperateLogService;
 import com.netease.snailreader.service.readtime.impl.business.service.reward.UserCheatRecordService;
 import com.netease.snailreader.service.readtime.impl.business.service.reward.UserRewardCashOutTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.reward.UserRewardRecordService;
@@ -33,6 +34,7 @@ import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.reward.CashOutStatus;
+import com.netease.snailreader.service.readtime.impl.constant.reward.CheatOperateStatus;
 import com.netease.snailreader.service.readtime.impl.constant.reward.CheatRecordStatus;
 import com.netease.snailreader.service.readtime.impl.constant.reward.IdentityStatus;
 import com.netease.snailreader.service.readtime.impl.constant.reward.UserRewardGainWay;
@@ -73,6 +75,9 @@ public class UserRewardFacade extends PaySupport {
 
     @Autowired
     private UserCheatRecordService userCheatRecordService;
+
+    @Autowired
+    private UserCheatOperateLogService userCheatOperateLogService;
 
     @Transactional(rollbackFor = Exception.class)
     public boolean addShareReadReward(RewardRequest rewardRequest) {
@@ -135,6 +140,7 @@ public class UserRewardFacade extends PaySupport {
             record.setRemark(remark);
             record.setStatus(CheatRecordStatus.PASS);
             userCheatRecordService.update(record);
+            userCheatOperateLogService.insert(id, operator, remark, null, CheatOperateStatus.PASS);
             return doBookReward(record.getUserId(), record.getDayTime(), UserRewardRecordStatus.VIOLATION,
                                 UserRewardGainWay.PASS_CHEAT);
         } finally {
@@ -160,6 +166,7 @@ public class UserRewardFacade extends PaySupport {
                                              .andEquals("status", UserRewardRecordStatus.VIOLATION)
                                              .setLiteral("status", UserRewardRecordStatus.INVALID);
         userRewardRecordService.update(sqlUpdate, null);
+        userCheatOperateLogService.insert(id, operator, remark, null, CheatOperateStatus.CLEAR);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -181,6 +188,7 @@ public class UserRewardFacade extends PaySupport {
             record.setRemark(remark);
             record.setStatus(CheatRecordStatus.PASS);
             userCheatRecordService.update(record);
+            userCheatOperateLogService.insert(id, operator, remark, message, CheatOperateStatus.PASS);
             doBookReward(record.getUserId(), record.getDayTime(), UserRewardRecordStatus.INVALID,
                          UserRewardGainWay.REVERT_CHEAT);
             User user = userService.getUser(record.getUserId());
@@ -203,6 +211,7 @@ public class UserRewardFacade extends PaySupport {
         record.setOperator(operator);
         record.setRemark(remark);
         userCheatRecordService.update(record);
+        userCheatOperateLogService.insert(id, operator, remark, message, CheatOperateStatus.KEEP);
         User user = userService.getUser(record.getUserId());
         yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
     }
