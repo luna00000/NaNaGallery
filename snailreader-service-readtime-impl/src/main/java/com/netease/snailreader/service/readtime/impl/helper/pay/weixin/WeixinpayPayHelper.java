@@ -14,23 +14,20 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.common.component.pay.weixin.IWeixinpayConfig;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayPay;
 import com.netease.snailreader.common.component.pay.weixin.WeixinpayRequest;
-import com.netease.snailreader.service.account.api.AccountService;
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
+import com.netease.snailreader.service.readtime.impl.business.adapter.UserRewardAdapter;
 import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserService;
-import com.netease.snailreader.service.readtime.impl.business.service.reward.UserRewardCashOutTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdContractService;
 import com.netease.snailreader.service.readtime.impl.business.service.withhold.UserWithholdGoodService;
-import com.netease.snailreader.service.readtime.impl.business.support.TransactionSupport;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayContract;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.RefundStatus;
-import com.netease.snailreader.service.readtime.impl.constant.reward.CashOutStatus;
-import com.netease.snailreader.service.readtime.impl.constant.reward.IdentityStatus;
+import com.netease.snailreader.service.readtime.impl.constant.reward.WeiXinRemitErrCode;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.User;
@@ -68,16 +65,10 @@ public class WeixinpayPayHelper implements PayHelper {
     private RefundTradeService refundTradeService;
 
     @Autowired
-    private UserRewardCashOutTradeService userRewardCashOutTradeService;
-
-    @Autowired
-    private AccountService accountService;
-
-    @Autowired
     private RabbitTemplate rabbitTemplate;
 
     @Autowired
-    private TransactionSupport transactionSupport;
+    private UserRewardAdapter userRewardAdapter;
 
     @Override
     public boolean support(PayMethod payMethod) {
@@ -190,15 +181,10 @@ public class WeixinpayPayHelper implements PayHelper {
             throw new IllegalArgumentException(result.get("return_msg"));
         }
         if ("FAIL".equalsIgnoreCase(result.get("result_code"))) {
-            //业务处理失败，若为实名认证失败，更新提现状态与实名认证状态，否则抛异常
-            if ("NAME_MISMATCH".equalsIgnoreCase(result.get("err_code"))) {
-                cashOutTrade.setStatus(CashOutStatus.DENY);
-                cashOutTrade.setOperator(operator);
-                cashOutTrade.setRemark("姓名校验不通过");
-                transactionSupport.doWithTransaction(() -> {
-                    userRewardCashOutTradeService.updateCacheOut(cashOutTrade);
-                    accountService.updateIdentityStatus(cashOutTrade.getUserId(), IdentityStatus.Fail.getIntValue());
-                });
+            //业务处理失败，若为实名认证失败，或者微信未实名，更新提现状态与实名认证状态，否则抛异常
+            WeiXinRemitErrCode errCode = WeiXinRemitErrCode.parse(result.get("err_code"));
+            if (errCode != null) {
+                userRewardAdapter.cashOutFail(cashOutTrade, operator, errCode);
                 return false;
             } else {
                 throw new IllegalStateException(result.get("err_code_des"));

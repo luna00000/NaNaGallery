@@ -13,6 +13,8 @@ public class CommonConstants {
 
     public static final String NOS_BASE_URL = "https://easyreadfs.nosdn.127.net/";
 
+    public static final String APP_SCHEME = "nesnailreader://";
+
     /**
      * mode环境：online/pre/test/dev
      */
