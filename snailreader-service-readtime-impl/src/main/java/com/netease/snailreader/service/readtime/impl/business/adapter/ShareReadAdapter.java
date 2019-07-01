@@ -33,17 +33,29 @@ public class ShareReadAdapter {
 
     public void addReadLogs(long userId, List<ReadLog> readLogs) {
         Set<Long> bookIds = new HashSet<>();
+        Set<Long> shareReadIds = new HashSet<>();
         for (ReadLog readLog : readLogs) {
-            bookIds.add(readLog.getBookId());
+            if (readLog.getShareReadId() > 0) {
+                shareReadIds.add(readLog.getShareReadId());
+            } else {
+                bookIds.add(readLog.getBookId());
+            }
         }
-        Map<Long, ShareReadRecord> shareReadRecordMap = shareReadRecordService.getEffectiveRecordMap(userId, bookIds);
+        Map<Long, ShareReadRecord> shareReadRecordMap = shareReadRecordService.getRecordMap(userId, shareReadIds);
+        Map<Long, ShareReadRecord> bookShareReadRecordMap = shareReadRecordService
+                .getEffectiveRecordMap(userId, bookIds);
 
-        if (shareReadRecordMap.isEmpty()) {
+        if (shareReadRecordMap.isEmpty() && bookShareReadRecordMap.isEmpty()) {
             return;
         }
 
         for (ReadLog readLog : readLogs) {
-            ShareReadRecord shareReadRecord = shareReadRecordMap.get(readLog.getBookId());
+            ShareReadRecord shareReadRecord;
+            if (readLog.getShareReadId() > 0) {
+                shareReadRecord = shareReadRecordMap.get(readLog.getShareReadId());
+            } else {
+                shareReadRecord = bookShareReadRecordMap.get(readLog.getBookId());
+            }
             if (shareReadRecord != null) {
                 shareReadDataService.addReadLog(shareReadRecord, readLog);
             }

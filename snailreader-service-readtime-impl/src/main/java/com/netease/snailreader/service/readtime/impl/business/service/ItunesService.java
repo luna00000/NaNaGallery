@@ -9,6 +9,7 @@ import java.util.Map;
 
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.client.HttpClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.netease.snailreader.common.component.http.HttpClientService;
 import com.netease.snailreader.common.component.http.httpclient.CachedHttpResponse;
+import com.netease.snailreader.common.component.http.httpclient.HttpClientUtil;
 import com.netease.snailreader.common.component.http.httpclient.PrepareRequest;
 import com.netease.snailreader.common.component.nos.NosService;
 import com.netease.snailreader.common.component.nos.PutObject;
@@ -48,12 +50,17 @@ public class ItunesService {
             CommonConfig.DEV_MODE ? "com.netease.demo.SnailReader" : "com.netease.SnailReader";
 
     @Autowired
-    @Qualifier("httpClientReadService")
-    private HttpClientService httpClientService;
-
-    @Autowired
     @Qualifier("publicNosService")
     private NosService nosService;
+
+    private HttpClientService httpClientService;
+
+    public ItunesService() {
+        HttpClient httpClient = HttpClientUtil
+                .makeHttpClient(null, null, null, null, null, null, 100, 10, 15, 3, true, true, true);
+        httpClientService = new HttpClientService();
+        httpClientService.setHttpClient(httpClient);
+    }
 
     public ReceiptInfo verifyReceipt(String receipt, boolean sandbox) throws Exception {
         String url = sandbox ? URL_RECEIPT_VERIFY_SANDBOX : URL_RECEIPT_VERIFY;
