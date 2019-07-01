@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.time.DateUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +45,7 @@ import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
+import com.netease.snailreader.service.readtime.impl.entity.ExpireReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.OutTrade;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeGrant;
@@ -155,6 +157,17 @@ public class ReadTimeServiceImpl implements ReadTimeService {
         if (days > 0) {
             readTimeFacade.addDeadLineReadTime(userId, days, gainWay, nowTime, relatedId, platform, null);
         } else {
+            ExpireReadTime expireReadTime = expireReadTimeService.getExpireReadTime(userId, true);
+            if (expireReadTime == null) {
+                logger.warn("can not find expireReadTime for user, task : {}, userId : {}", taskId, userId);
+                return;
+            }
+            long startTime = expireReadTime.getExpireTime();
+            long endTime = startTime + days * DateUtils.MILLIS_PER_DAY;
+            if (endTime < 0) {
+                logger.warn("error take back readTime day count, task : {}, userId : {}", taskId, userId);
+                return;
+            }
             readTimeFacade.takeBackDeadLineReadTime(userId, -days, gainWay, nowTime, relatedId, platform, null);
         }
         if (StringUtils.isNotBlank(message)) {

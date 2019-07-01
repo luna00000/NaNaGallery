@@ -4,7 +4,7 @@
     <parent>
         <groupId>com.netease.snailreader</groupId>
         <artifactId>snailreader-service-readtime</artifactId>
-        <version>1.2.1</version>
+        <version>1.2.2-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>snailreader-service-readtime-impl</artifactId>
@@ -44,6 +44,11 @@
             <groupId>com.netease.snailreader</groupId>
             <artifactId>snailreader-service-common-api</artifactId>
             <version>1.0.5</version>
+        </dependency>
+        <dependency>
+            <groupId>com.netease.snailreader</groupId>
+            <artifactId>snailreader-service-account-api</artifactId>
+            <version>1.1.5</version>
         </dependency>
 
         <!-- RPC -->
@@ -134,7 +139,7 @@
         <dependency>
             <groupId>com.netease.snailreader</groupId>
             <artifactId>snailreader-common</artifactId>
-            <version>1.5.8</version>
+            <version>1.6.0</version>
             <exclusions>
                 <exclusion>
                     <groupId>*</groupId>

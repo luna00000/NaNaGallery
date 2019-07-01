@@ -62,6 +62,9 @@ public class ReadLog implements Serializable {
     @JsonIgnore
     private long freeLocationId;
 
+    @SqlIgnore
+    private long shareReadId = 0L;
+
     public long getId() {
         return id;
     }
@@ -221,6 +224,14 @@ public class ReadLog implements Serializable {
 
     public void setFreeLocationId(long freeLocationId) {
         this.freeLocationId = freeLocationId;
+    }
+
+    public long getShareReadId() {
+        return shareReadId;
+    }
+
+    public void setShareReadId(long shareReadId) {
+        this.shareReadId = shareReadId;
     }
 
     /**

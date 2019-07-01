@@ -17,6 +17,7 @@ import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
+import com.netease.snailreader.service.readtime.impl.entity.reward.UserRewardCashOutTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
 /**
@@ -63,6 +64,11 @@ public class MeizuPayHelper implements PayHelper {
 
     @Override
     public boolean refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public boolean remit(UserRewardCashOutTrade cashOutTrade, PayMethod payMethod, String realName, String operator) {
         throw new UnsupportedOperationException();
     }
 }
