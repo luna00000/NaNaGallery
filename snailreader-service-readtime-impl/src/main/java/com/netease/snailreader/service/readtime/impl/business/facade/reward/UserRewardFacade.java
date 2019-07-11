@@ -239,20 +239,21 @@ public class UserRewardFacade extends PaySupport {
     }
 
     public boolean passCashOut(long id, String realName, String operator) {
-        String lockKey = keymaker.make("passCashOut", id);
+        UserRewardCashOutTrade trade = userRewardCashOutTradeService.getById(id);
+        if (trade == null) {
+            return false;
+        }
+        String lockKey = keymaker.make("passCashOut", trade.getUserId());
         if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.error("get passCashOut lock error for id : {}", id);
             return false;
         }
         try {
-            UserRewardCashOutTrade trade = userRewardCashOutTradeService.getById(id);
-            if (trade == null) {
-                return false;
-            }
             if (trade.getStatus() != CashOutStatus.PENDING) {
                 return false;
             }
-            if (localUserRewardService.getBalance(trade.getUserId(), false) - trade.getMoney() < 0) {
+            if (localUserRewardService.getBalance(trade.getUserId(), false) -
+                userRewardCashOutTradeService.pendingMoney(trade.getUserId()) < 0) {
                 throw new IllegalStateException("lack balance for cash out");
             }
             PayMethod payMethod = PayMethod.parse(trade.getPayMethod());
