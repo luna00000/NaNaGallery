@@ -25,8 +25,10 @@ public class PayRequest implements Serializable {
 
     private int totalMoney;
 
+    private String relatedId;
+
     private String notifyUrl;
-    
+
     private String clientPlatform;
 
     private String deviceId;
@@ -142,6 +144,15 @@ public class PayRequest implements Serializable {
 
     public PayRequest setIp(String ip) {
         this.ip = ip;
+        return this;
+    }
+
+    public String getRelatedId() {
+        return relatedId;
+    }
+
+    public PayRequest setRelatedId(String relatedId) {
+        this.relatedId = relatedId;
         return this;
     }
 

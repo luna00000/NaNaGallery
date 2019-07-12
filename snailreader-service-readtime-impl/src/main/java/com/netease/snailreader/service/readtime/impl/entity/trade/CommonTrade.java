@@ -103,6 +103,7 @@ public class CommonTrade implements PayTrade, Serializable {
         trade.setTradeStatus(TradeStatus.UNPAID);
         trade.setPayMethod(PayMethod.parse(request.getPayMethod()));
         trade.setTradeType(tradeType);
+        trade.setRelatedId(request.getRelatedId());
         trade.setCreateTime(time);
         trade.setAttachInfo(null);
         trade.setChannelId(request.getChannelId());
