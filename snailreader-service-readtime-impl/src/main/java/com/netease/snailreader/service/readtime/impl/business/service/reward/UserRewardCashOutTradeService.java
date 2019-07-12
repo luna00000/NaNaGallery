@@ -15,7 +15,7 @@ import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.reward.CashOutStatus;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.reward.UserRewardCashOutTradeMapper;
 import com.netease.snailreader.service.readtime.impl.entity.reward.UserRewardCashOutTrade;
-import com.netease.snailreader.service.readtime.impl.entity.trade.TradeType;
+import com.netease.snailreader.service.readtime.impl.constant.TradeType;
 import com.netease.snailreader.service.readtime.impl.util.TradeUtil;
 
 @Service

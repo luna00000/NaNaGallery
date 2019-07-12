@@ -7,6 +7,7 @@ import com.netease.snailreader.service.readtime.api.entity.pay.OutBuyRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.constant.TradeType;
 import com.netease.snailreader.service.readtime.impl.entity.OutTrade;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.util.TradeUtil;
