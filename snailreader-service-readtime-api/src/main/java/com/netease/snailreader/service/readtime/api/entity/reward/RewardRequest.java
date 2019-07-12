@@ -18,6 +18,8 @@ public class RewardRequest implements Serializable {
     private String relatedId;
 
     private int gainMoney;
+    
+    private String gainWay;
 
     private int dayTime;
 
@@ -27,71 +29,89 @@ public class RewardRequest implements Serializable {
         return userId;
     }
 
-    public void setUserId(long userId) {
+    public RewardRequest setUserId(long userId) {
         this.userId = userId;
+        return this;
     }
 
     public long getRelateUserId() {
         return relateUserId;
     }
 
-    public void setRelateUserId(long relateUserId) {
+    public RewardRequest setRelateUserId(long relateUserId) {
         this.relateUserId = relateUserId;
+        return this;
     }
 
     public long getBookId() {
         return bookId;
     }
 
-    public void setBookId(long bookId) {
+    public RewardRequest setBookId(long bookId) {
         this.bookId = bookId;
+        return this;
     }
 
     public String getSourceType() {
         return sourceType;
     }
 
-    public void setSourceType(String sourceType) {
+    public RewardRequest setSourceType(String sourceType) {
         this.sourceType = sourceType;
+        return this;
     }
 
     public String getSourceId() {
         return sourceId;
     }
 
-    public void setSourceId(String sourceId) {
+    public RewardRequest setSourceId(String sourceId) {
         this.sourceId = sourceId;
+        return this;
     }
 
     public String getRelatedId() {
         return relatedId;
     }
 
-    public void setRelatedId(String relatedId) {
+    public RewardRequest setRelatedId(String relatedId) {
         this.relatedId = relatedId;
+        return this;
     }
 
     public int getGainMoney() {
         return gainMoney;
     }
 
-    public void setGainMoney(int gainMoney) {
+    public RewardRequest setGainMoney(int gainMoney) {
         this.gainMoney = gainMoney;
+        return this;
+    }
+
+    public String getGainWay() {
+        return gainWay;
+    }
+
+    public RewardRequest setGainWay(String gainWay) {
+        this.gainWay = gainWay;
+        return this;
     }
 
     public int getDayTime() {
         return dayTime;
     }
 
-    public void setDayTime(int dayTime) {
+    public RewardRequest setDayTime(int dayTime) {
         this.dayTime = dayTime;
+        return this;
     }
 
     public long getCreateTime() {
         return createTime;
     }
 
-    public void setCreateTime(long createTime) {
+    public RewardRequest setCreateTime(long createTime) {
         this.createTime = createTime;
+        return this;
     }
 }

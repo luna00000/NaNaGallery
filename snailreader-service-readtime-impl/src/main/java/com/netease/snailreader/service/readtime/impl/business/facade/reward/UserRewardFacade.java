@@ -108,6 +108,22 @@ public class UserRewardFacade extends PaySupport {
     }
 
     @Transactional(rollbackFor = Exception.class)
+    public boolean addRewards(List<RewardRequest> requests) {
+        for (RewardRequest request : requests) {
+            UserRewardGainWay gainWay = UserRewardGainWay.parse(request.getGainWay());
+            if (gainWay == null) {
+                throw new IllegalStateException("gainWay needed");
+            }
+            UserRewardRecord rewardRecord = new UserRewardRecord();
+            BeanUtil.copyProperties(rewardRecord, request);
+            userRewardRecordService.insert(rewardRecord);
+            localUserRewardService.addRewardBalance(request.getUserId(), request.getGainMoney(), gainWay,
+                                                    String.valueOf(rewardRecord.getId()));
+        }
+        return true;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
     public boolean addBookReward(long userId, int dayTime) {
         String lockKey = keymaker.make("addBookReward", userId + "#" + dayTime);
         if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {

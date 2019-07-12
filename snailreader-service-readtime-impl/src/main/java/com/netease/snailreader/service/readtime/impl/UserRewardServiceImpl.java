@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl;
 
 import java.io.IOException;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,11 @@ public class UserRewardServiceImpl implements UserRewardService {
     @Override
     public boolean addShareReadReward(RewardRequest rewardRequest) {
         return userRewardFacade.addShareReadReward(rewardRequest);
+    }
+
+    @Override
+    public boolean addRewards(List<RewardRequest> requests) {
+        return false;
     }
 
     @Override
