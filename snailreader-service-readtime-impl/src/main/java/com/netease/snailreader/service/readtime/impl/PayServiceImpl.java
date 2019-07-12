@@ -130,6 +130,12 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     }
 
     @Override
+    public PayInfo getPayParamsV3(PayRequest request) throws ReadTimeServiceException {
+        PayTrade payTrade = generatePayTrade(request);
+        return getPayParams(payTrade, null, request.getNotifyUrl(), request.getExtraMap());
+    }
+
+    @Override
     public PayInfo getPayUrlV3(PayUrlRequest request) {
         PayTrade payTrade = generatePayTrade(request);
         if (StringUtils.isNotEmpty(request.getReturnUrl())) {

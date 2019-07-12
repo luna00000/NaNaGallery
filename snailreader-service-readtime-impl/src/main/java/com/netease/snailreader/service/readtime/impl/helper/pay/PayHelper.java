@@ -4,6 +4,7 @@ import java.util.Map;
 
 import com.netease.snailreader.service.readtime.api.entity.pay.Good;
 import com.netease.snailreader.service.readtime.api.entity.pay.MallPayRequest;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayRequest;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
@@ -24,5 +25,5 @@ public interface PayHelper {
 
     boolean refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney);
 
-    boolean remit(UserRewardCashOutTrade cashOutTrade,PayMethod payMethod, String realName, String operator);
+    boolean remit(UserRewardCashOutTrade cashOutTrade, PayMethod payMethod, String realName, String operator);
 }

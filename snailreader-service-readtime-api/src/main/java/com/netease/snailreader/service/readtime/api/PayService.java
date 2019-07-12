@@ -121,6 +121,13 @@ public interface PayService {
                         Map<String, String> extraMap) throws ReadTimeServiceException;
 
     /**
+     * 创建订单并获取支付参数
+     *
+     * @return 支付信息
+     */
+    PayInfo getPayParamsV3(PayRequest request) throws ReadTimeServiceException;
+
+    /**
      * 创建订单并获取支付链接信息
      *
      * @return 支付信息
