@@ -40,7 +40,7 @@ public class UserRewardServiceImpl implements UserRewardService {
 
     @Override
     public boolean addRewards(List<RewardRequest> requests) {
-        return false;
+        return userRewardFacade.addRewards(requests);
     }
 
     @Override

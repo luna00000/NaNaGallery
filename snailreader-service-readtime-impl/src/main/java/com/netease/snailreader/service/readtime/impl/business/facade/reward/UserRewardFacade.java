@@ -114,6 +114,13 @@ public class UserRewardFacade extends PaySupport {
             if (gainWay == null) {
                 throw new IllegalStateException("gainWay needed");
             }
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", request.getUserId())
+                                              .andEquals("sourceType", request.getSourceType())
+                                              .andEquals("sourceId", request.getSourceId())
+                                              .andEquals("relatedId", request.getRelatedId());
+            if (userRewardRecordService.count(sqlQuery) > 0) {
+                return false;
+            }
             UserRewardRecord rewardRecord = new UserRewardRecord();
             BeanUtil.copyProperties(rewardRecord, request);
             userRewardRecordService.insert(rewardRecord);
