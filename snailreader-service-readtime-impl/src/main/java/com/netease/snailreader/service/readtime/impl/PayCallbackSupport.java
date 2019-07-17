@@ -18,6 +18,7 @@ import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackR
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
+import com.netease.snailreader.service.readtime.impl.business.facade.CommonTradeFacade;
 import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
 import com.netease.snailreader.service.readtime.impl.business.facade.RechargeFacade;
@@ -116,6 +117,9 @@ public class PayCallbackSupport extends PaySupport {
 
     @Autowired
     private CommonTradeService commonTradeService;
+
+    @Autowired
+    private CommonTradeFacade commonTradeFacade;
 
     @SuppressWarnings("unchecked")
     public PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException {
@@ -454,7 +458,7 @@ public class PayCallbackSupport extends PaySupport {
             logger.error("trade money mismatch, tradeNo:{}", notify.getTradeNo());
             return result;
         }
-        commonTradeService.updateCommonTradeAsPaid(trade, notify.getTransactionId(), notify.getPayTime());
+        commonTradeFacade.updateCommonTradeAsPaid(trade, notify.getTransactionId(), notify.getPayTime());
         return result.setSuccess(true).setReturnMsg(successMsg);
     }
 }

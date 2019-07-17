@@ -3,11 +3,9 @@ package com.netease.snailreader.service.readtime.impl.business.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
-import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.CommonTradeMapper;
 import com.netease.snailreader.service.readtime.impl.entity.trade.CommonTrade;
@@ -37,7 +35,11 @@ public class CommonTradeService {
         return commonTradeMapper.selectOne(sqlQuery);
     }
 
-    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "commontrade.paid", body = "#trade.id")
+    /**
+     * 勿直接调用
+     *
+     * @see com.netease.snailreader.service.readtime.impl.business.facade.CommonTradeFacade#updateCommonTradeAsPaid(CommonTrade, String, long)
+     */
     public void updateCommonTradeAsPaid(CommonTrade trade, String transactionId, long payTime) {
         SqlUpdate sqlUpdate = new SqlUpdate().setLiteral("payTime", payTime).setLiteral("outTradeNo", transactionId)
                                              .setLiteral("tradeStatus", TradeStatus.PAID.getIntValue())
