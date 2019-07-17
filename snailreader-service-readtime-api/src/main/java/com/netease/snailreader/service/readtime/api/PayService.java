@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
+import com.netease.snailreader.service.readtime.api.entity.pay.AppleIapCallbackRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
@@ -145,39 +146,20 @@ public interface PayService {
      * @param userId         提交验证的用户id
      * @param clientPlatform 提交验证的客户端平台
      * @param deviceId       提交验证客户端设备id
-     * @param ip             提交验证的客户端ip
-     * @return 凭证包含的transactionIds
-     */
-    List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
-                                  String ip) throws ReadTimeServiceException;
-
-    /**
-     * 苹果iap回调验证
-     *
-     * @param receipt        iap凭证
-     * @param userId         提交验证的用户id
-     * @param clientPlatform 提交验证的客户端平台
-     * @param deviceId       提交验证客户端设备id
-     * @param channelId      发送的客户端渠道id
-     * @param ip             提交验证的客户端ip
-     * @return 凭证包含的transactionIds
-     */
-    List<String> appleIapCallbackV2(String receipt, long userId, String clientPlatform, String deviceId,
-                                    String channelId, String ip) throws ReadTimeServiceException;
-
-    /**
-     * 苹果iap回调验证
-     *
-     * @param receipt        iap凭证
-     * @param userId         提交验证的用户id
-     * @param clientPlatform 提交验证的客户端平台
-     * @param deviceId       提交验证客户端设备id
      * @param channelId      发送的客户端渠道id
      * @param ip             提交验证的客户端ip
      * @return 凭证的相关信息
      */
     IapReceiptInfo appleIapCallbackV3(String receipt, long userId, String clientPlatform, String deviceId,
                                       String channelId, String ip) throws ReadTimeServiceException;
+
+    /**
+     * 苹果iap回调验证
+     *
+     * @param request 回调请求
+     * @return 凭证的相关信息
+     */
+    IapReceiptInfo appleIapCallback(AppleIapCallbackRequest request) throws ReadTimeServiceException;
 
     /**
      * 苹果iap交易结束（已经结束掉的交易，客户端后续不会再上报凭证）

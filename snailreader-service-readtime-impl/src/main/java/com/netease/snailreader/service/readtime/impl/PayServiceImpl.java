@@ -23,6 +23,7 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.uri.UriBuilder;
 import com.netease.snailreader.service.readtime.api.PayService;
+import com.netease.snailreader.service.readtime.api.entity.pay.AppleIapCallbackRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
@@ -46,6 +47,7 @@ import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.PayInspire;
+import com.netease.snailreader.service.readtime.impl.entity.PayInspireConfig;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
@@ -165,24 +167,24 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     }
 
     @Override
-    public List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
-                                         String ip) throws ReadTimeServiceException {
-        return appleIapCallbackV2(receipt, userId, clientPlatform, deviceId, null, ip);
-    }
-
-    @Override
-    public List<String> appleIapCallbackV2(String receipt, long userId, String clientPlatform, String deviceId,
-                                           String channelId, String ip) throws ReadTimeServiceException {
-        IapReceiptInfo info = appleIapCallbackV3(receipt, userId, clientPlatform, deviceId, channelId, ip);
-        return info == null ? null : info.getTransactionIds();
-    }
-
-    @Override
     public IapReceiptInfo appleIapCallbackV3(String receipt, long userId, String clientPlatform, String deviceId,
                                              String channelId, String ip) throws ReadTimeServiceException {
+        AppleIapCallbackRequest request = new AppleIapCallbackRequest();
+        request.setReceipt(receipt);
+        request.setUserId(userId);
+        request.setClientPlatform(clientPlatform);
+        request.setDeviceId(deviceId);
+        request.setChannelId(channelId);
+        request.setIp(ip);
+        return appleIapCallback(request);
+    }
+
+    @Override
+    public IapReceiptInfo appleIapCallback(AppleIapCallbackRequest request) throws ReadTimeServiceException {
         ItunesService.ReceiptInfo receiptInfo = super
-                .appleIapCallback(receipt, userId, clientPlatform, deviceId, channelId, ip);
-        return toIapReceiptInfo(receipt, receiptInfo);
+                .appleIapCallback(request.getReceipt(), request.getUserId(), request.getClientPlatform(),
+                                  request.getDeviceId(), request.getChannelId(), request.getIp());
+        return toIapReceiptInfo(request.getReceipt(), receiptInfo);
     }
 
     @Override
@@ -231,61 +233,6 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
             throw new ReadTimeServiceException("verify receipt error, message:" + e.getMessage());
         }
         return toIapReceiptInfo(receipt, receiptInfo);
-    }
-
-    @Override
-    public long getAppleIapExpireTime(long userId) throws ReadTimeServiceException {
-        List<IapBind> iapBinds = iapBindService.getIapBinds(userId);
-        if (CollectionUtils.isEmpty(iapBinds)) {
-            return 0;
-        }
-        return iapBinds.get(0).getExpireTime();
-    }
-
-    @Override
-    public WithholdInfo getWithholdInfo(long userId) throws ReadTimeServiceException {
-        return contractFacade.getWithholdInfo(userId);
-    }
-
-    @Override
-    @Transactional
-    public boolean refund(RefundRequest refundRequest) {
-        PayMethod payMethod = PayMethod.parse(refundRequest.getPayMethod());
-        if (payMethod == null) {
-            throw new IllegalStateException("payMethod not found");
-        }
-        RefundTrade refundTrade = RefundTrade.newInstance(refundRequest, payMethod.getPayPlatform().getStringValue());
-        refundTradeService.insert(refundTrade);
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
-            @Override
-            public void afterCommit() {
-                Map<String, String> messageMap = new HashMap<>(3);
-                messageMap.put("refundNo", refundTrade.getRefundNo());
-                messageMap.put("payMethod", payMethod.getStringValue());
-                messageMap.put("totalMoney", String.valueOf(refundRequest.getTotalMoney()));
-                rabbitTemplate.convertAndSend(CommonConfig.MQ.DEFAULT_EXCHANGE, "pay.common.refund", messageMap);
-            }
-        });
-        return true;
-    }
-
-    @Override
-    public String weixinpayRefundCallback(String content) {
-        return super.weixinpayRefundCallback(content);
-    }
-
-    @Override
-    public void refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney) {
-        PayHelper payHelper = getPayHelper(payMethod);
-        try {
-            boolean result = payHelper.refund(refundTrade, payMethod, totalMoney);
-            if (!result) {
-                throw new IllegalStateException("refund request return failed, refundNo: " + refundTrade.getRefundNo());
-            }
-        } catch (Exception e) {
-            logger.error("refund error", e);
-            throw new RuntimeException(e);
-        }
     }
 
     private IapReceiptInfo toIapReceiptInfo(String receipt, ItunesService.ReceiptInfo receiptInfo) {
@@ -346,6 +293,61 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     }
 
     @Override
+    public long getAppleIapExpireTime(long userId) throws ReadTimeServiceException {
+        List<IapBind> iapBinds = iapBindService.getIapBinds(userId);
+        if (CollectionUtils.isEmpty(iapBinds)) {
+            return 0;
+        }
+        return iapBinds.get(0).getExpireTime();
+    }
+
+    @Override
+    public WithholdInfo getWithholdInfo(long userId) throws ReadTimeServiceException {
+        return contractFacade.getWithholdInfo(userId);
+    }
+
+    @Override
+    @Transactional
+    public boolean refund(RefundRequest refundRequest) {
+        PayMethod payMethod = PayMethod.parse(refundRequest.getPayMethod());
+        if (payMethod == null) {
+            throw new IllegalStateException("payMethod not found");
+        }
+        RefundTrade refundTrade = RefundTrade.newInstance(refundRequest, payMethod.getPayPlatform().getStringValue());
+        refundTradeService.insert(refundTrade);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
+            @Override
+            public void afterCommit() {
+                Map<String, String> messageMap = new HashMap<>(3);
+                messageMap.put("refundNo", refundTrade.getRefundNo());
+                messageMap.put("payMethod", payMethod.getStringValue());
+                messageMap.put("totalMoney", String.valueOf(refundRequest.getTotalMoney()));
+                rabbitTemplate.convertAndSend(CommonConfig.MQ.DEFAULT_EXCHANGE, "pay.common.refund", messageMap);
+            }
+        });
+        return true;
+    }
+
+    @Override
+    public String weixinpayRefundCallback(String content) {
+        return super.weixinpayRefundCallback(content);
+    }
+
+    @Override
+    public void refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney) {
+        PayHelper payHelper = getPayHelper(payMethod);
+        try {
+            boolean result = payHelper.refund(refundTrade, payMethod, totalMoney);
+            if (!result) {
+                throw new IllegalStateException("refund request return failed, refundNo: " + refundTrade.getRefundNo());
+            }
+        } catch (Exception e) {
+            logger.error("refund error", e);
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
     public PayInspireResult getPayInspire(PayInspireRequest request) {
         String key = keyMaker.make("payInspire", request.getUserId());
         if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
@@ -384,67 +386,22 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
         }
     }
 
-    private static Map<Integer, InspireConfig> configMap = new HashMap<>();
+    private static Map<Integer, PayInspireConfig> configMap = new HashMap<>();
 
     static {
-        configMap.put(7, new InspireConfig(7, 1, 3));
-        configMap.put(30, new InspireConfig(30, 6, 12));
-        configMap.put(180, new InspireConfig(180, 37, 74));
-        configMap.put(365, new InspireConfig(365, 75, 150));
+        configMap.put(7, new PayInspireConfig(7, 1, 3));
+        configMap.put(30, new PayInspireConfig(30, 6, 12));
+        configMap.put(180, new PayInspireConfig(180, 37, 74));
+        configMap.put(365, new PayInspireConfig(365, 75, 150));
     }
 
     private PayInspire newPayInspire(PayInspireRequest request) {
         ReadTimeGood good = request.getGood();
-        InspireConfig config = configMap.get(good.getDays());
+        PayInspireConfig config = configMap.get(good.getDays());
         if (config == null) {
             return null;
         }
         int coins = config.randomCoins();
         return PayInspire.newInstance(request.getUserId(), request.getPlatform(), good.getGoodId(), coins);
-    }
-
-    private static class InspireConfig {
-        private int days;
-
-        private int minCoins;
-
-        private int maxCoins;
-
-        public InspireConfig() {
-        }
-
-        public InspireConfig(int days, int minCoins, int maxCoins) {
-            this.days = days;
-            this.minCoins = minCoins;
-            this.maxCoins = maxCoins;
-        }
-
-        public int getDays() {
-            return days;
-        }
-
-        public void setDays(int days) {
-            this.days = days;
-        }
-
-        public int getMinCoins() {
-            return minCoins;
-        }
-
-        public void setMinCoins(int minCoins) {
-            this.minCoins = minCoins;
-        }
-
-        public int getMaxCoins() {
-            return maxCoins;
-        }
-
-        public void setMaxCoins(int maxCoins) {
-            this.maxCoins = maxCoins;
-        }
-
-        public int randomCoins() {
-            return RandomUtils.nextInt(getMaxCoins() - getMinCoins()) + getMinCoins();
-        }
     }
 }

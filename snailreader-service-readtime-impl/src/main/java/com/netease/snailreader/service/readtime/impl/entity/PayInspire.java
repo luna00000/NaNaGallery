@@ -27,6 +27,8 @@ public class PayInspire implements Serializable {
 
     private int status;
 
+    private String relatedId;
+
     public long getId() {
         return id;
     }
@@ -97,6 +99,14 @@ public class PayInspire implements Serializable {
 
     public void setStatus(int status) {
         this.status = status;
+    }
+
+    public String getRelatedId() {
+        return relatedId;
+    }
+
+    public void setRelatedId(String relatedId) {
+        this.relatedId = relatedId;
     }
 
     public static PayInspire newInstance(long userId, String platform, long goodId, int coins) {

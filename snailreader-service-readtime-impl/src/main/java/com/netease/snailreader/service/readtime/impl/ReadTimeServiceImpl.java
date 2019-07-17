@@ -23,6 +23,7 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.ReadTimeService;
+import com.netease.snailreader.service.readtime.api.entity.pay.BuyReadTimeRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.OutBuyRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
@@ -241,17 +242,29 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     }
 
     @Override
-    public void buy(final long userId, final ReadTimeGood good, final String platform, final String deviceId,
-                    final boolean isUnlock, final boolean autoBuy) throws ReadTimeServiceException {
+    public void buy(long userId, ReadTimeGood good, String platform, String deviceId, boolean isUnlock,
+                    boolean autoBuy) throws ReadTimeServiceException {
+        BuyReadTimeRequest request = new BuyReadTimeRequest();
+        request.setUserId(userId);
+        request.setGood(good);
+        request.setPlatform(platform);
+        request.setDeviceId(deviceId);
+        request.setUnlock(isUnlock);
+        request.setAutoBuy(autoBuy);
+        buy(request);
+    }
+
+    @Override
+    public void buy(BuyReadTimeRequest request) throws ReadTimeServiceException {
         ReadTimeGainWay readTimeGainWay = ReadTimeGainWay.BALANCE_BUY;
-        if (isUnlock) {
-            readTimeGainWay = autoBuy ? ReadTimeGainWay.AUTO_UNLOCK_BUY : ReadTimeGainWay.UNLOCK_BUY;
-        }
         UserBalanceGainWay balanceGainWay = UserBalanceGainWay.BUY_READ_TIME;
-        if (isUnlock) {
-            balanceGainWay = autoBuy ? UserBalanceGainWay.AUTO_UNLOCK_READ_TIME : UserBalanceGainWay.UNLOCK_READ_TIME;
+        if (request.isUnlock()) {
+            readTimeGainWay = request.isAutoBuy() ? ReadTimeGainWay.AUTO_UNLOCK_BUY : ReadTimeGainWay.UNLOCK_BUY;
+            balanceGainWay = request.isAutoBuy() ? UserBalanceGainWay.AUTO_UNLOCK_READ_TIME
+                                                 : UserBalanceGainWay.UNLOCK_READ_TIME;
         }
-        delegate.buyReadTime(userId, good, platform, deviceId, readTimeGainWay, balanceGainWay);
+        delegate.buyReadTime(request.getUserId(), request.getGood(), request.getPlatform(), request.getDeviceId(),
+                             readTimeGainWay, balanceGainWay);
     }
 
     @Override
