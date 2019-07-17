@@ -7,7 +7,9 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang.math.RandomUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.joda.time.DateTime;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -15,12 +17,18 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationAdapter;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.uri.UriBuilder;
 import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayInspireRequest;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayInspireResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.entity.pay.RefundRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
@@ -29,12 +37,15 @@ import com.netease.snailreader.service.readtime.impl.business.facade.ContractFac
 import com.netease.snailreader.service.readtime.impl.business.message.listener.pay.PayMessageListener;
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
+import com.netease.snailreader.service.readtime.impl.business.service.LocalPayInspireService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
+import com.netease.snailreader.service.readtime.impl.entity.PayInspire;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
@@ -44,6 +55,11 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
  */
 @Service
 public class PayServiceImpl extends PayCallbackSupport implements PayService, PayMessageListener {
+
+    private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
+
+    @Autowired
+    private NkvService nkvService;
 
     @Autowired
     private ReadTimeGoodService readTimeGoodService;
@@ -65,6 +81,9 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
 
     @Autowired
     private RabbitTemplate rabbitTemplate;
+
+    @Autowired
+    private LocalPayInspireService localPayInspireService;
 
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
@@ -323,6 +342,109 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
             if (!iapReceiptInfo.isIntroduced()) {
                 iapReceiptInfo.setIntroduced(true);
             }
+        }
+    }
+
+    @Override
+    public PayInspireResult getPayInspire(PayInspireRequest request) {
+        String key = keyMaker.make("payInspire", request.getUserId());
+        if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+            return null;
+        }
+
+        try {
+            DateTime dayZeroTime = new DateTime().withMillisOfDay(0);
+            DateTime fromTime = dayZeroTime.withDayOfWeek(1);
+            DateTime toTime = fromTime.plusDays(7);
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", request.getUserId())
+                                              .andGreaterThanEquals("createTime", fromTime.getMillis())
+                                              .andLessThan("createTime", toTime.getMillis()).orderDesc("createTime");
+            PayInspire oldPayInspire = localPayInspireService.getBySqlQuery(sqlQuery);
+            PayInspire newPayInspire = null;
+            if (oldPayInspire == null) {
+                newPayInspire = newPayInspire(request);
+            } else if (!dayZeroTime.isAfter(oldPayInspire.getCreateTime())) {
+                if (RandomUtils.nextInt(3) == 0) {
+                    newPayInspire = newPayInspire(request);
+                }
+            }
+
+            if (newPayInspire == null) {
+                return null;
+            }
+
+            localPayInspireService.addInspire(newPayInspire);
+            PayInspireResult result = new PayInspireResult();
+            result.setToken(newPayInspire.getToken());
+            result.setGoodId(newPayInspire.getGoodId());
+            result.setCoins(newPayInspire.getCoins());
+            return result;
+        } finally {
+            nkvService.remove(key);
+        }
+    }
+
+    private static Map<Integer, InspireConfig> configMap = new HashMap<>();
+
+    static {
+        configMap.put(7, new InspireConfig(7, 1, 3));
+        configMap.put(30, new InspireConfig(30, 6, 12));
+        configMap.put(180, new InspireConfig(180, 37, 74));
+        configMap.put(365, new InspireConfig(365, 75, 150));
+    }
+
+    private PayInspire newPayInspire(PayInspireRequest request) {
+        ReadTimeGood good = request.getGood();
+        InspireConfig config = configMap.get(good.getDays());
+        if (config == null) {
+            return null;
+        }
+        int coins = config.randomCoins();
+        return PayInspire.newInstance(request.getUserId(), request.getPlatform(), good.getGoodId(), coins);
+    }
+
+    private static class InspireConfig {
+        private int days;
+
+        private int minCoins;
+
+        private int maxCoins;
+
+        public InspireConfig() {
+        }
+
+        public InspireConfig(int days, int minCoins, int maxCoins) {
+            this.days = days;
+            this.minCoins = minCoins;
+            this.maxCoins = maxCoins;
+        }
+
+        public int getDays() {
+            return days;
+        }
+
+        public void setDays(int days) {
+            this.days = days;
+        }
+
+        public int getMinCoins() {
+            return minCoins;
+        }
+
+        public void setMinCoins(int minCoins) {
+            this.minCoins = minCoins;
+        }
+
+        public int getMaxCoins() {
+            return maxCoins;
+        }
+
+        public void setMaxCoins(int maxCoins) {
+            this.maxCoins = maxCoins;
+        }
+
+        public int randomCoins() {
+            return RandomUtils.nextInt(getMaxCoins() - getMinCoins()) + getMinCoins();
         }
     }
 }

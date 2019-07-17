@@ -10,6 +10,8 @@ import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackR
 import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayInspireRequest;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayInspireResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.entity.pay.RefundRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
@@ -222,7 +224,15 @@ public interface PayService {
 
     /**
      * 微信退款回调
+     *
      * @param content 回调xml内容
      */
     String weixinpayRefundCallback(String content);
+
+    /**
+     * 获取支付取消激励信息
+     *
+     * @param request 激励请求
+     */
+    PayInspireResult getPayInspire(PayInspireRequest request);
 }
