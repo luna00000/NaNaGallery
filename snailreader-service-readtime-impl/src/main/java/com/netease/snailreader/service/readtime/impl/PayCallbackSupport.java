@@ -391,8 +391,8 @@ public class PayCallbackSupport extends PaySupport {
     }
 
     public ItunesService.ReceiptInfo appleIapCallback(String receipt, long userId, String clientPlatform,
-                                                      String deviceId, String channelId,
-                                                      String ip) throws ReadTimeServiceException {
+                                                      String deviceId, String channelId, String ip,
+                                                      String giftToken) throws ReadTimeServiceException {
         ItunesService.ReceiptInfo receiptInfo = null;
         try {
             receiptInfo = itunesService.verifyReceipt(receipt, false);
@@ -406,7 +406,7 @@ public class PayCallbackSupport extends PaySupport {
         }
 
         //处理时长订单
-        readTimeFacade.addIapTrades(userId, receiptInfo, clientPlatform, deviceId, channelId, ip);
+        readTimeFacade.addIapTrades(userId, receiptInfo, clientPlatform, deviceId, channelId, ip, giftToken);
         //处理充值订单
         rechargeFacade.addIapTrades(userId, receiptInfo, clientPlatform, deviceId, channelId, ip);
 

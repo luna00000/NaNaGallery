@@ -38,7 +38,7 @@ import com.netease.snailreader.service.readtime.impl.business.facade.ContractFac
 import com.netease.snailreader.service.readtime.impl.business.message.listener.pay.PayMessageListener;
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
-import com.netease.snailreader.service.readtime.impl.business.service.LocalPayInspireService;
+import com.netease.snailreader.service.readtime.impl.business.service.PayInspireService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
@@ -85,7 +85,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     private RabbitTemplate rabbitTemplate;
 
     @Autowired
-    private LocalPayInspireService localPayInspireService;
+    private PayInspireService payInspireService;
 
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
@@ -183,7 +183,8 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     public IapReceiptInfo appleIapCallback(AppleIapCallbackRequest request) throws ReadTimeServiceException {
         ItunesService.ReceiptInfo receiptInfo = super
                 .appleIapCallback(request.getReceipt(), request.getUserId(), request.getClientPlatform(),
-                                  request.getDeviceId(), request.getChannelId(), request.getIp());
+                                  request.getDeviceId(), request.getChannelId(), request.getIp(),
+                                  request.getGiftToken());
         return toIapReceiptInfo(request.getReceipt(), receiptInfo);
     }
 
@@ -361,7 +362,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
             SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", request.getUserId())
                                               .andGreaterThanEquals("createTime", fromTime.getMillis())
                                               .andLessThan("createTime", toTime.getMillis()).orderDesc("createTime");
-            PayInspire oldPayInspire = localPayInspireService.getBySqlQuery(sqlQuery);
+            PayInspire oldPayInspire = payInspireService.getBySqlQuery(sqlQuery);
             PayInspire newPayInspire = null;
             if (oldPayInspire == null) {
                 newPayInspire = newPayInspire(request);
@@ -375,7 +376,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
                 return null;
             }
 
-            localPayInspireService.addInspire(newPayInspire);
+            payInspireService.addInspire(newPayInspire);
             PayInspireResult result = new PayInspireResult();
             result.setToken(newPayInspire.getToken());
             result.setGoodId(newPayInspire.getGoodId());

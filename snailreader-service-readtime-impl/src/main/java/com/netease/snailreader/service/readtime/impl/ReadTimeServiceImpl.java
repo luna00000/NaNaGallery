@@ -33,6 +33,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.ExpireRead
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.OutTradeService;
+import com.netease.snailreader.service.readtime.impl.business.service.PayInspireService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGrantService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserService;
@@ -264,9 +265,10 @@ public class ReadTimeServiceImpl implements ReadTimeService {
                                                  : UserBalanceGainWay.UNLOCK_READ_TIME;
         }
         delegate.buyReadTime(request.getUserId(), request.getGood(), request.getPlatform(), request.getDeviceId(),
-                             readTimeGainWay, balanceGainWay);
+                             readTimeGainWay, balanceGainWay, request.getGiftToken());
     }
 
+    @SuppressWarnings("deprecation")
     @Override
     public void outBuy(String partnerId, String outTradeNo, long userId, int money, int amount, int days, long goodId,
                        long payTime) {
@@ -299,11 +301,15 @@ public class ReadTimeServiceImpl implements ReadTimeService {
         @Autowired
         private OutTradeService outTradeService;
 
+        @Autowired
+        private PayInspireService payInspireService;
+
         @SuppressWarnings("deprecation")
         @Transactional(rollbackFor = Exception.class)
         @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "readtime.buy", body = "#returnValue")
         public Map<String, Object> buyReadTime(long userId, ReadTimeGood good, String platform, String deviceId,
-                                               ReadTimeGainWay readTimeGainWay, UserBalanceGainWay balanceGainWay) {
+                                               ReadTimeGainWay readTimeGainWay, UserBalanceGainWay balanceGainWay,
+                                               String inspireToken) {
             String relatedId = UUID.randomUUID().toString() + "#" + good.getGoodId();
             int days = good.getDays();
             int gainMoney = -good.getMoney();
@@ -324,6 +330,11 @@ public class ReadTimeServiceImpl implements ReadTimeService {
             readTimeTradeService.updateReadTimeTradeAsPaid(trade.getTradeId(), time);
             readTimeFacade.addDeadLineReadTime(userId, days, readTimeGainWay.getIntValue(), time, relatedId, platform,
                                                deviceId);
+
+            //支付激励
+            if (StringUtils.isNotBlank(inspireToken)) {
+                payInspireService.useInspire(userId, inspireToken, trade.getTradeNo());
+            }
 
             Map<String, Object> map = new HashMap<>();
             map.put("userId", userId);

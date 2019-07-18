@@ -109,6 +109,10 @@ public class PayInspire implements Serializable {
         this.relatedId = relatedId;
     }
 
+    public boolean isUsed() {
+        return getStatus() == 1;
+    }
+
     public static PayInspire newInstance(long userId, String platform, long goodId, int coins) {
         PayInspire payInspire = new PayInspire();
         payInspire.setToken(UUID.randomUUID().toString());
