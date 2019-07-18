@@ -70,11 +70,8 @@ public class LocalUserCoinService {
             List<UserCoin> userCoins = userCoinMapper.getUserCoins(userId);
             Map<String, Map<Integer, UserCoin>> result = new HashMap<>();
             for (UserCoin userCoin : userCoins) {
-                Map<Integer, UserCoin> typeCoinMap = result.get(userCoin.getPlatform());
-                if (typeCoinMap == null) {
-                    typeCoinMap = new HashMap<>();
-                    result.put(userCoin.getPlatform(), typeCoinMap);
-                }
+                Map<Integer, UserCoin> typeCoinMap = result
+                        .computeIfAbsent(userCoin.getPlatform(), k -> new HashMap<>());
                 typeCoinMap.put(userCoin.getCoinType(), userCoin);
             }
             return result;

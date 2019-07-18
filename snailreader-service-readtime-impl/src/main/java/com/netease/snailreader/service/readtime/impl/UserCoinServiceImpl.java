@@ -23,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
-import com.netease.snailreader.common.component.adapter.ValueSupplier;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
@@ -354,14 +353,10 @@ public class UserCoinServiceImpl implements UserCoinService {
             final int gainWay = UserCoinGainWay.SHARE_READ_AWARD.getIntValue();
             final String relatedId = String.valueOf(shareReadId);
 
-            int count = nkvService.incrCounter(key, 1, new ValueSupplier<Void, Integer>() {
-                @Override
-                public Integer get(Void key) {
-                    SqlQuery sqlQuery = new SqlQuery();
-                    sqlQuery.whereEquals("UserId", userId).andEquals("GainWay", gainWay)
-                            .andEquals("RelatedId", relatedId);
-                    return localUserCoinService.countRecord(sqlQuery);
-                }
+            int count = nkvService.incrCounter(key, 1, key1 -> {
+                SqlQuery sqlQuery = new SqlQuery();
+                sqlQuery.whereEquals("UserId", userId).andEquals("GainWay", gainWay).andEquals("RelatedId", relatedId);
+                return localUserCoinService.countRecord(sqlQuery);
             });
 
             if (count <= 1) {

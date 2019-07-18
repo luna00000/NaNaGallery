@@ -349,6 +349,10 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     }
 
     @Override
+    public void onPayInspireUsed(PayInspire payInspire) {
+    }
+
+    @Override
     public PayInspireResult getPayInspire(PayInspireRequest request) {
         String key = keyMaker.make("payInspire", request.getUserId());
         if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
@@ -370,6 +374,8 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
                 if (RandomUtils.nextInt(3) == 0) {
                     newPayInspire = newPayInspire(request);
                 }
+            } else if (CommonConfig.DEV_MODE) {
+                newPayInspire = newPayInspire(request);
             }
 
             if (newPayInspire == null) {
