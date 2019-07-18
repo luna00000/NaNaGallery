@@ -370,7 +370,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
             PayInspire newPayInspire = null;
             if (oldPayInspire == null) {
                 newPayInspire = newPayInspire(request);
-            } else if (!dayZeroTime.isAfter(oldPayInspire.getCreateTime())) {
+            } else if (oldPayInspire.getCreateTime() < dayZeroTime.getMillis()) {
                 if (RandomUtils.nextInt(3) == 0) {
                     newPayInspire = newPayInspire(request);
                 }
