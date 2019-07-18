@@ -38,6 +38,7 @@ import com.netease.snailreader.service.readtime.impl.business.facade.ContractFac
 import com.netease.snailreader.service.readtime.impl.business.message.listener.pay.PayMessageListener;
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
+import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
 import com.netease.snailreader.service.readtime.impl.business.service.PayInspireService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
@@ -45,6 +46,8 @@ import com.netease.snailreader.service.readtime.impl.business.service.RefundTrad
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
+import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.PayInspire;
 import com.netease.snailreader.service.readtime.impl.entity.PayInspireConfig;
@@ -86,6 +89,9 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
 
     @Autowired
     private PayInspireService payInspireService;
+
+    @Autowired
+    private LocalUserCoinService localUserCoinService;
 
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
@@ -350,6 +356,26 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
 
     @Override
     public void onPayInspireUsed(PayInspire payInspire) {
+        String key = keyMaker.make("usePayInspire", payInspire.getId());
+        if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+            throw new IllegalStateException("get lock fail");
+        }
+
+        try {
+            long userId = payInspire.getUserId();
+            UserCoinGainWay gainWay = UserCoinGainWay.PAY_INSPIRE;
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("gainWay", gainWay)
+                                              .andEquals("relatedId", payInspire.getRelatedId());
+            if (localUserCoinService.countRecord(sqlQuery) > 0) {
+                return;
+            }
+
+            localUserCoinService.addUserCoins(userId, payInspire.getPlatform(), UserCoinType.FREELY.getIntValue(),
+                                              payInspire.getCoins(), gainWay.getIntValue(), payInspire.getRelatedId(),
+                                              null);
+        } finally {
+            nkvService.remove(key);
+        }
     }
 
     @Override
