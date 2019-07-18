@@ -41,6 +41,7 @@ public class PayInspireService {
 
         payInspire.setStatus(1);
         payInspire.setUpdateTime(System.currentTimeMillis());
+        payInspire.setRelatedId(relatedId);
         SqlUpdate sqlUpdate = new SqlUpdate().setFields("status", "relatedId", "updateTime")
                                              .whereEquals("id", payInspire.getId()).andEquals("status", 0);
         payInspireMapper.update(sqlUpdate, payInspire);
