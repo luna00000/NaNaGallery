@@ -24,6 +24,11 @@ public class PayInspireService {
         return payInspireMapper.selectOne(sqlQuery);
     }
 
+    public PayInspire getInspire(long userId, String token) {
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("token", token);
+        return getBySqlQuery(sqlQuery);
+    }
+
     private final SqlInsert sqlInsert = new SqlInsert().mappingAllFields(PayInspire.class, "id")
                                                        .mappingLiteral("id", "seq");
 
@@ -31,20 +36,13 @@ public class PayInspireService {
         payInspireMapper.insertOne(sqlInsert, payInspire);
     }
 
-    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "payInspire.used", body = "#returnValue.id")
-    public PayInspire useInspire(long userId, String token, String relatedId) {
-        SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("token", token);
-        PayInspire payInspire = getBySqlQuery(sqlQuery);
-        if (payInspire == null || payInspire.isUsed()) {
-            return null;
-        }
-
-        payInspire.setStatus(1);
-        payInspire.setUpdateTime(System.currentTimeMillis());
-        payInspire.setRelatedId(relatedId);
+    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "payInspire.used", body = "#oriInspire.id")
+    public void useInspire(long userId, String token, String relatedId, PayInspire oriInspire) {
+        oriInspire.setStatus(1);
+        oriInspire.setUpdateTime(System.currentTimeMillis());
+        oriInspire.setRelatedId(relatedId);
         SqlUpdate sqlUpdate = new SqlUpdate().setFields("status", "relatedId", "updateTime")
-                                             .whereEquals("id", payInspire.getId()).andEquals("status", 0);
-        payInspireMapper.update(sqlUpdate, payInspire);
-        return payInspire;
+                                             .whereEquals("id", oriInspire.getId()).andEquals("status", 0);
+        payInspireMapper.update(sqlUpdate, oriInspire);
     }
 }

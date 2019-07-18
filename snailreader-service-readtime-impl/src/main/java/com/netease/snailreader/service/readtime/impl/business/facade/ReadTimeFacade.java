@@ -48,6 +48,7 @@ import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.entity.ExpireReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
+import com.netease.snailreader.service.readtime.impl.entity.PayInspire;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
@@ -390,7 +391,12 @@ public class ReadTimeFacade {
 
         //支付激励
         if (StringUtils.isNotBlank(inspireToken)) {
-            payInspireService.useInspire(userId, inspireToken, trade.getTradeNo());
+            PayInspire payInspire = payInspireService.getInspire(userId, inspireToken);
+            if (payInspire != null && !payInspire.isUsed()) {
+                if (good.getDays() == readTimeGoodService.getGood(payInspire.getGoodId()).getDays()) {
+                    payInspireService.useInspire(userId, inspireToken, trade.getTradeNo(), payInspire);
+                }
+            }
         }
 
         return true;

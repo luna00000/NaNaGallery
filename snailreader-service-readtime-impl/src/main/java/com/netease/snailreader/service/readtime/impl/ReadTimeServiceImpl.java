@@ -34,6 +34,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.LocalReadT
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.OutTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.PayInspireService;
+import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGrantService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.UserService;
@@ -49,6 +50,7 @@ import com.netease.snailreader.service.readtime.impl.constant.ReadTimeType;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.entity.ExpireReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.OutTrade;
+import com.netease.snailreader.service.readtime.impl.entity.PayInspire;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTimeGrant;
 import com.netease.snailreader.service.readtime.impl.entity.User;
@@ -304,6 +306,9 @@ public class ReadTimeServiceImpl implements ReadTimeService {
         @Autowired
         private PayInspireService payInspireService;
 
+        @Autowired
+        private ReadTimeGoodService readTimeGoodService;
+
         @SuppressWarnings("deprecation")
         @Transactional(rollbackFor = Exception.class)
         @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "readtime.buy", body = "#returnValue")
@@ -333,7 +338,12 @@ public class ReadTimeServiceImpl implements ReadTimeService {
 
             //支付激励
             if (StringUtils.isNotBlank(inspireToken)) {
-                payInspireService.useInspire(userId, inspireToken, trade.getTradeNo());
+                PayInspire payInspire = payInspireService.getInspire(userId, inspireToken);
+                if (payInspire != null && !payInspire.isUsed()) {
+                    if (good.getDays() == readTimeGoodService.getGood(payInspire.getGoodId()).getDays()) {
+                        payInspireService.useInspire(userId, inspireToken, trade.getTradeNo(), payInspire);
+                    }
+                }
             }
 
             Map<String, Object> map = new HashMap<>();
