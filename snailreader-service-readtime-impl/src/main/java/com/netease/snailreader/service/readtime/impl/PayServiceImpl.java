@@ -447,10 +447,10 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     private static Map<Integer, PayInspireConfig> configMap = new HashMap<>();
 
     static {
-        configMap.put(7, new PayInspireConfig(7, 1, 3));
-        configMap.put(30, new PayInspireConfig(30, 6, 12));
-        configMap.put(180, new PayInspireConfig(180, 37, 74));
-        configMap.put(365, new PayInspireConfig(365, 75, 150));
+        configMap.put(7, new PayInspireConfig(7, 100, 300));
+        configMap.put(30, new PayInspireConfig(30, 600, 1200));
+        configMap.put(180, new PayInspireConfig(180, 3700, 7400));
+        configMap.put(365, new PayInspireConfig(365, 7500, 15000));
     }
 
     private PayInspire newPayInspire(PayInspireRequest request) {
