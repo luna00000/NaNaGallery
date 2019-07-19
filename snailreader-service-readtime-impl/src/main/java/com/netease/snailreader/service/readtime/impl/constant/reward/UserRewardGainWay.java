@@ -11,7 +11,11 @@ public enum UserRewardGainWay implements StringEnum {
 
     SHARE_READ_REWARD("ShareReadReward"),
 
-    CASH_OUT("CashOut");
+    CASH_OUT("CashOut"),
+
+    BOOK_REVIEW_COURSE("BookReviewCourse"),
+
+    ;
 
     private String gainWay;
 
@@ -27,5 +31,14 @@ public enum UserRewardGainWay implements StringEnum {
     @Override
     public boolean isNull() {
         return false;
+    }
+
+    public static UserRewardGainWay parse(String value) {
+        for (UserRewardGainWay userRewardGainWay : values()) {
+            if (userRewardGainWay.getStringValue().equalsIgnoreCase(value)) {
+                return userRewardGainWay;
+            }
+        }
+        return null;
     }
 }
