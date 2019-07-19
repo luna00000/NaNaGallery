@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.api;
 
 import java.io.IOException;
+import java.util.List;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
 import com.netease.snailreader.service.readtime.api.entity.reward.CashOutRequest;
@@ -25,6 +26,13 @@ public interface UserRewardService {
      * @return 是否添加成功
      */
     boolean addShareReadReward(RewardRequest rewardRequest);
+
+    /**
+     * 同时发放多份收益（同一个事物）
+     *
+     * @return 是否添加成功
+     */
+    boolean addRewards(List<RewardRequest> requests);
 
     /**
      * 统一发放用户当日荐书收益

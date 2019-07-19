@@ -6,7 +6,7 @@ import java.util.Random;
 import org.apache.commons.lang3.RandomStringUtils;
 
 import com.netease.snailreader.common.util.DateUtil;
-import com.netease.snailreader.service.readtime.impl.entity.trade.TradeType;
+import com.netease.snailreader.service.readtime.impl.constant.TradeType;
 
 /**
  * @author xuqiang

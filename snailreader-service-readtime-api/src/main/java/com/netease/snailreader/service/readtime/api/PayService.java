@@ -10,6 +10,8 @@ import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackR
 import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayRequest;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayUrlRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.entity.pay.RefundRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
@@ -119,6 +121,20 @@ public interface PayService {
                         Map<String, String> extraMap) throws ReadTimeServiceException;
 
     /**
+     * 创建订单并获取支付参数
+     *
+     * @return 支付信息
+     */
+    PayInfo getPayParamsV3(PayRequest request) throws ReadTimeServiceException;
+
+    /**
+     * 创建订单并获取支付链接信息
+     *
+     * @return 支付信息
+     */
+    PayInfo getPayUrlV3(PayUrlRequest request);
+
+    /**
      * 支付回调
      *
      * @param callback    支付回调参数，微信传的是xml，其他平台传map
@@ -222,6 +238,7 @@ public interface PayService {
 
     /**
      * 微信退款回调
+     *
      * @param content 回调xml内容
      */
     String weixinpayRefundCallback(String content);

@@ -10,7 +10,7 @@ import com.netease.snailreader.service.readtime.api.entity.mall.MallOrderRequest
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
-import com.netease.snailreader.service.readtime.impl.entity.trade.TradeType;
+import com.netease.snailreader.service.readtime.impl.constant.TradeType;
 import com.netease.snailreader.service.readtime.impl.util.TradeUtil;
 import lombok.Getter;
 import lombok.Setter;

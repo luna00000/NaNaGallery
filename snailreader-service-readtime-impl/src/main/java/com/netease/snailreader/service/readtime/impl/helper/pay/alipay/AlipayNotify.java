@@ -7,7 +7,7 @@ import com.netease.snailreader.common.component.pay.alipay2.AbstractAlipayNotify
 import com.netease.snailreader.common.component.pay.alipay2.AlipayCore;
 import com.netease.snailreader.common.component.pay.alipay2.AlipaySignType;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
-import com.netease.snailreader.service.readtime.impl.entity.trade.TradeType;
+import com.netease.snailreader.service.readtime.impl.constant.TradeType;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayPlatformSource;
 
 /**
