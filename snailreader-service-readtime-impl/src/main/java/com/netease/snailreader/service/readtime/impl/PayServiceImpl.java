@@ -22,6 +22,7 @@ import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.uri.UriBuilder;
+import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.PayService;
 import com.netease.snailreader.service.readtime.api.entity.pay.AppleIapCallbackRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
@@ -43,6 +44,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.PayInspire
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
@@ -52,6 +54,7 @@ import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.PayInspire;
 import com.netease.snailreader.service.readtime.impl.entity.PayInspireConfig;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
+import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 
@@ -65,6 +68,12 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
 
     @Autowired
     private NkvService nkvService;
+
+    @Autowired
+    private YunXinService yunXinService;
+
+    @Autowired
+    private UserService userService;
 
     @Autowired
     private ReadTimeGoodService readTimeGoodService;
@@ -373,8 +382,24 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
             localUserCoinService.addUserCoins(userId, payInspire.getPlatform(), UserCoinType.FREELY.getIntValue(),
                                               payInspire.getCoins(), gainWay.getIntValue(), payInspire.getRelatedId(),
                                               null);
+
+            sendMessage(userId, String.format("感谢你购买蜗牛Turbo会员，额外赠送你的%s个蜗牛壳已到账。\n[点我查看](%s)", payInspire.getCoins(),
+                                              CommonConfig.DEV_MODE ? "https://test.du.163.com/coin/index"
+                                                                    : "https://du.163.com/coin/index"));
         } finally {
             nkvService.remove(key);
+        }
+    }
+
+    private void sendMessage(long userId, String message) {
+        if (StringUtils.isBlank(message)) {
+            return;
+        }
+
+        try {
+            User user = userService.getUser(userId);
+            yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+        } catch (Exception ignore) {
         }
     }
 
