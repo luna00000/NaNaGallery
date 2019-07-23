@@ -52,7 +52,8 @@ public class FreeLocationEvaluator extends AbstractFreeTypeEvaluator {
     }
 
     @Override
-    protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, ReadLogResult result) {
+    protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, String clientIp,
+                                    ReadLogResult result) {
         for (ReadLog readLog : readLogs) {
             if (isFree(readLog)) {
                 readLog.setFree(ReadFreeType.LOCATION_FREE);

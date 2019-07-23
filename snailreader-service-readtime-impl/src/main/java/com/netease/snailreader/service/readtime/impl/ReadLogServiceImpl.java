@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.ReadLogService;
+import com.netease.snailreader.service.readtime.api.entity.ReadLogRequest;
 import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadLogFacade;
@@ -29,17 +30,6 @@ public class ReadLogServiceImpl implements ReadLogService {
     private ReadLogFacade readLogFacade;
 
     @Override
-    public void addReadLog(long userId, String readLogs) throws ReadTimeServiceException {
-        this.addReadLogV2(userId, readLogs, null);
-    }
-
-    @Override
-    public void addReadLogV2(long userId, String readLogs,
-                             Map<String, Object> extraMap) throws ReadTimeServiceException {
-        this.addReadLogV3(userId, readLogs, extraMap);
-    }
-
-    @Override
     public ReadLogResult addReadLogV3(long userId, String readLogs,
                                       Map<String, Object> extraMap) throws ReadTimeServiceException {
         if (extraMap == null) {
@@ -53,7 +43,19 @@ public class ReadLogServiceImpl implements ReadLogService {
         }
 
         List<ReadLog> readLogList = new LinkedList<>(Arrays.asList(JacksonUtil.readValue(readLogs, ReadLog[].class)));
-        return readLogFacade.addReadLog(userId, readLogList, clientInfo);
+        return readLogFacade.addReadLog(userId, readLogList, clientInfo, null);
+    }
+
+    @Override
+    public ReadLogResult addReadLog(ReadLogRequest request) throws ReadTimeServiceException {
+        ClientInfo clientInfo = null;
+        if (request.getClientInfo() != null) {
+            clientInfo = JacksonUtil.convertValue(request.getClientInfo(), ClientInfo.class);
+        }
+
+        List<ReadLog> readLogList = new LinkedList<>(
+                Arrays.asList(JacksonUtil.readValue(request.getReadLogs(), ReadLog[].class)));
+        return readLogFacade.addReadLog(request.getUserId(), readLogList, clientInfo, request.getClientIp());
     }
 
     @Override

@@ -21,7 +21,7 @@ public class WifiTypeVerifier implements FreeLocationVerifier {
     }
 
     @Override
-    public FreeVerifyResult verify(LocationPoint point, FreeLocation location) {
+    public FreeVerifyResult verify(LocationPoint point, String clientIp, FreeLocation location) {
         if (location.getMacSet().contains(point.getWifiMacAddress())) {//mac地址匹配
             //是否需要强制校验gps
             if (StringUtils.isNotBlank(location.getAttachInfo()) &&

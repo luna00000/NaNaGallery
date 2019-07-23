@@ -1,5 +1,6 @@
 package com.netease.snailreader.service.readtime.impl.business.facade.location;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 
@@ -19,9 +20,18 @@ public class GpsTypeVerifier implements FreeLocationVerifier {
     }
 
     @Override
-    public FreeVerifyResult verify(LocationPoint point, FreeLocation location) {
+    public FreeVerifyResult verify(LocationPoint point, String clientIp, FreeLocation location) {
         if (LocationUtil.isPointInPolygon(point, location.getCoordinate())) {
+            if (clientIp == null || StringUtils.isBlank(location.getCityNativeCode())) {
+                return new FreeVerifyResult(location, true, true);
+            }
             return new FreeVerifyResult(location, true, true);
+
+            //todo verify ip
+            // String cityNativeCode = "";
+            // if (StringUtils.startsWith(cityNativeCode, location.getCityNativeCode())) {
+            //     return new FreeVerifyResult(location, true, true);
+            // }
         }
         return null;
     }
