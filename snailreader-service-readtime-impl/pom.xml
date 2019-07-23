@@ -50,6 +50,11 @@
             <artifactId>snailreader-service-account-api</artifactId>
             <version>1.1.5</version>
         </dependency>
+        <dependency>
+            <groupId>com.netease.yaolu</groupId>
+            <artifactId>yaolu-service-tiny-api</artifactId>
+            <version>1.6.3-SNAPSHOT</version>
+        </dependency>
 
         <!-- RPC -->
         <dependency>
