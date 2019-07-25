@@ -383,9 +383,11 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
                                               payInspire.getCoins(), gainWay.getIntValue(), payInspire.getRelatedId(),
                                               null);
 
-            sendMessage(userId, String.format("感谢你购买蜗牛Turbo会员，额外赠送你的%s个蜗牛壳已到账。\n[点我查看](%s)", payInspire.getCoins(),
-                                              CommonConfig.DEV_MODE ? "https://test.du.163.com/coin/index"
-                                                                    : "https://du.163.com/coin/index"));
+            //要保证payInspire.getCoins()是100的整数倍
+            sendMessage(userId,
+                        String.format("感谢你购买蜗牛Turbo会员，额外赠送你的%s个蜗牛壳已到账。\n[点我查看](%s)", payInspire.getCoins() / 100,
+                                      CommonConfig.DEV_MODE ? "https://test.du.163.com/coin/index"
+                                                            : "https://du.163.com/coin/index"));
         } finally {
             nkvService.remove(key);
         }
@@ -425,8 +427,8 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
                 if (RandomUtils.nextInt(3) == 0) {
                     newPayInspire = newPayInspire(request);
                 }
-            // } else if (CommonConfig.DEV_MODE) {
-            //     newPayInspire = newPayInspire(request);
+                // } else if (CommonConfig.DEV_MODE) {
+                //     newPayInspire = newPayInspire(request);
             }
 
             if (newPayInspire == null) {

@@ -50,6 +50,6 @@ public class PayInspireConfig implements Serializable {
     }
 
     public int randomCoins() {
-        return RandomUtils.nextInt(getMaxCoins() - getMinCoins()) + getMinCoins();
+        return (RandomUtils.nextInt(getMaxCoins() / 100 - getMinCoins() / 100) + getMinCoins() / 100) * 100;
     }
 }
