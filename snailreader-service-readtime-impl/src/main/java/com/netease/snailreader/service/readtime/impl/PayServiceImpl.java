@@ -425,8 +425,8 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
                 if (RandomUtils.nextInt(3) == 0) {
                     newPayInspire = newPayInspire(request);
                 }
-            } else if (CommonConfig.DEV_MODE) {
-                newPayInspire = newPayInspire(request);
+            // } else if (CommonConfig.DEV_MODE) {
+            //     newPayInspire = newPayInspire(request);
             }
 
             if (newPayInspire == null) {
