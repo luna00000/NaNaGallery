@@ -11,5 +11,5 @@ import com.netease.snailreader.service.readtime.impl.entity.ReadLog;
  */
 public interface FreeTypeEvaluator {
 
-    void evaluate(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, ReadLogResult result);
+    void evaluate(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, String clientIp, ReadLogResult result);
 }

@@ -2,6 +2,7 @@ package com.netease.snailreader.service.readtime.impl.entity.reward;
 
 import java.io.Serializable;
 
+import com.netease.snailreader.common.ext.mybatis.annotation.KeyProperty;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.reward.CashOutStatus;
 import lombok.Data;
@@ -11,6 +12,7 @@ public class UserRewardCashOutTrade implements Serializable {
 
     private static final long serialVersionUID = -4970620408464025267L;
 
+    @KeyProperty
     private long id;
 
     private String tradeNo;
@@ -48,4 +50,8 @@ public class UserRewardCashOutTrade implements Serializable {
     private String paymentNo;
 
     private String nickName;
+
+    private int taxes;
+
+    private int type;
 }

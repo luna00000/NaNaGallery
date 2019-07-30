@@ -28,8 +28,13 @@ public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
     private static final Logger logger = LoggerFactory.getLogger(FreeLocationsEvaluator.class);
 
     @Override
-    protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, ReadLogResult result) {
-        List<FreeVerifyResult> results = verifyFree(readLogs);
+    protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, String clientIp,
+                                    ReadLogResult result) {
+        if (!result.isSingleMode()) {
+            //不是单条上报模式，不进行ip校验
+            clientIp = null;
+        }
+        List<FreeVerifyResult> results = verifyFree(readLogs, clientIp);
         for (int i = 0; i < readLogs.size(); i++) {
             FreeVerifyResult verifyResult = results.get(i);
             if (verifyResult != null && verifyResult.isCoordinateFlag() && verifyResult.isMacFlag()) {
@@ -44,13 +49,13 @@ public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
 
         if (result.isSingleMode()) {//单日志上报才返回免费点
             FreeVerifyResult verifyResult = results.get(0);
-            if(verifyResult != null && verifyResult.isCoordinateFlag() && verifyResult.isMacFlag()) {
+            if (verifyResult != null && verifyResult.isCoordinateFlag() && verifyResult.isMacFlag()) {
                 result.setFreeVerifyResult(verifyResult);
             }
         }
     }
 
-    private List<FreeVerifyResult> verifyFree(List<ReadLog> readLogs) {
+    private List<FreeVerifyResult> verifyFree(List<ReadLog> readLogs, String clientIp) {
         List<LocationPoint> points = Lists.newLinkedList();
         for (ReadLog readLog : readLogs) {
             LocationPoint point = new LocationPoint();
@@ -60,6 +65,6 @@ public class FreeLocationsEvaluator extends AbstractFreeTypeEvaluator {
 
             points.add(point);
         }
-        return freeLocationFacade.verifyAll(points);
+        return freeLocationFacade.verifyAll(points, clientIp);
     }
 }

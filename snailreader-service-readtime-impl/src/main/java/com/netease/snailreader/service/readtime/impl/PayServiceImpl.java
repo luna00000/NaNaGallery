@@ -7,7 +7,9 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang.math.RandomUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.joda.time.DateTime;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -15,12 +17,20 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationAdapter;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.uri.UriBuilder;
+import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.PayService;
+import com.netease.snailreader.service.readtime.api.entity.pay.AppleIapCallbackRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.IapReceiptInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayInspireRequest;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayInspireResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayUrlRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
@@ -31,14 +41,23 @@ import com.netease.snailreader.service.readtime.impl.business.facade.ContractFac
 import com.netease.snailreader.service.readtime.impl.business.message.listener.pay.PayMessageListener;
 import com.netease.snailreader.service.readtime.impl.business.service.IapBindService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
+import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
+import com.netease.snailreader.service.readtime.impl.business.service.PayInspireService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
+import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
+import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
 import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
+import com.netease.snailreader.service.readtime.impl.entity.PayInspire;
+import com.netease.snailreader.service.readtime.impl.entity.PayInspireConfig;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
+import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.constant.TradeType;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
@@ -49,6 +68,17 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.TradeGenerator;
  */
 @Service
 public class PayServiceImpl extends PayCallbackSupport implements PayService, PayMessageListener {
+
+    private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
+
+    @Autowired
+    private NkvService nkvService;
+
+    @Autowired
+    private YunXinService yunXinService;
+
+    @Autowired
+    private UserService userService;
 
     @Autowired
     private ReadTimeGoodService readTimeGoodService;
@@ -70,6 +100,12 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
 
     @Autowired
     private RabbitTemplate rabbitTemplate;
+
+    @Autowired
+    private PayInspireService payInspireService;
+
+    @Autowired
+    private LocalUserCoinService localUserCoinService;
 
     @Autowired(required = false)
     private List<TradeGenerator> tradeGenerators;
@@ -191,24 +227,25 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     }
 
     @Override
-    public List<String> appleIapCallback(String receipt, long userId, String clientPlatform, String deviceId,
-                                         String ip) throws ReadTimeServiceException {
-        return appleIapCallbackV2(receipt, userId, clientPlatform, deviceId, null, ip);
-    }
-
-    @Override
-    public List<String> appleIapCallbackV2(String receipt, long userId, String clientPlatform, String deviceId,
-                                           String channelId, String ip) throws ReadTimeServiceException {
-        IapReceiptInfo info = appleIapCallbackV3(receipt, userId, clientPlatform, deviceId, channelId, ip);
-        return info == null ? null : info.getTransactionIds();
-    }
-
-    @Override
     public IapReceiptInfo appleIapCallbackV3(String receipt, long userId, String clientPlatform, String deviceId,
                                              String channelId, String ip) throws ReadTimeServiceException {
+        AppleIapCallbackRequest request = new AppleIapCallbackRequest();
+        request.setReceipt(receipt);
+        request.setUserId(userId);
+        request.setClientPlatform(clientPlatform);
+        request.setDeviceId(deviceId);
+        request.setChannelId(channelId);
+        request.setIp(ip);
+        return appleIapCallback(request);
+    }
+
+    @Override
+    public IapReceiptInfo appleIapCallback(AppleIapCallbackRequest request) throws ReadTimeServiceException {
         ItunesService.ReceiptInfo receiptInfo = super
-                .appleIapCallback(receipt, userId, clientPlatform, deviceId, channelId, ip);
-        return toIapReceiptInfo(receipt, receiptInfo);
+                .appleIapCallback(request.getReceipt(), request.getUserId(), request.getClientPlatform(),
+                                  request.getDeviceId(), request.getChannelId(), request.getIp(),
+                                  request.getGiftToken());
+        return toIapReceiptInfo(request.getReceipt(), receiptInfo);
     }
 
     @Override
@@ -257,61 +294,6 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
             throw new ReadTimeServiceException("verify receipt error, message:" + e.getMessage());
         }
         return toIapReceiptInfo(receipt, receiptInfo);
-    }
-
-    @Override
-    public long getAppleIapExpireTime(long userId) throws ReadTimeServiceException {
-        List<IapBind> iapBinds = iapBindService.getIapBinds(userId);
-        if (CollectionUtils.isEmpty(iapBinds)) {
-            return 0;
-        }
-        return iapBinds.get(0).getExpireTime();
-    }
-
-    @Override
-    public WithholdInfo getWithholdInfo(long userId) throws ReadTimeServiceException {
-        return contractFacade.getWithholdInfo(userId);
-    }
-
-    @Override
-    @Transactional
-    public boolean refund(RefundRequest refundRequest) {
-        PayMethod payMethod = PayMethod.parse(refundRequest.getPayMethod());
-        if (payMethod == null) {
-            throw new IllegalStateException("payMethod not found");
-        }
-        RefundTrade refundTrade = RefundTrade.newInstance(refundRequest, payMethod.getPayPlatform().getStringValue());
-        refundTradeService.insert(refundTrade);
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
-            @Override
-            public void afterCommit() {
-                Map<String, String> messageMap = new HashMap<>(3);
-                messageMap.put("refundNo", refundTrade.getRefundNo());
-                messageMap.put("payMethod", payMethod.getStringValue());
-                messageMap.put("totalMoney", String.valueOf(refundRequest.getTotalMoney()));
-                rabbitTemplate.convertAndSend(CommonConfig.MQ.DEFAULT_EXCHANGE, "pay.common.refund", messageMap);
-            }
-        });
-        return true;
-    }
-
-    @Override
-    public String weixinpayRefundCallback(String content) {
-        return super.weixinpayRefundCallback(content);
-    }
-
-    @Override
-    public void refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney) {
-        PayHelper payHelper = getPayHelper(payMethod);
-        try {
-            boolean result = payHelper.refund(refundTrade, payMethod, totalMoney);
-            if (!result) {
-                throw new IllegalStateException("refund request return failed, refundNo: " + refundTrade.getRefundNo());
-            }
-        } catch (Exception e) {
-            logger.error("refund error", e);
-            throw new RuntimeException(e);
-        }
     }
 
     private IapReceiptInfo toIapReceiptInfo(String receipt, ItunesService.ReceiptInfo receiptInfo) {
@@ -369,5 +351,162 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
                 iapReceiptInfo.setIntroduced(true);
             }
         }
+    }
+
+    @Override
+    public long getAppleIapExpireTime(long userId) throws ReadTimeServiceException {
+        List<IapBind> iapBinds = iapBindService.getIapBinds(userId);
+        if (CollectionUtils.isEmpty(iapBinds)) {
+            return 0;
+        }
+        return iapBinds.get(0).getExpireTime();
+    }
+
+    @Override
+    public WithholdInfo getWithholdInfo(long userId) throws ReadTimeServiceException {
+        return contractFacade.getWithholdInfo(userId);
+    }
+
+    @Override
+    @Transactional
+    public boolean refund(RefundRequest refundRequest) {
+        PayMethod payMethod = PayMethod.parse(refundRequest.getPayMethod());
+        if (payMethod == null) {
+            throw new IllegalStateException("payMethod not found");
+        }
+        RefundTrade refundTrade = RefundTrade.newInstance(refundRequest, payMethod.getPayPlatform().getStringValue());
+        refundTradeService.insert(refundTrade);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
+            @Override
+            public void afterCommit() {
+                Map<String, String> messageMap = new HashMap<>(3);
+                messageMap.put("refundNo", refundTrade.getRefundNo());
+                messageMap.put("payMethod", payMethod.getStringValue());
+                messageMap.put("totalMoney", String.valueOf(refundRequest.getTotalMoney()));
+                rabbitTemplate.convertAndSend(CommonConfig.MQ.DEFAULT_EXCHANGE, "pay.common.refund", messageMap);
+            }
+        });
+        return true;
+    }
+
+    @Override
+    public String weixinpayRefundCallback(String content) {
+        return super.weixinpayRefundCallback(content);
+    }
+
+    @Override
+    public void refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney) {
+        PayHelper payHelper = getPayHelper(payMethod);
+        try {
+            boolean result = payHelper.refund(refundTrade, payMethod, totalMoney);
+            if (!result) {
+                throw new IllegalStateException("refund request return failed, refundNo: " + refundTrade.getRefundNo());
+            }
+        } catch (Exception e) {
+            logger.error("refund error", e);
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public void onPayInspireUsed(PayInspire payInspire) {
+        String key = keyMaker.make("usePayInspire", payInspire.getId());
+        if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+            throw new IllegalStateException("get lock fail");
+        }
+
+        try {
+            long userId = payInspire.getUserId();
+            UserCoinGainWay gainWay = UserCoinGainWay.PAY_INSPIRE;
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("gainWay", gainWay)
+                                              .andEquals("relatedId", payInspire.getRelatedId());
+            if (localUserCoinService.countRecord(sqlQuery) > 0) {
+                return;
+            }
+
+            localUserCoinService.addUserCoins(userId, payInspire.getPlatform(), UserCoinType.FREELY.getIntValue(),
+                                              payInspire.getCoins(), gainWay.getIntValue(), payInspire.getRelatedId(),
+                                              null);
+
+            //要保证payInspire.getCoins()是100的整数倍
+            sendMessage(userId,
+                        String.format("感谢你购买蜗牛Turbo会员，额外赠送你的%s个蜗牛壳已到账。\n[点我查看](%s)", payInspire.getCoins() / 100,
+                                      CommonConfig.DEV_MODE ? "https://test.du.163.com/coin/index"
+                                                            : "https://du.163.com/coin/index"));
+        } finally {
+            nkvService.remove(key);
+        }
+    }
+
+    private void sendMessage(long userId, String message) {
+        if (StringUtils.isBlank(message)) {
+            return;
+        }
+
+        try {
+            User user = userService.getUser(userId);
+            yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+        } catch (Exception ignore) {
+        }
+    }
+
+    @Override
+    public PayInspireResult getPayInspire(PayInspireRequest request) {
+        String key = keyMaker.make("payInspire", request.getUserId());
+        if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+            return null;
+        }
+
+        try {
+            DateTime dayZeroTime = new DateTime().withMillisOfDay(0);
+            DateTime fromTime = dayZeroTime.withDayOfWeek(1);
+            DateTime toTime = fromTime.plusDays(7);
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", request.getUserId())
+                                              .andGreaterThanEquals("createTime", fromTime.getMillis())
+                                              .andLessThan("createTime", toTime.getMillis()).orderDesc("createTime");
+            PayInspire oldPayInspire = payInspireService.getBySqlQuery(sqlQuery);
+            PayInspire newPayInspire = null;
+            if (oldPayInspire == null) {
+                newPayInspire = newPayInspire(request);
+            } else if (oldPayInspire.getCreateTime() < dayZeroTime.getMillis()) {
+                if (RandomUtils.nextInt(3) == 0) {
+                    newPayInspire = newPayInspire(request);
+                }
+                // } else if (CommonConfig.DEV_MODE) {
+                //     newPayInspire = newPayInspire(request);
+            }
+
+            if (newPayInspire == null) {
+                return null;
+            }
+
+            payInspireService.addInspire(newPayInspire);
+            PayInspireResult result = new PayInspireResult();
+            result.setToken(newPayInspire.getToken());
+            result.setGoodId(newPayInspire.getGoodId());
+            result.setCoins(newPayInspire.getCoins());
+            return result;
+        } finally {
+            nkvService.remove(key);
+        }
+    }
+
+    private static Map<Integer, PayInspireConfig> configMap = new HashMap<>();
+
+    static {
+        configMap.put(7, new PayInspireConfig(7, 100, 300));
+        configMap.put(30, new PayInspireConfig(30, 600, 1200));
+        configMap.put(180, new PayInspireConfig(180, 3700, 7400));
+        configMap.put(365, new PayInspireConfig(365, 7500, 15000));
+    }
+
+    private PayInspire newPayInspire(PayInspireRequest request) {
+        ReadTimeGood good = request.getGood();
+        PayInspireConfig config = configMap.get(good.getDays());
+        if (config == null) {
+            return null;
+        }
+        int coins = config.randomCoins();
+        return PayInspire.newInstance(request.getUserId(), request.getPlatform(), good.getGoodId(), coins);
     }
 }

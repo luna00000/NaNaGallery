@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.message.listener.pay;
 
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.entity.PayInspire;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 
 /**
@@ -10,4 +11,6 @@ import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 public interface PayMessageListener {
 
     void refund(RefundTrade refundTrade, PayMethod payMethod, int totalMoney);
+
+    void onPayInspireUsed(PayInspire payInspire);
 }

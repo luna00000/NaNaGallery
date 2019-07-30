@@ -114,7 +114,7 @@ public class AppleIapPollingTask {
             }
 
             String clientPlatform = ClientPlatform.IPHONE.getStringValue();
-            readTimeFacade.addIapTrades(0, receiptInfo, clientPlatform, null, null, null);
+            readTimeFacade.addIapTrades(0, receiptInfo, clientPlatform, null, null, null, null);
             return true;
         } catch (Exception e) {
             logger.error("polling iap error, paymentId:{}", payment.getId(), e);

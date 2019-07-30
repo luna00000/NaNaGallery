@@ -27,7 +27,8 @@ public class ExchangeBookEvaluator extends AbstractFreeTypeEvaluator {
     private BookExchangeService bookExchangeService;
 
     @Override
-    protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, ReadLogResult result) {
+    protected void evaluateInternal(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, String clientIp,
+                                    ReadLogResult result) {
         Set<Long> bookIds = new HashSet<>(readLogs.size());
         for (ReadLog readLog : readLogs) {
             bookIds.add(readLog.getBookId());

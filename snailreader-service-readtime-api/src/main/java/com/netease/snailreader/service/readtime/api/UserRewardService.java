@@ -62,7 +62,7 @@ public interface UserRewardService {
      *
      * @param request 请求参数
      */
-    void applyCashOut(CashOutRequest request);
+    long applyCashOut(CashOutRequest request);
 
     /**
      * 通过提现申请

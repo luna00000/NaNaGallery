@@ -59,10 +59,11 @@ public class UserRewardServiceImpl implements UserRewardService {
     }
 
     @Override
-    public void applyCashOut(CashOutRequest request) {
+    public long applyCashOut(CashOutRequest request) {
         UserRewardCashOutTrade trade = new UserRewardCashOutTrade();
         BeanUtil.copyProperties(trade, request);
         userRewardCashOutTradeService.insert(trade);
+        return trade.getId();
     }
 
     @Override

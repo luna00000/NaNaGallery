@@ -31,48 +31,48 @@ public class FreeLocationFacade {
         }
     }
 
-    public List<FreeVerifyResult> verifyAll(List<LocationPoint> points) {
+    public List<FreeVerifyResult> verifyAll(List<LocationPoint> points, String clientIp) {
         List<FreeVerifyResult> results = Lists.newLinkedList();
         List<FreeLocation> locations = freeLocationService.getLocations();
         for (LocationPoint point : points) {
-            results.add(verify(point, locations));
+            results.add(verify(point, clientIp, locations));
         }
         return results;
     }
 
-    public FreeVerifyResult verifyAll(LocationPoint point) {
-        return verify(point, freeLocationService.getLocations());
+    public FreeVerifyResult verifyAll(LocationPoint point, String clientIp) {
+        return verify(point, clientIp, freeLocationService.getLocations());
     }
 
-    public FreeVerifyResult verifyOne(LocationPoint point) {
+    public FreeVerifyResult verifyOne(LocationPoint point, String clientIp) {
         Preconditions.checkArgument(point.getFreeLocationId() != null, "freeLocationId required");
 
         FreeLocation free = freeLocationService.selectById(point.getFreeLocationId());
         if (free == null) {
             return null;
         }
-        if(free.getStatus() != 0) {
+        if (free.getStatus() != 0) {
             return new FreeVerifyResult(free, false, false);
         }
 
-        FreeVerifyResult result = verify(point, Lists.newArrayList(free));
+        FreeVerifyResult result = verify(point, clientIp, Lists.newArrayList(free));
         if (result == null) {//不符合免费看也返回地点信息
             result = new FreeVerifyResult(free, false, false);
         }
         return result;
     }
 
-    private FreeVerifyResult verify(LocationPoint point, List<FreeLocation> locations) {
+    private FreeVerifyResult verify(LocationPoint point, String clientIp, List<FreeLocation> locations) {
         FreeVerifyResult result = null;
-        for (FreeLocation free : locations) {
-            FreeLocationType freeType = FreeLocationType.parse(free.getType());
+        for (FreeLocation location : locations) {
+            FreeLocationType freeType = FreeLocationType.parse(location.getType());
             if (freeType == null) {
                 continue;
             }
 
             FreeLocationVerifier verifier = verifierMap.get(freeType);
             if (verifier != null) {
-                result = verifier.verify(point, free);
+                result = verifier.verify(point, clientIp, location);
                 if (result != null) {
                     break;
                 }

@@ -7,6 +7,12 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  */
 public enum UserCoinGainWay implements IntEnum {
 
+    //后台操作
+    BACKEND_GRANT(-4),
+
+    //作弊回收
+    TAKE_BACK_CHEAT(-3),
+
     //账号余额迁移
     TRANSFER_IN(-2),
 
@@ -28,8 +34,10 @@ public enum UserCoinGainWay implements IntEnum {
     // 共读奖励蜗牛壳
     SHARE_READ_AWARD(20),
 
-    //后台操作
-    BACKEND_GRANT(-4);
+    //支付激励
+    PAY_INSPIRE(30),
+
+    ;
 
     private UserCoinGainWay(int intValue) {
         this.intValue = intValue;

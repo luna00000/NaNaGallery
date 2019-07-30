@@ -67,7 +67,7 @@ public class ReadLogFacade {
                             @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE,
                                          routingKey = "readlog.add",
                                          body = "#thisObject.buildMessage(#userId, #readLogs, #clientInfo)") })
-    public ReadLogResult addReadLog(final long userId, List<ReadLog> readLogs, final ClientInfo clientInfo) {
+    public ReadLogResult addReadLog(long userId, List<ReadLog> readLogs, ClientInfo clientInfo, String clientIp) {
         ReadLogResult result = new ReadLogResult(readLogs.size() == 1);
         if (CollectionUtils.isEmpty(readLogs)) {
             return result;
@@ -94,7 +94,7 @@ public class ReadLogFacade {
 
         if (freeTypeEvaluators != null) {
             for (FreeTypeEvaluator freeTypeEvaluator : freeTypeEvaluators) {
-                freeTypeEvaluator.evaluate(userId, readLogs, clientInfo, result);
+                freeTypeEvaluator.evaluate(userId, readLogs, clientInfo, clientIp, result);
             }
         }
 
