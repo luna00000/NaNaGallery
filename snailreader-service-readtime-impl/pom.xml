@@ -53,7 +53,7 @@
         <dependency>
             <groupId>com.netease.yaolu</groupId>
             <artifactId>yaolu-service-tiny-api</artifactId>
-            <version>1.6.3-SNAPSHOT</version>
+            <version>1.6.3.RELEASE</version>
         </dependency>
 
         <!-- RPC -->
