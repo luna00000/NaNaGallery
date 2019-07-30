@@ -13,6 +13,8 @@ import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInspireRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInspireResult;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayRequest;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayUrlRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.entity.pay.RefundRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
@@ -120,6 +122,20 @@ public interface PayService {
     PayInfo getPayUrlV2(long userId, ReadTimeGood good, String payMethod, String clientPlatform, String deviceId,
                         String channelId, String ip, String notifyUrl, String returnUrl,
                         Map<String, String> extraMap) throws ReadTimeServiceException;
+
+    /**
+     * 创建订单并获取支付参数
+     *
+     * @return 支付信息
+     */
+    PayInfo getPayParamsV3(PayRequest request) throws ReadTimeServiceException;
+
+    /**
+     * 创建订单并获取支付链接信息
+     *
+     * @return 支付信息
+     */
+    PayInfo getPayUrlV3(PayUrlRequest request);
 
     /**
      * 支付回调

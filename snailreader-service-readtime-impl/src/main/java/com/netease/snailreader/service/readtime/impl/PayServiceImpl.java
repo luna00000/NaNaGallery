@@ -31,6 +31,8 @@ import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInspireRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInspireResult;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayRequest;
+import com.netease.snailreader.service.readtime.api.entity.pay.PayUrlRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.entity.pay.RefundRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.WithholdInfo;
@@ -51,12 +53,15 @@ import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
+import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.entity.PayInspire;
 import com.netease.snailreader.service.readtime.impl.entity.PayInspireConfig;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
+import com.netease.snailreader.service.readtime.impl.constant.TradeType;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
+import com.netease.snailreader.service.readtime.impl.helper.pay.TradeGenerator;
 
 /**
  * @author baizhichao
@@ -101,6 +106,9 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
 
     @Autowired
     private LocalUserCoinService localUserCoinService;
+
+    @Autowired(required = false)
+    private List<TradeGenerator> tradeGenerators;
 
     @Override
     public List<ReadTimeGood> getGoods() throws ReadTimeServiceException {
@@ -155,6 +163,43 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
             returnUrl = uri.toUri();
         }
         return getPayUrl(trade, notifyUrl, returnUrl, extraMap);
+    }
+
+    @Override
+    public PayInfo getPayParamsV3(PayRequest request) throws ReadTimeServiceException {
+        PayTrade payTrade = generatePayTrade(request);
+        return getPayParams(payTrade, null, request.getNotifyUrl(), request.getExtraMap());
+    }
+
+    @Override
+    public PayInfo getPayUrlV3(PayUrlRequest request) {
+        PayTrade payTrade = generatePayTrade(request);
+        if (StringUtils.isNotEmpty(request.getReturnUrl())) {
+            UriBuilder uri = new UriBuilder(request.getReturnUrl());
+            uri.set("tradeNo", payTrade.getPlatformTradeNo());
+            request.setReturnUrl(uri.toUri());
+        }
+        return getPayUrl(payTrade, request.getNotifyUrl(), request.getReturnUrl(), request.getExtraMap());
+    }
+
+    private PayTrade generatePayTrade(PayRequest request) {
+        TradeType tradeType = TradeType.parse(request.getTradeType());
+        if (tradeType == null) {
+            throw new IllegalStateException("tradeType not provided");
+        }
+        PayTrade payTrade = null;
+        if (tradeGenerators != null) {
+            for (TradeGenerator tradeGenerator : tradeGenerators) {
+                if (tradeGenerator.isSupportedType(tradeType)) {
+                    payTrade = tradeGenerator.newTrade(request);
+                    break;
+                }
+            }
+        }
+        if (payTrade == null) {
+            throw new IllegalStateException("unsupported tradeType for " + tradeType);
+        }
+        return payTrade;
     }
 
     private ReadTimeTrade newReadTimeTrade(long userId, ReadTimeGood good, String payMethod, String clientPlatform,

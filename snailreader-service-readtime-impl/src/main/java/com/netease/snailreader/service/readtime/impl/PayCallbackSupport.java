@@ -18,9 +18,11 @@ import com.netease.snailreader.service.readtime.api.entity.pay.ContractCallbackR
 import com.netease.snailreader.service.readtime.api.entity.pay.PayCallbackResult;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
+import com.netease.snailreader.service.readtime.impl.business.facade.CommonTradeFacade;
 import com.netease.snailreader.service.readtime.impl.business.facade.MallOrderFacade;
 import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
 import com.netease.snailreader.service.readtime.impl.business.facade.RechargeFacade;
+import com.netease.snailreader.service.readtime.impl.business.service.CommonTradeService;
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeTradeService;
@@ -42,9 +44,10 @@ import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallOrder;
 import com.netease.snailreader.service.readtime.impl.entity.mall.MallPayment;
+import com.netease.snailreader.service.readtime.impl.entity.trade.CommonTrade;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.trade.RechargeTrade;
-import com.netease.snailreader.service.readtime.impl.entity.trade.TradeType;
+import com.netease.snailreader.service.readtime.impl.constant.TradeType;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdRecord;
@@ -112,6 +115,12 @@ public class PayCallbackSupport extends PaySupport {
     @Autowired
     private MeizuPay meizuPay;
 
+    @Autowired
+    private CommonTradeService commonTradeService;
+
+    @Autowired
+    private CommonTradeFacade commonTradeFacade;
+
     @SuppressWarnings("unchecked")
     public PayCallbackResult payCallback(Object callback, String payPlatform) throws ReadTimeServiceException {
         AbstractPayNotify notify;
@@ -158,6 +167,8 @@ public class PayCallbackSupport extends PaySupport {
             return rechargeTradeCallback(notify, successMsg);
         } else if (notify.getTradeNo().startsWith(TradeType.MALL_TRADE.getPrefix())) {
             return mallTradeCallback(notify, successMsg);
+        } else if (notify.getTradeNo().startsWith(TradeType.BOOK_REVIEW_COURSE.getPrefix())) {
+            return commonTradeCallback(notify, successMsg);
         }
         throw new IllegalStateException("trade of " + notify.getTradeNo() + " not support");
     }
@@ -416,6 +427,7 @@ public class PayCallbackSupport extends PaySupport {
     /**
      * not available anymore
      */
+    @Deprecated
     public void appleIapFinish(long userId, Set<String> transactionIds) throws ReadTimeServiceException {
         /*
         List<Payment> payments = paymentService.getPayments(PayPlatform.APPLE, transactionIds);
@@ -428,5 +440,25 @@ public class PayCallbackSupport extends PaySupport {
             rechargePaymentService.finishPayments(rechargePayments);
         }
         */
+    }
+
+    public PayCallbackResult commonTradeCallback(final AbstractPayNotify notify, String successMsg) {
+        PayCallbackResult result = new PayCallbackResult(notify.getTradeNo());
+        CommonTrade trade = commonTradeService.getTrade(notify.getTradeNo());
+        if (trade == null) {
+            logger.error("can not find trade of tradeNo:{}", notify.getTradeNo());
+            return result;
+        }
+        if (trade.getTradeStatus() != TradeStatus.UNPAID) {
+            return result.setReturnMsg(successMsg);
+        }
+
+        PayMethod payMethod = trade.getPayMethod();
+        if (payMethod.needCheckMoney() && trade.getTotalMoney() != notify.getMoneyInCents()) {
+            logger.error("trade money mismatch, tradeNo:{}", notify.getTradeNo());
+            return result;
+        }
+        commonTradeFacade.updateCommonTradeAsPaid(trade, notify.getTransactionId(), notify.getPayTime());
+        return result.setSuccess(true).setReturnMsg(successMsg);
     }
 }

@@ -36,6 +36,8 @@ public enum UserBalanceGainWay implements IntEnum {
 
     BUY_COUPON(21, "购买礼品卡"),
 
+    BUY_COURSE(22, "购买书评课程"),
+
     ;
 
     private UserBalanceGainWay(int intValue, String description) {
