@@ -172,7 +172,8 @@ public class WeixinpayPayHelper implements PayHelper {
         IWeixinpayConfig config = (IWeixinpayConfig) payMethod.getPayConfig();
         WeixinpayRequest request = new WeixinpayRequest().setConfig(config).setTradeNo(cashOutTrade.getTradeNo())
                                                          .setOpenId(cashOutTrade.getOpenId()).setRealName(realName)
-                                                         .setMoneyInCents(cashOutTrade.getMoney())
+                                                         .setMoneyInCents(
+                                                                 cashOutTrade.getMoney() - cashOutTrade.getTaxes())
                                                          .setUserIp(cashOutTrade.getIp());
         Map<String, String> result = weixinpayPayMall.remit(request);
         logger.info("tradeNo: {}, weixinpay remit result: {}", cashOutTrade.getTradeNo(), result);

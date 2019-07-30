@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.Map;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
+import com.netease.snailreader.service.readtime.api.entity.pay.BuyReadTimeRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.OutBuyRequest;
 import com.netease.snailreader.service.readtime.api.entity.pay.ReadTimeGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
@@ -170,6 +171,13 @@ public interface ReadTimeService {
      */
     void buy(long userId, ReadTimeGood good, String platform, String deviceId, boolean isUnlock,
              boolean autoBuy) throws ReadTimeServiceException;
+
+    /**
+     * 余额购买时长
+     *
+     * @param request 购买时长请求
+     */
+    void buy(BuyReadTimeRequest request) throws ReadTimeServiceException;
 
     /**
      * OpenApi购买时长

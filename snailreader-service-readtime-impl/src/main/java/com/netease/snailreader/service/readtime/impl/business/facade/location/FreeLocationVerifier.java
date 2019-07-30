@@ -14,5 +14,5 @@ public interface FreeLocationVerifier {
 
     FreeLocationType supportFreeType();
 
-    FreeVerifyResult verify(LocationPoint point, FreeLocation location);
+    FreeVerifyResult verify(LocationPoint point, String clientIp, FreeLocation location);
 }

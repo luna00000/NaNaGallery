@@ -214,8 +214,7 @@ public class UserRewardFacade extends PaySupport {
             userCheatOperateLogService.insert(id, operator, remark, message, CheatOperateStatus.PASS);
             doBookReward(record.getUserId(), record.getDayTime(), UserRewardRecordStatus.INVALID,
                          UserRewardGainWay.REVERT_CHEAT);
-            User user = userService.getUser(record.getUserId());
-            yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+            sendMessage(record.getUserId(), message);
             return true;
         } finally {
             nkvService.remove(lockKey);
@@ -235,8 +234,7 @@ public class UserRewardFacade extends PaySupport {
         record.setRemark(remark);
         userCheatRecordService.update(record);
         userCheatOperateLogService.insert(id, operator, remark, message, CheatOperateStatus.KEEP);
-        User user = userService.getUser(record.getUserId());
-        yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+        sendMessage(record.getUserId(), message);
     }
 
     private boolean doBookReward(long userId, int dayTime, UserRewardRecordStatus fromStatus,
@@ -275,7 +273,8 @@ public class UserRewardFacade extends PaySupport {
             if (trade.getStatus() != CashOutStatus.PENDING) {
                 return false;
             }
-            if (localUserRewardService.getBalance(trade.getUserId(), false) - trade.getMoney() < 0) {
+            if (localUserRewardService.getBalance(trade.getUserId(), false) -
+                userRewardCashOutTradeService.pendingMoney(trade.getUserId()) < 0) {
                 throw new IllegalStateException("lack balance for cash out");
             }
             PayMethod payMethod = PayMethod.parse(trade.getPayMethod());
@@ -338,11 +337,18 @@ public class UserRewardFacade extends PaySupport {
             trade.setOperator(operator);
             trade.setRemark(remark);
             userRewardCashOutTradeService.updateCacheOut(trade);
-            User user = userService.getUser(trade.getUserId());
-            yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+            sendMessage(trade.getUserId(), message);
             return true;
         } finally {
             nkvService.remove(lockKey);
         }
+    }
+
+    private void sendMessage(long userId, String message) throws IOException {
+        if (StringUtils.isBlank(message)) {
+            return;
+        }
+        User user = userService.getUser(userId);
+        yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
     }
 }

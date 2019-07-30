@@ -25,6 +25,12 @@ public class CashOutRequest implements Serializable {
 
     private String nickName;
 
+    private String remark;
+
+    private int taxes;
+
+    private int type;
+
     public long getUserId() {
         return userId;
     }
@@ -103,5 +109,29 @@ public class CashOutRequest implements Serializable {
 
     public void setNickName(String nickName) {
         this.nickName = nickName;
+    }
+
+    public String getRemark() {
+        return remark;
+    }
+
+    public void setRemark(String remark) {
+        this.remark = remark;
+    }
+
+    public int getTaxes() {
+        return taxes;
+    }
+
+    public void setTaxes(int taxes) {
+        this.taxes = taxes;
+    }
+
+    public int getType() {
+        return type;
+    }
+
+    public void setType(int type) {
+        this.type = type;
     }
 }

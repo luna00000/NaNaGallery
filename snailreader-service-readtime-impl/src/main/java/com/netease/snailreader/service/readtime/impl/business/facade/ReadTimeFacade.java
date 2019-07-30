@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
@@ -29,6 +30,7 @@ import com.netease.snailreader.service.readtime.impl.business.service.IapBindSer
 import com.netease.snailreader.service.readtime.impl.business.service.ItunesService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
+import com.netease.snailreader.service.readtime.impl.business.service.PayInspireService;
 import com.netease.snailreader.service.readtime.impl.business.service.PaymentService;
 import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
 import com.netease.snailreader.service.readtime.impl.business.service.ReadTimeGoodService;
@@ -46,6 +48,7 @@ import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.constant.UserBalanceGainWay;
 import com.netease.snailreader.service.readtime.impl.entity.ExpireReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
+import com.netease.snailreader.service.readtime.impl.entity.PayInspire;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.ReadTime;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
@@ -89,6 +92,9 @@ public class ReadTimeFacade {
 
     @Autowired
     private PropertiesService propertiesService;
+
+    @Autowired
+    private PayInspireService payInspireService;
 
     /**
      * 构造购买时长成功时发送的消息，用于发送通知消息
@@ -218,13 +224,17 @@ public class ReadTimeFacade {
                  routingKey = "apple-iap-readtimetrade.paid",
                  body = "#thisObject.buildIapReadTimePaidMessage(#userId, #returnValue)")
     public List<String> addIapTrades(long userId, ItunesService.ReceiptInfo receiptInfo, String platform,
-                                     String deviceId, String channelId, String ip) {
+                                     String deviceId, String channelId, String ip, String inspireToken) {
         List<String> lockKeys = new ArrayList<String>();
         try {
+            //只在单笔消费下有效
+            if (!receiptInfo.isSingle()) {
+                inspireToken = null;
+            }
             List<ItunesService.PurchaseInfo> infos = getPurchaseInfos(receiptInfo, false);
             List<String> successTransactionIds = new ArrayList<>(infos.size());
             for (ItunesService.PurchaseInfo info : infos) {
-                if (addIapTrade(userId, info, platform, deviceId, channelId, ip, lockKeys)) {
+                if (addIapTrade(userId, info, platform, deviceId, channelId, ip, lockKeys, inspireToken)) {
                     successTransactionIds.add(info.getTransactionId());
                 }
             }
@@ -301,7 +311,7 @@ public class ReadTimeFacade {
     }
 
     private boolean addIapTrade(long userId, ItunesService.PurchaseInfo purchaseInfo, String platform, String deviceId,
-                                String channelId, String ip, List<String> lockKeys) {
+                                String channelId, String ip, List<String> lockKeys, String inspireToken) {
         String uni = purchaseInfo.getUni();
         SqlQuery sqlQuery = new SqlQuery().whereEquals("PayPlatform", PayPlatform.APPLE).andEquals("Uni", uni);
         if (paymentService.countBySqlQuery(sqlQuery) > 0) {
@@ -378,6 +388,16 @@ public class ReadTimeFacade {
 
         Payment payment = Payment.newInstance(trade, purchaseInfo);
         updateReadTimeTradeAsPaid(trade, payment, purchaseInfo.getPayTime());
+
+        //支付激励
+        if (StringUtils.isNotBlank(inspireToken)) {
+            PayInspire payInspire = payInspireService.getInspire(userId, inspireToken);
+            if (payInspire != null && !payInspire.isUsed()) {
+                if (good.getDays() == readTimeGoodService.getGood(payInspire.getGoodId()).getDays()) {
+                    payInspireService.useInspire(userId, inspireToken, trade.getTradeNo(), payInspire);
+                }
+            }
+        }
 
         return true;
     }

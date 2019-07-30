@@ -14,12 +14,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
+import com.netease.snailreader.common.util.NumberUtil;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.BaseListener;
+import com.netease.snailreader.service.readtime.impl.business.service.PayInspireService;
 import com.netease.snailreader.service.readtime.impl.business.service.RefundTradeService;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.RefundStatus;
+import com.netease.snailreader.service.readtime.impl.entity.PayInspire;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 
 /**
@@ -36,6 +40,9 @@ public class PayMessageListeners extends BaseListener {
 
     @Autowired
     private RefundTradeService refundTradeService;
+
+    @Autowired
+    private PayInspireService payInspireService;
 
     @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.PayMessageListeners.onPayRefund",
                                                             durable = "true"),
@@ -69,6 +76,33 @@ public class PayMessageListeners extends BaseListener {
         if (payMessageListeners != null) {
             for (PayMessageListener listener : payMessageListeners) {
                 listener.refund(refundTrade, payMethod, totalMoney);
+            }
+        }
+    }
+
+    @RabbitListener(bindings = @QueueBinding(value = @Queue(value = "${project.name}.PayMessageListeners.onPayInspireUsed",
+                                                            durable = "true"),
+                                             exchange = @Exchange(value = CommonConfig.MQ.DEFAULT_EXCHANGE,
+                                                                  type = ExchangeTypes.TOPIC,
+                                                                  durable = "true",
+                                                                  ignoreDeclarationExceptions = "true"),
+                                             key = "payInspire.used"))
+    public void onPayInspireUsed(Message message) {
+        String body = getMessageBody(message);
+        long id = NumberUtil.parseLong(body, 0, false);
+        if (id <= 0) {
+            return;
+        }
+
+        SqlQuery sqlQuery = new SqlQuery().whereEquals("id", id);
+        PayInspire payInspire = payInspireService.getBySqlQuery(sqlQuery);
+        if (payInspire == null || !payInspire.isUsed()) {
+            return;
+        }
+
+        if (payMessageListeners != null) {
+            for (PayMessageListener listener : payMessageListeners) {
+                listener.onPayInspireUsed(payInspire);
             }
         }
     }
