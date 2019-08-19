@@ -4,72 +4,26 @@
        xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
        http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd">
 
-    <bean id="masterDataSource" class="org.apache.commons.dbcp2.BasicDataSource" destroy-method="close">
-        <property name="driverClassName" value="com.mysql.jdbc.Driver"/>
-        <property name="url" value="jdbc:mysql://${db.server}/${db.database}?user=${db.username}&amp;password=${db.password}"/>
-        <property name="connectionProperties" value="LoginTimeout=5"/>
-        <property name="defaultReadOnly" value="false"/>
-        <property name="initialSize" value="10"/>
-        <property name="maxTotal" value="100"/>
-        <property name="maxIdle" value="100"/>
-        <property name="minIdle" value="10"/>
-        <property name="maxWaitMillis" value="60000"/>
-        <property name="validationQuery" value="SELECT 1"/>
-        <property name="testOnCreate" value="false"/>
-        <property name="testOnBorrow" value="false"/>
-        <property name="testOnReturn" value="false"/>
-        <property name="testWhileIdle" value="true"/>
-        <property name="timeBetweenEvictionRunsMillis" value="60000"/>
-        <property name="numTestsPerEvictionRun" value="5"/>
-        <property name="minEvictableIdleTimeMillis" value="1800000"/>
-        <property name="removeAbandonedOnMaintenance" value="true"/>
-        <property name="removeAbandonedOnBorrow" value="true"/>
-        <property name="removeAbandonedTimeout" value="180"/>
+    <bean id="masterDataSource" class="com.zaxxer.hikari.HikariDataSource" destroy-method="close">
+        <property name="driverClassName" value="${db.driverClassName}"/>
+        <property name="jdbcUrl" value="${db.url}"/>
+        <property name="connectionTimeout" value="10000"/>
+        <property name="maximumPoolSize" value="100"/>
     </bean>
 
-    <bean id="mirrorDataSource" class="org.apache.commons.dbcp2.BasicDataSource" destroy-method="close">
-        <property name="driverClassName" value="com.mysql.jdbc.Driver"/>
-        <property name="url" value="jdbc:mysql://${db.mirror.server}/${db.mirror.database}?user=${db.mirror.username}&amp;password=${db.mirror.password}"/>
-        <property name="connectionProperties" value="LoginTimeout=5"/>
-        <property name="defaultReadOnly" value="true"/>
-        <property name="initialSize" value="1"/>
-        <property name="maxTotal" value="20"/>
-        <property name="maxIdle" value="20"/>
-        <property name="minIdle" value="1"/>
-        <property name="maxWaitMillis" value="60000"/>
-        <property name="validationQuery" value="SELECT 1"/>
-        <property name="testOnBorrow" value="false"/>
-        <property name="testOnReturn" value="false"/>
-        <property name="testWhileIdle" value="true"/>
-        <property name="timeBetweenEvictionRunsMillis" value="60000"/>
-        <property name="numTestsPerEvictionRun" value="5"/>
-        <property name="minEvictableIdleTimeMillis" value="1800000"/>
-        <property name="removeAbandonedOnMaintenance" value="true"/>
-        <property name="removeAbandonedOnBorrow" value="true"/>
-        <property name="removeAbandonedTimeout" value="180"/>
+    <bean id="mirrorDataSource" class="com.zaxxer.hikari.HikariDataSource" destroy-method="close">
+        <property name="driverClassName" value="${db.mirror.driverClassName}"/>
+        <property name="jdbcUrl" value="${db.mirror.url}"/>
+        <property name="connectionTimeout" value="10000"/>
+        <property name="maximumPoolSize" value="50"/>
     </bean>
 
     <!-- 阅读数据源 -->
-    <bean id="mirrorDataSourceYuedu" class="org.apache.commons.dbcp2.BasicDataSource" destroy-method="close">
-        <property name="driverClassName" value="com.mysql.jdbc.Driver"/>
-        <property name="url" value="jdbc:mysql://${db.yuedu.server}/${db.yuedu.database}?user=${db.yuedu.username}&amp;password=${db.yuedu.password}"/>
-        <property name="connectionProperties" value="LoginTimeout=5"/>
-        <property name="defaultReadOnly" value="true"/>
-        <property name="initialSize" value="1"/>
-        <property name="maxTotal" value="20"/>
-        <property name="maxIdle" value="20"/>
-        <property name="minIdle" value="1"/>
-        <property name="maxWaitMillis" value="60000"/>
-        <property name="validationQuery" value="SELECT 1"/>
-        <property name="testOnBorrow" value="false"/>
-        <property name="testOnReturn" value="false"/>
-        <property name="testWhileIdle" value="true"/>
-        <property name="timeBetweenEvictionRunsMillis" value="60000"/>
-        <property name="numTestsPerEvictionRun" value="5"/>
-        <property name="minEvictableIdleTimeMillis" value="1800000"/>
-        <property name="removeAbandonedOnMaintenance" value="true"/>
-        <property name="removeAbandonedOnBorrow" value="true"/>
-        <property name="removeAbandonedTimeout" value="180"/>
+    <bean id="mirrorDataSourceYuedu" class="com.zaxxer.hikari.HikariDataSource" destroy-method="close">
+        <property name="driverClassName" value="${db.yuedu.driverClassName}"/>
+        <property name="jdbcUrl" value="${db.yuedu.url}"/>
+        <property name="connectionTimeout" value="10000"/>
+        <property name="maximumPoolSize" value="50"/>
     </bean>
 
     <bean id="dataSource" class="com.netease.snailreader.common.ext.spring.jdbc.datasource.DynamicDataSource">
