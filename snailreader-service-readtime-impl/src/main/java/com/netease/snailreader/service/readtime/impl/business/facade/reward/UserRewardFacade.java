@@ -19,6 +19,7 @@ import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
 import com.netease.snailreader.common.util.BeanUtil;
+import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.service.account.api.AccountService;
 import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.entity.reward.RewardRequest;
@@ -249,9 +250,13 @@ public class UserRewardFacade extends PaySupport {
             return false;
         }
         Set<Long> ids = recordList.stream().map(UserRewardRecord::getId).collect(Collectors.toSet());
-        SqlUpdate sqlUpdate = new SqlUpdate().whereIn("id", ids, true).andEquals("status", fromStatus)
-                                             .setLiteral("status", UserRewardRecordStatus.VALID);
-        if (userRewardRecordService.update(sqlUpdate, null) != recordList.size()) {
+        int updateCount = 0;
+        for(List<Long> splitIds : CollectionUtil.splitCollection(ids, 1000)) {
+            SqlUpdate sqlUpdate = new SqlUpdate().whereIn("id", splitIds).andEquals("status", fromStatus)
+                                                 .setLiteral("status", UserRewardRecordStatus.VALID);
+            updateCount += userRewardRecordService.update(sqlUpdate, null);
+        }
+        if (updateCount != recordList.size()) {
             throw new IllegalStateException("update error count for doBookReward");
         }
         int gainMoney = recordList.stream().mapToInt(UserRewardRecord::getGainMoney).sum();
