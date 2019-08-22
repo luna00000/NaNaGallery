@@ -1,6 +1,7 @@
 package com.netease.snailreader.service.readtime.impl.business.facade.reward;
 
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -9,6 +10,7 @@ import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,6 +82,9 @@ public class UserRewardFacade extends PaySupport {
     @Autowired
     private UserCheatOperateLogService userCheatOperateLogService;
 
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
+
     @Transactional(rollbackFor = Exception.class)
     public boolean addShareReadReward(RewardRequest rewardRequest) {
         //根据参与共读付款记录控制并发
@@ -110,6 +115,7 @@ public class UserRewardFacade extends PaySupport {
 
     @Transactional(rollbackFor = Exception.class)
     public boolean addRewards(List<RewardRequest> requests) {
+        Set<Long> rewardRecordIds = new HashSet<>();
         for (RewardRequest request : requests) {
             UserRewardGainWay gainWay = UserRewardGainWay.parse(request.getGainWay());
             if (gainWay == null) {
@@ -128,6 +134,7 @@ public class UserRewardFacade extends PaySupport {
             localUserRewardService.addRewardBalance(request.getUserId(), request.getGainMoney(), gainWay,
                                                     String.valueOf(rewardRecord.getId()));
         }
+        rabbitTemplate.convertAndSend(CommonConfig.MQ.DEFAULT_EXCHANGE, "rewards.added", rewardRecordIds);
         return true;
     }
 
@@ -251,7 +258,7 @@ public class UserRewardFacade extends PaySupport {
         }
         Set<Long> ids = recordList.stream().map(UserRewardRecord::getId).collect(Collectors.toSet());
         int updateCount = 0;
-        for(List<Long> splitIds : CollectionUtil.splitCollection(ids, 1000)) {
+        for (List<Long> splitIds : CollectionUtil.splitCollection(ids, 1000)) {
             SqlUpdate sqlUpdate = new SqlUpdate().whereIn("id", splitIds).andEquals("status", fromStatus)
                                                  .setLiteral("status", UserRewardRecordStatus.VALID);
             updateCount += userRewardRecordService.update(sqlUpdate, null);
