@@ -14,6 +14,9 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationAdapter;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
@@ -115,7 +118,7 @@ public class UserRewardFacade extends PaySupport {
 
     @Transactional(rollbackFor = Exception.class)
     public boolean addRewards(List<RewardRequest> requests) {
-        Set<Long> rewardRecordIds = new HashSet<>();
+        final Set<Long> rewardRecordIds = new HashSet<>();
         for (RewardRequest request : requests) {
             UserRewardGainWay gainWay = UserRewardGainWay.parse(request.getGainWay());
             if (gainWay == null) {
@@ -136,7 +139,12 @@ public class UserRewardFacade extends PaySupport {
             rewardRecordIds.add(rewardRecord.getId());
         }
         System.out.println(rewardRecordIds);
-        rabbitTemplate.convertAndSend(CommonConfig.MQ.DEFAULT_EXCHANGE, "rewards.added", rewardRecordIds);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
+            @Override
+            public void afterCommit() {
+                rabbitTemplate.convertAndSend(CommonConfig.MQ.DEFAULT_EXCHANGE, "rewards.added", rewardRecordIds);
+            }
+        });
         return true;
     }
 
