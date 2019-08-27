@@ -135,6 +135,7 @@ public class UserRewardFacade extends PaySupport {
                                                     String.valueOf(rewardRecord.getId()));
             rewardRecordIds.add(rewardRecord.getId());
         }
+        System.out.println(rewardRecordIds);
         rabbitTemplate.convertAndSend(CommonConfig.MQ.DEFAULT_EXCHANGE, "rewards.added", rewardRecordIds);
         return true;
     }
