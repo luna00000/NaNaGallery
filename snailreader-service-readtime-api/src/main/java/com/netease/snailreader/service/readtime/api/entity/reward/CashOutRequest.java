@@ -31,6 +31,8 @@ public class CashOutRequest implements Serializable {
 
     private int type;
 
+    private String relatedId;
+
     public long getUserId() {
         return userId;
     }
@@ -133,5 +135,13 @@ public class CashOutRequest implements Serializable {
 
     public void setType(int type) {
         this.type = type;
+    }
+
+    public String getRelatedId() {
+        return relatedId;
+    }
+
+    public void setRelatedId(String relatedId) {
+        this.relatedId = relatedId;
     }
 }
