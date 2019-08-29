@@ -50,16 +50,16 @@ import com.netease.snailreader.service.readtime.impl.business.service.UserServic
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
+import com.netease.snailreader.service.readtime.impl.constant.TradeType;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
 import com.netease.snailreader.service.readtime.impl.entity.IapBind;
-import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.entity.PayInspire;
 import com.netease.snailreader.service.readtime.impl.entity.PayInspireConfig;
+import com.netease.snailreader.service.readtime.impl.entity.PayTrade;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
 import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
-import com.netease.snailreader.service.readtime.impl.constant.TradeType;
 import com.netease.snailreader.service.readtime.impl.helper.pay.PayHelper;
 import com.netease.snailreader.service.readtime.impl.helper.pay.TradeGenerator;
 
@@ -472,8 +472,8 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
                 if (RandomUtils.nextInt(3) == 0) {
                     newPayInspire = newPayInspire(request);
                 }
-                // } else if (CommonConfig.DEV_MODE) {
-                //     newPayInspire = newPayInspire(request);
+            } else if (CommonConfig.DEV_MODE) {
+                newPayInspire = newPayInspire(request);
             }
 
             if (newPayInspire == null) {
@@ -494,6 +494,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     private static Map<Integer, PayInspireConfig> configMap = new HashMap<>();
 
     static {
+        configMap.put(1, new PayInspireConfig(1, 100, 300));
         configMap.put(7, new PayInspireConfig(7, 100, 300));
         configMap.put(30, new PayInspireConfig(30, 600, 1200));
         configMap.put(180, new PayInspireConfig(180, 3700, 7400));
