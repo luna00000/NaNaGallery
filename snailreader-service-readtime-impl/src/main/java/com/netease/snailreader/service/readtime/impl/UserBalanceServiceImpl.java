@@ -1,5 +1,7 @@
 package com.netease.snailreader.service.readtime.impl;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
@@ -8,10 +10,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.google.common.base.Preconditions;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.service.readtime.api.UserBalanceService;
+import com.netease.snailreader.service.readtime.api.entity.userBalance.UserBalanceRequest;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
@@ -119,26 +123,36 @@ public class UserBalanceServiceImpl implements UserBalanceService {
         record.setCreateTime(time);
         record.setUpdateTime(time);
 
-        transactionSupport.doWithTransaction(new Runnable() {
-            @Override
-            public void run() {
-                userActivityRecordService.add(record);
+        transactionSupport.doWithTransaction(() -> {
+            userActivityRecordService.add(record);
 
-                int gainMoney = -payMoney;
-                UserBalanceGainWay gainWay;
-                if (relatedId != null && relatedId.startsWith("GiftCode_")) {
-                    gainWay = UserBalanceGainWay.BUY_COUPON;
-                } else {
-                    gainWay = UserBalanceGainWay.ACTIVITY_PAY;
-                }
-                String description = StringUtils.defaultIfBlank(payDescription, gainWay.getDescription());
-                localUserBalanceService
-                        .addUserBalance(userId, gainMoney, gainWay.getIntValue(), String.valueOf(record.getId()),
-                                        description, payPlatform, deviceId);
+            int gainMoney = -payMoney;
+            UserBalanceGainWay gainWay;
+            if (relatedId != null && relatedId.startsWith("GiftCode_")) {
+                gainWay = UserBalanceGainWay.BUY_COUPON;
+            } else {
+                gainWay = UserBalanceGainWay.ACTIVITY_PAY;
             }
+            String description = StringUtils.defaultIfBlank(payDescription, gainWay.getDescription());
+            localUserBalanceService
+                    .addUserBalance(userId, gainMoney, gainWay.getIntValue(), String.valueOf(record.getId()),
+                                    description, payPlatform, deviceId);
         });
 
         return record.getId();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @SendMessage(exchange = CommonConfig.MQ.DEFAULT_EXCHANGE, routingKey = "activity.paid", body = "#returnValue")
+    public List<Long> activityPay(List<UserBalanceRequest> requests) {
+        List<Long> recordIds = new ArrayList<>();
+        for (UserBalanceRequest request : requests) {
+            activityPayV2(request.getUserId(), request.getActivityCode(), request.getDeviceId(), request.getExtraInfo(),
+                          request.getRelatedId(), request.getStatus(), request.getPayPlatform(), request.getPayMoney(),
+                          request.getPayDescription());
+        }
+        return recordIds;
     }
 
     @Override
