@@ -148,9 +148,9 @@ public class UserBalanceServiceImpl implements UserBalanceService {
     public List<Long> activityPay(List<UserBalanceRequest> requests) {
         List<Long> recordIds = new ArrayList<>();
         for (UserBalanceRequest request : requests) {
-            activityPayV2(request.getUserId(), request.getActivityCode(), request.getDeviceId(), request.getExtraInfo(),
-                          request.getRelatedId(), request.getStatus(), request.getPayPlatform(), request.getPayMoney(),
-                          request.getPayDescription());
+            recordIds.add(activityPayV2(request.getUserId(), request.getActivityCode(), request.getDeviceId(),
+                                        request.getExtraInfo(), request.getRelatedId(), request.getStatus(),
+                                        request.getPayPlatform(), request.getPayMoney(), request.getPayDescription()));
         }
         return recordIds;
     }
