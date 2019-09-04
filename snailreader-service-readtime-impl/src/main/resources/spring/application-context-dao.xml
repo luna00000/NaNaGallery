@@ -10,6 +10,7 @@
         <property name="connectionTimeout" value="10000"/>
         <property name="maximumPoolSize" value="100"/>
         <property name="minimumIdle" value="10"/>
+        <property name="connectionTestQuery" value="select 1"/>
     </bean>
 
     <bean id="mirrorDataSource" class="com.zaxxer.hikari.HikariDataSource" destroy-method="close">
@@ -18,6 +19,7 @@
         <property name="connectionTimeout" value="10000"/>
         <property name="maximumPoolSize" value="50"/>
         <property name="minimumIdle" value="5"/>
+        <property name="connectionTestQuery" value="select 1"/>
     </bean>
 
     <!-- 阅读数据源 -->
@@ -27,6 +29,7 @@
         <property name="connectionTimeout" value="10000"/>
         <property name="maximumPoolSize" value="50"/>
         <property name="minimumIdle" value="5"/>
+        <property name="connectionTestQuery" value="select 1"/>
     </bean>
 
     <bean id="dataSource" class="com.netease.snailreader.common.ext.spring.jdbc.datasource.DynamicDataSource">
