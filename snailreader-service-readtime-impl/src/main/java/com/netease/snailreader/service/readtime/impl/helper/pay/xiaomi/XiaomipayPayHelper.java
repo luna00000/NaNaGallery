@@ -30,7 +30,7 @@ public class XiaomipayPayHelper implements PayHelper {
                                Map<String, String> extraMap) throws Exception {
         XiaomipayRequest request = new XiaomipayRequest();
         request.setConfig(XiaomipayConfig.SDK).setTradeNo(trade.getPlatformTradeNo())
-               .setMoneyInCents(trade.getTradeMoneyInCents());
+               .setMoneyInCents(trade.getTradeMoneyInCents()).setUserInfo(String.valueOf(trade.getUserId()));
         return XiaomipayPay.getPayParams(request);
     }
 
