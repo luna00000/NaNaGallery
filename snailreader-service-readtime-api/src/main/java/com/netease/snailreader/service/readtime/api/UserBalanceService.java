@@ -1,8 +1,10 @@
 package com.netease.snailreader.service.readtime.api;
 
+import java.util.List;
 import java.util.Map;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
+import com.netease.snailreader.service.readtime.api.entity.userBalance.UserBalanceRequest;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 
 /**
@@ -67,6 +69,13 @@ public interface UserBalanceService {
      */
     long activityPayV2(long userId, String activityCode, String deviceId, String extraInfo, String relatedId,
                        int status, String payPlatform, int payMoney, String payDescription);
+
+    /**
+     * 批量活动支付（同一个事物），调用方根据业务需要做校验及限制
+     *
+     * @return 活动记录id列表
+     */
+    List<Long> activityPay(List<UserBalanceRequest> requests);
 
     /**
      * 修改余额，包含增加和减少
