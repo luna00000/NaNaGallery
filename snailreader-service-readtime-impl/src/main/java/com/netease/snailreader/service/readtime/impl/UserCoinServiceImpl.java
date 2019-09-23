@@ -58,6 +58,7 @@ import com.netease.snailreader.service.readtime.impl.entity.BookExchangeRecord;
 import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoin;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoinGrant;
+import com.netease.snailreader.service.readtime.impl.entity.UserDevice;
 import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivityRecord;
 import com.netease.snailreader.service.readtime.impl.util.PlatformUtil;
 
@@ -225,14 +226,17 @@ public class UserCoinServiceImpl implements UserCoinService {
             long time = System.currentTimeMillis();
             record.setCreateTime(time);
             record.setUpdateTime(time);
-            bookExchangeService.addRecord(record);
+            int count = bookExchangeService.addRecord(record);
 
-            for (Map.Entry<Integer, Integer> entry : consumeCoinMap.entrySet()) {
-                int coinType = entry.getKey();
-                int gainCoins = -entry.getValue();
-                int gainWay = UserCoinGainWay.EXCHANGE_BOOK.getIntValue();
-                String relatedId = String.valueOf(record.getId());
-                localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, gainWay, relatedId, deviceId);
+            if (count == 1) {
+                for (Map.Entry<Integer, Integer> entry : consumeCoinMap.entrySet()) {
+                    int coinType = entry.getKey();
+                    int gainCoins = -entry.getValue();
+                    int gainWay = UserCoinGainWay.EXCHANGE_BOOK.getIntValue();
+                    String relatedId = String.valueOf(record.getId());
+                    localUserCoinService
+                            .addUserCoins(userId, platform, coinType, gainCoins, gainWay, relatedId, deviceId);
+                }
             }
         });
     }
@@ -467,7 +471,12 @@ public class UserCoinServiceImpl implements UserCoinService {
     @Transactional(rollbackFor = Exception.class)
     public void grantFreeCoins(long taskId, long userId, int grantCoins, String operator, String remark,
                                String message) throws ReadTimeServiceException {
-        ClientPlatform clientPlatform = userDeviceService.getLatestDevice(userId).getClientPlatform();
+        UserDevice userDevice = userDeviceService.getLatestDevice(userId);
+        if (userDevice == null) {
+            logger.error("error find userDevice for task : {}, userId : {}", taskId, userId);
+            return;
+        }
+        ClientPlatform clientPlatform = userDevice.getClientPlatform();
         if (clientPlatform == null) {
             logger.error("error find clientPlatform for task : {}, userId : {}", taskId, userId);
             return;
