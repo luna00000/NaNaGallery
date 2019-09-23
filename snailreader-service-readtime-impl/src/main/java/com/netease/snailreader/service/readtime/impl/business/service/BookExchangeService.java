@@ -45,8 +45,8 @@ public class BookExchangeService {
         }
     }
 
-    public void addRecord(BookExchangeRecord record) {
-        bookExchangeRecordMapper.addRecord(record);
+    public int addRecord(BookExchangeRecord record) {
+        return bookExchangeRecordMapper.addRecord(record);
     }
 
     public List<BookExchangeRecord> getRecords(long userId, Collection<Long> bookIds) {

@@ -226,14 +226,17 @@ public class UserCoinServiceImpl implements UserCoinService {
             long time = System.currentTimeMillis();
             record.setCreateTime(time);
             record.setUpdateTime(time);
-            bookExchangeService.addRecord(record);
+            int count = bookExchangeService.addRecord(record);
 
-            for (Map.Entry<Integer, Integer> entry : consumeCoinMap.entrySet()) {
-                int coinType = entry.getKey();
-                int gainCoins = -entry.getValue();
-                int gainWay = UserCoinGainWay.EXCHANGE_BOOK.getIntValue();
-                String relatedId = String.valueOf(record.getId());
-                localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, gainWay, relatedId, deviceId);
+            if (count == 1) {
+                for (Map.Entry<Integer, Integer> entry : consumeCoinMap.entrySet()) {
+                    int coinType = entry.getKey();
+                    int gainCoins = -entry.getValue();
+                    int gainWay = UserCoinGainWay.EXCHANGE_BOOK.getIntValue();
+                    String relatedId = String.valueOf(record.getId());
+                    localUserCoinService
+                            .addUserCoins(userId, platform, coinType, gainCoins, gainWay, relatedId, deviceId);
+                }
             }
         });
     }
