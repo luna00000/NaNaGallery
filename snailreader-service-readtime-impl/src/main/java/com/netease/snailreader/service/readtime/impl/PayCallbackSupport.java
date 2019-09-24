@@ -39,6 +39,7 @@ import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.PayPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.RefundStatus;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
+import com.netease.snailreader.service.readtime.impl.constant.TradeType;
 import com.netease.snailreader.service.readtime.impl.entity.Payment;
 import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
 import com.netease.snailreader.service.readtime.impl.entity.RefundTrade;
@@ -47,7 +48,6 @@ import com.netease.snailreader.service.readtime.impl.entity.mall.MallPayment;
 import com.netease.snailreader.service.readtime.impl.entity.trade.CommonTrade;
 import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 import com.netease.snailreader.service.readtime.impl.entity.trade.RechargeTrade;
-import com.netease.snailreader.service.readtime.impl.constant.TradeType;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdContract;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdGood;
 import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithholdRecord;
@@ -65,6 +65,8 @@ import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinCon
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayConfig;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayConstants;
 import com.netease.snailreader.service.readtime.impl.helper.pay.weixin.WeixinpayNotify;
+import com.netease.snailreader.service.readtime.impl.helper.pay.xiaomi.XiaomipayConstants;
+import com.netease.snailreader.service.readtime.impl.helper.pay.xiaomi.XiaomipayNotify;
 
 /**
  * @author baizhichao
@@ -140,6 +142,9 @@ public class PayCallbackSupport extends PaySupport {
         } else if (PayPlatform.OPPO.is(payPlatform)) {
             notify = new OppoPayNotify((Map<String, String>) callback);
             successMsg = OppoPayConstants.SUCCESS_MSG;
+        } else if (PayPlatform.XIAOMI.is(payPlatform)) {
+            notify = new XiaomipayNotify((Map<String, String>) callback);
+            successMsg = XiaomipayConstants.SUCCESS_MSG;
         } else {
             throw new IllegalArgumentException("payPlatform of " + payPlatform + " not support");
         }
