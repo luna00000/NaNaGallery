@@ -21,7 +21,9 @@ public enum PayPlatform implements StringEnum {
 
     MEIZU("meizu", "魅族支付"),
 
-    OPPO("oppo", "Oppo支付"),
+    OPPO("oppo", "oppo支付"),
+
+    XIAOMI("xiaomi", "小米支付"),
 
     ;
 
