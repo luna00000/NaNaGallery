@@ -69,8 +69,11 @@ public abstract class AbstractReadLogService {
     private static final SqlInsert SQL_INSERT = new SqlInsert().mappingAllFields(ReadLog.class, "id")
                                                                .mappingLiteral("Id", "seq");
 
+    private static final SqlInsert SQL_INSERT_NO_DEVICE_ID = new SqlInsert()
+            .mappingAllFields(ReadLog.class, "id", "deviceId").mappingLiteral("Id", "seq");
+
     @Transactional(rollbackFor = Exception.class)
-    public void addReadLog(long userId, Collection<ReadLog> readLogs) {
+    public void addReadLog(long userId, Collection<ReadLog> readLogs, boolean deviceId) {
         if (CollectionUtils.isEmpty(readLogs)) {
             return;
         }
@@ -85,7 +88,7 @@ public abstract class AbstractReadLogService {
             }
         }
 
-        getReadLogMapper().insertCollection(SQL_INSERT, readLogs);
+        getReadLogMapper().insertCollection(deviceId ? SQL_INSERT : SQL_INSERT_NO_DEVICE_ID, readLogs);
         restoreReadLog(userId); //结算统计不能以readLog表为依据
     }
 
