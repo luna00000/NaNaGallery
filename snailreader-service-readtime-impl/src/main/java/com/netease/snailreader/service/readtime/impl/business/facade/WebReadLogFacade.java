@@ -70,7 +70,7 @@ public class WebReadLogFacade {
             return;
         }
 
-        localReadLogService.addReadLog(userId, readLogs);
+        localReadLogService.addReadLog(userId, readLogs, false);
 
         final ImmutableList<ReadLog> immutableReadLogs = ImmutableList.copyOf(readLogs);//CME
         for (final ReadLogPostProcessor postProcessor : readLogPostProcessors) {
