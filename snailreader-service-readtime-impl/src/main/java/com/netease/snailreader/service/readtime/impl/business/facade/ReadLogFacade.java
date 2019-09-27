@@ -84,6 +84,8 @@ public class ReadLogFacade {
             if (readLog.getEffectiveReadTimes() == null) {
                 readLog.setEffectiveReadTimes(readLog.getReadTimes());
             }
+            //设置deviceId
+            readLog.setDeviceId(clientInfo.getDeviceId());
         }
 
         //客户端可能重复上报，这个时候可能添加无效
