@@ -16,12 +16,6 @@ import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceExc
 public class ReadLogServiceMock implements ReadLogService {
 
     @Override
-    public ReadLogResult addReadLogV3(long userId, String readLogs,
-                                      Map<String, Object> extraMap) throws ReadTimeServiceException {
-        throw new ReadTimeServiceException("service down!");
-    }
-
-    @Override
     public ReadLogResult addReadLog(ReadLogRequest request) throws ReadTimeServiceException {
         throw new ReadTimeServiceException("service down!");
     }

@@ -17,16 +17,6 @@ public interface ReadLogService {
     /**
      * 添加阅读日志
      *
-     * @param userId   用户id
-     * @param readLogs 阅读日志的json数组字符串
-     * @param extraMap 额外的参数传递
-     */
-    ReadLogResult addReadLogV3(long userId, String readLogs,
-                               Map<String, Object> extraMap) throws ReadTimeServiceException;
-
-    /**
-     * 添加阅读日志
-     *
      * @param request 添加阅读日志请求信息
      */
     ReadLogResult addReadLog(ReadLogRequest request) throws ReadTimeServiceException;

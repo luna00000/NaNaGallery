@@ -3,7 +3,6 @@ package com.netease.snailreader.service.readtime.impl;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -28,23 +27,6 @@ public class ReadLogServiceImpl implements ReadLogService {
 
     @Autowired
     private ReadLogFacade readLogFacade;
-
-    @Override
-    public ReadLogResult addReadLogV3(long userId, String readLogs,
-                                      Map<String, Object> extraMap) throws ReadTimeServiceException {
-        if (extraMap == null) {
-            extraMap = new HashMap<>();
-        }
-
-        ClientInfo clientInfo = null;
-        Object obj = extraMap.get("clientInfo");
-        if (obj != null) {
-            clientInfo = JacksonUtil.convertValue(obj, ClientInfo.class);
-        }
-
-        List<ReadLog> readLogList = new LinkedList<>(Arrays.asList(JacksonUtil.readValue(readLogs, ReadLog[].class)));
-        return readLogFacade.addReadLog(userId, readLogList, clientInfo, null);
-    }
 
     @Override
     public ReadLogResult addReadLog(ReadLogRequest request) throws ReadTimeServiceException {
