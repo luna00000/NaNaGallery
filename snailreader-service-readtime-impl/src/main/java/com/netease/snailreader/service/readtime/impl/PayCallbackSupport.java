@@ -288,7 +288,7 @@ public class PayCallbackSupport extends PaySupport {
         RechargeTrade trade = rechargeTradeService.getTradeByRechargeNo(notify.getTradeNo());
         if (trade == null) {
             logger.error("can not find recharge of rechargeNo:{}", notify.getTradeNo());
-            return result;
+            return result.setReturnMsg(successMsg);
         }
 
         PayMethod payMethod = trade.getPayMethod();
