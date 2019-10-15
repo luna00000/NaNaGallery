@@ -39,15 +39,16 @@ public class HuaweipayPayHelper implements PayHelper {
         IHuaweipayConfig config = (IHuaweipayConfig) trade.getPayMethod().getPayConfig();
         HuaweipayRequest request = new HuaweipayRequest().setConfig(config).setTradeNo(trade.getPlatformTradeNo())
                                                          .setUrl(notifyUrl);
+        if (extraMap == null) {
+            extraMap = new HashMap<>();
+        }
+        extraMap.put("serviceCatalog", "X5");
         if (trade.getPayMethod() == PayMethod.HUAWEI_PRODUCT) {
-            if (extraMap == null) {
-                extraMap = new HashMap<>();
-            }
-            extraMap.put("serviceCatalog", "X5");
             extraMap.put("extReserved", HuaweipayNotify.HUAWEI_EXT_PRODUCT_SIGN);
             request.setProductNo(good.getItunesId()).setExtraMap(extraMap);
             return huaweipayPay.getProductPayParams(request);
         } else {
+            extraMap.put("extReserved", HuaweipayNotify.HUAWEI_EXT_GZ_SIGN);
             request.setProductName(goodsName).setTradeTime(trade.getTradeTime()).setProductDesc(goodsName)
                    .setMoneyInCents(trade.getTradeMoneyInCents()).setExtraMap(extraMap);
             return huaweipayPay.getPayParams(request);
