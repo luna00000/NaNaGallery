@@ -43,6 +43,7 @@ public class HuaweipayPayHelper implements PayHelper {
             extraMap = new HashMap<>();
         }
         extraMap.put("serviceCatalog", "X5");
+        // extReserved 不为空时会在支付回调中返回
         if (trade.getPayMethod() == PayMethod.HUAWEI_PRODUCT) {
             extraMap.put("extReserved", HuaweipayNotify.HUAWEI_EXT_PRODUCT_SIGN);
             request.setProductNo(good.getItunesId()).setExtraMap(extraMap);
