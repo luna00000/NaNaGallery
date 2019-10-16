@@ -51,7 +51,7 @@ public enum PayMethod implements StringEnum {
         }
     },
 
-    HUAWEI_IAP(PayPlatform.HUAWEI, "iap", HuaweipayConfig.IAP),
+    HUAWEI_IAP(PayPlatform.HUAWEI, "iap", HuaweipayConfig.IAP_GZ),
 
     HUAWEI_PRODUCT(PayPlatform.HUAWEI, "product", HuaweipayConfig.PRODUCT) {
         //华为海外支付，因为涉及不同币种，不做金额校验，以数据库商品配置价格为准

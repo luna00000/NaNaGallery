@@ -8,14 +8,20 @@ import com.netease.snailreader.common.component.pay.huawei.IHuaweipayConfig;
 public enum HuaweipayConfig implements IHuaweipayConfig {
 
     /**
-     * 华为国内IAP
+     * 华为国内IAP - 杭州商户
      */
-    IAP("10824450", "890086000102063027", "网易蜗牛读书", HuaweipayConstants.PRIVATE_KEY),
+    @Deprecated IAP("10824450", "890086000102063027", "网易蜗牛读书", HuaweipayConstants.PRIVATE_KEY),
 
     /**
-     * 华为海外IAP
+     * 华为国内IAP - 广州商户
+     * 201910 从IAP切换到IAP_GZ，此配置和华为海外的相同
      */
-    PRODUCT("100406103", "890086000102062631", "网易蜗牛读书", HuaweipayConstants.PRODUCT_PRIVATE_KEY);
+    IAP_GZ("10824450", "890086000102062631", "网易蜗牛读书", HuaweipayConstants.GZ_PRIVATE_KEY),
+
+    /**
+     * 华为海外IAP - 广州商户
+     */
+    PRODUCT("100406103", "890086000102062631", "网易蜗牛读书", HuaweipayConstants.GZ_PRIVATE_KEY);
 
     private HuaweipayConfig(String applicationId, String merchantId, String merchantName, String privateKey) {
         this.applicationId = applicationId;
