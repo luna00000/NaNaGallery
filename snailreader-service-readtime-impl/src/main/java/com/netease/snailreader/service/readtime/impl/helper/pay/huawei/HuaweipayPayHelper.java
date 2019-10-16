@@ -42,10 +42,10 @@ public class HuaweipayPayHelper implements PayHelper {
         if (extraMap == null) {
             extraMap = new HashMap<>();
         }
-        extraMap.put("serviceCatalog", "X5");
         // extReserved 不为空时会在支付回调中返回
         if (trade.getPayMethod() == PayMethod.HUAWEI_PRODUCT) {
             extraMap.put("extReserved", HuaweipayNotify.HUAWEI_EXT_PRODUCT_SIGN);
+            extraMap.put("serviceCatalog", "X5");
             request.setProductNo(good.getItunesId()).setExtraMap(extraMap);
             return huaweipayPay.getProductPayParams(request);
         } else {

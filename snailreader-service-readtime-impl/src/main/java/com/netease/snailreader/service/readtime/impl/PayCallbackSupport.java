@@ -208,7 +208,7 @@ public class PayCallbackSupport extends PaySupport {
         final ReadTimeTrade trade = readTimeTradeService.getTradeByTradeNo(notify.getTradeNo());
         if (trade == null) {
             logger.error("can not find trade of tradeNo:{}", notify.getTradeNo());
-            return result;
+            return result.setReturnMsg(successMsg);
         }
         final ReadTimeGood good = readTimeGoodService.getGood(trade.getGoodId());
         if (good == null) {
