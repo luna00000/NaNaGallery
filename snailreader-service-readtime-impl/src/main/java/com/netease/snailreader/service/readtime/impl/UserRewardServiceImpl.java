@@ -95,4 +95,9 @@ public class UserRewardServiceImpl implements UserRewardService {
     public void keepCheat(long id, String operator, String remark, String message) throws IOException {
         userRewardFacade.keepCheat(id, operator, remark, message);
     }
+
+    @Override
+    public void settleCashOut(long cashOutId, String operator) {
+        userRewardFacade.settleCashOut(cashOutId, operator);
+    }
 }

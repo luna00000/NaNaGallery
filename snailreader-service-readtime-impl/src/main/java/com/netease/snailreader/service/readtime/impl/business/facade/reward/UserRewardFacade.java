@@ -339,6 +339,33 @@ public class UserRewardFacade extends PaySupport {
     }
 
     @Transactional(rollbackFor = Exception.class)
+    public void settleCashOut(long cashOutId, String operator) {
+        String lockKey = keymaker.make("settleCashOut", cashOutId);
+        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            logger.error("get settleCashOut lock error for id : {}", cashOutId);
+            return;
+        }
+        try {
+            UserRewardCashOutTrade trade = userRewardCashOutTradeService.getById(cashOutId);
+            if (trade == null) {
+                return;
+            }
+            if (trade.getStatus() != CashOutStatus.PENDING) {
+                return;
+            }
+            trade.setPayTime(System.currentTimeMillis());
+            trade.setTradeStatus(TradeStatus.PAID);
+            trade.setStatus(CashOutStatus.PASS);
+            trade.setOperator(operator);
+            userRewardCashOutTradeService.updateCacheOut(trade);
+            localUserRewardService.addRewardBalance(trade.getUserId(), -trade.getMoney(), UserRewardGainWay.CASH_OUT,
+                                                    String.valueOf(cashOutId));
+        } finally {
+            nkvService.remove(lockKey);
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
     public boolean rejectCashOut(long cashOutId, String operator, String remark, String message) throws IOException {
         String lockKey = keymaker.make("rejectCashOut", cashOutId);
         if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
