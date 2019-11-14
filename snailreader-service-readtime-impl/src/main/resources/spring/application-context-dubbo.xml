@@ -7,7 +7,7 @@
 
     <dubbo:application name="snailreader-service-readtime" organization="comic" logger="slf4j" environment="${dubbo.application.environment}"/>
     <dubbo:registry address="${dubbo.registry.address}" check="false" register="true" client="curator" file="${user.home}/.dubbo/snailreader-service-readtime/registry.cache"/>
-    <dubbo:protocol name="dubbo" port="-1" host="#{T(com.netease.comic.commons.dubbo.DubboUtils).getHost('${mode}' != 'online')}" threads="500"/>
+    <dubbo:protocol name="dubbo" port="-1" host="#{T(com.netease.comic.commons.dubbo.DubboUtils).getHost('${mode}' == 'dev')}" threads="500"/>
     <dubbo:provider delay="-1" group="${dubbo.provider.group}" retries="0" version="1.0.0" timeout="5000"/>
 
     <bean class="com.netease.comic.commons.dubbo.DubboServiceExporter"/>
