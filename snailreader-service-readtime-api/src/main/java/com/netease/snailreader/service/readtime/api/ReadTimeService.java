@@ -177,7 +177,7 @@ public interface ReadTimeService {
      *
      * @param request 购买时长请求
      */
-    void buy(BuyReadTimeRequest request) throws ReadTimeServiceException;
+    String buy(BuyReadTimeRequest request) throws ReadTimeServiceException;
 
     /**
      * OpenApi购买时长

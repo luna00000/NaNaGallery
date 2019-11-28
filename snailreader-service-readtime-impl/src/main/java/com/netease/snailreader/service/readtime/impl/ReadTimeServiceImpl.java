@@ -258,7 +258,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     }
 
     @Override
-    public void buy(BuyReadTimeRequest request) throws ReadTimeServiceException {
+    public String buy(BuyReadTimeRequest request) throws ReadTimeServiceException {
         ReadTimeGainWay readTimeGainWay = ReadTimeGainWay.BALANCE_BUY;
         UserBalanceGainWay balanceGainWay = UserBalanceGainWay.BUY_READ_TIME;
         if (request.isUnlock()) {
@@ -266,8 +266,10 @@ public class ReadTimeServiceImpl implements ReadTimeService {
             balanceGainWay = request.isAutoBuy() ? UserBalanceGainWay.AUTO_UNLOCK_READ_TIME
                                                  : UserBalanceGainWay.UNLOCK_READ_TIME;
         }
-        delegate.buyReadTime(request.getUserId(), request.getGood(), request.getPlatform(), request.getDeviceId(),
+        Map<String, Object> map = delegate
+                .buyReadTime(request.getUserId(), request.getGood(), request.getPlatform(), request.getDeviceId(),
                              readTimeGainWay, balanceGainWay, request.getGiftToken());
+        return (String) map.get("relatedId");
     }
 
     @SuppressWarnings("deprecation")
