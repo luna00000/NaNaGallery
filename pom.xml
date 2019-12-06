@@ -2,7 +2,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <artifactId>snailreader-service-readtime</artifactId>
-    <version>1.2.7</version>
+    <version>1.2.8</version>
     <groupId>com.netease.snailreader</groupId>
     <packaging>pom</packaging>
 
@@ -21,7 +21,7 @@
         <repository>
             <id>comic-releases</id>
             <name>comic-releases</name>
-            <url>http://223.252.220.16:8081/content/repositories/releases</url>
+            <url>http://10.172.113.214:8081/content/repositories/releases</url>
             <releases>
                 <enabled>true</enabled>
             </releases>
@@ -32,7 +32,7 @@
         <repository>
             <id>comic-snapshots</id>
             <name>comic-snapshots</name>
-            <url>http://223.252.220.16:8081/content/repositories/snapshots</url>
+            <url>http://10.172.113.214:8081/content/repositories/snapshots</url>
             <releases>
                 <enabled>false</enabled>
             </releases>
@@ -64,6 +64,20 @@
             </snapshots>
         </repository>
     </repositories>
+
+    <!-- 使用私有仓库作为发布平台 -->
+    <distributionManagement>
+        <snapshotRepository>
+            <id>comic-snapshots</id>
+            <name>comic-snapshots</name>
+            <url>http://10.172.113.214:8081/content/repositories/snapshots</url>
+        </snapshotRepository>
+        <repository>
+            <id>comic-releases</id>
+            <name>comic-releases</name>
+            <url>http://10.172.113.214:8081/content/repositories/releases</url>
+        </repository>
+    </distributionManagement>
 
     <build>
         <pluginManagement>

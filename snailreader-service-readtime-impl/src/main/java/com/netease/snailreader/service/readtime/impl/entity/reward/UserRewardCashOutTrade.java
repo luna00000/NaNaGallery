@@ -56,4 +56,6 @@ public class UserRewardCashOutTrade implements Serializable {
     private int type;
 
     private String relatedId;
+
+    private String attachInfo;
 }

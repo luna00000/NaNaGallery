@@ -33,6 +33,10 @@ public class CashOutRequest implements Serializable {
 
     private String relatedId;
 
+    private String attachInfo;
+
+    private String operator;
+
     public long getUserId() {
         return userId;
     }
@@ -143,5 +147,21 @@ public class CashOutRequest implements Serializable {
 
     public void setRelatedId(String relatedId) {
         this.relatedId = relatedId;
+    }
+
+    public String getAttachInfo() {
+        return attachInfo;
+    }
+
+    public void setAttachInfo(String attachInfo) {
+        this.attachInfo = attachInfo;
+    }
+
+    public String getOperator() {
+        return operator;
+    }
+
+    public void setOperator(String operator) {
+        this.operator = operator;
     }
 }

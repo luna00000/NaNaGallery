@@ -120,4 +120,12 @@ public interface UserRewardService {
      * @param message  复核私信
      */
     void keepCheat(long id, String operator, String remark, String message) throws IOException;
+
+    /**
+     * 人工线下汇款结算
+     *
+     * @param cashOutId 提现id
+     * @param operator  操作人
+     */
+    void settleCashOut(long cashOutId, String operator);
 }
