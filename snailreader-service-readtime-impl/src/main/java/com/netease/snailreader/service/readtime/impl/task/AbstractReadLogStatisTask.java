@@ -90,7 +90,7 @@ public abstract class AbstractReadLogStatisTask implements ReadLogMessageListene
     }
 
     protected void statis(final DateTime dateTime) {
-        BlockingExecutor executor = new BlockingExecutor(5);
+        BlockingExecutor executor = new BlockingExecutor(2);
         executor.setExecutorService(executorService);
         executor.setListener(() -> logger.info("[{}] statis task finished!", dateTime.toString("yyyy-MM-dd HH:mm:ss")));
 
@@ -125,7 +125,7 @@ public abstract class AbstractReadLogStatisTask implements ReadLogMessageListene
     }
 
     protected void statisBook(final DateTime dateTime) {
-        BlockingExecutor executor = new BlockingExecutor(5);
+        BlockingExecutor executor = new BlockingExecutor(2);
         executor.setExecutorService(executorService);
         executor.setListener(
                 () -> logger.info("[{}] statisBook task finished!", dateTime.toString("yyyy-MM-dd HH:mm:ss")));
