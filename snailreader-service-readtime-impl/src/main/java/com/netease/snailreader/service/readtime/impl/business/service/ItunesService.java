@@ -73,8 +73,8 @@ public class ItunesService {
 
         CachedHttpResponse response = request.send();
         if (!response.isStatusCodeOK()) {
-            logger.error("verify receipt error, statusCode:{}", response.getStatusCode());
-            throw new IllegalStateException("verify receipt failed");
+            logger.warn("verify receipt error, statusCode:{}", response.getStatusCode());
+            return null;
         }
 
         JsonNode rootNode = JacksonUtil.readTree(response.getResponseText());
