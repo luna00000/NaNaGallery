@@ -39,6 +39,8 @@ public class PayRequest implements Serializable {
 
     private Map<String, String> extraMap;
 
+    private Map<String, Object> attachMap;
+
     public long getUserId() {
         return userId;
     }
@@ -162,6 +164,15 @@ public class PayRequest implements Serializable {
 
     public PayRequest setExtraMap(Map<String, String> extraMap) {
         this.extraMap = extraMap;
+        return this;
+    }
+
+    public Map<String, Object> getAttachMap() {
+        return attachMap;
+    }
+
+    public PayRequest setAttachMap(Map<String, Object> attachMap) {
+        this.attachMap = attachMap;
         return this;
     }
 }
