@@ -4,6 +4,7 @@ import java.io.Serializable;
 
 import com.google.common.base.Preconditions;
 import com.netease.snailreader.common.ext.mybatis.annotation.KeyProperty;
+import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayRequest;
 import com.netease.snailreader.service.readtime.impl.constant.PayMethod;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
@@ -105,7 +106,7 @@ public class CommonTrade implements PayTrade, Serializable {
         trade.setTradeType(tradeType);
         trade.setRelatedId(request.getRelatedId());
         trade.setCreateTime(time);
-        trade.setAttachInfo(null);
+        trade.setAttachInfo(request.getAttachMap() != null ? JacksonUtil.toString(request.getAttachMap()) : null);
         trade.setChannelId(request.getChannelId());
         trade.setPlatform(request.getClientPlatform());
         trade.setDeviceId(request.getDeviceId());
