@@ -7,15 +7,17 @@ import java.util.Map;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.util.Pair;
 import com.netease.snailreader.common.component.util.Pairs;
+import com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.TradeStatus;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.ReadTimeTradeLongLongPairMapper;
@@ -32,7 +34,8 @@ public class ReadTimeTradeService {
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(ReadTimeTradeService.class);
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("redisKvService")
+    private KvService kvService;
 
     @Autowired
     private ReadTimeTradeMapper readTimeTradeMapper;
@@ -42,7 +45,7 @@ public class ReadTimeTradeService {
 
     public void addReadTimeTrade(ReadTimeTrade trade) {
         String key = keyMaker.make("uniqueTradeNo", trade.getTradeNo());
-        if (!nkvService.getLock(key, DateConstants.SECONDS_FIVE_MINUTES)) {
+        if (!kvService.getLock(key, DateConstants.SECONDS_FIVE_MINUTES)) {
             throw new IllegalStateException("tradeNo exists, tradeNo:" + trade.getTradeNo());
         }
         readTimeTradeMapper.addReadTimeTrade(trade);
@@ -54,7 +57,7 @@ public class ReadTimeTradeService {
 
     /**
      * 不建议直接调用，因为有一些额外的工作需要完成<br>
-     * 完整的过程参考 {@link com.netease.snailreader.service.readtime.impl.business.facade.ReadTimeFacade#updateReadTimeTradeAsPaid(ReadTimeTrade, Payment, long)}
+     * 完整的过程参考 {@link ReadTimeFacade#updateReadTimeTradeAsPaid(ReadTimeTrade, Payment, long)}
      */
     @Deprecated
     public void updateReadTimeTradeAsPaid(long tradeId, long payTime) {

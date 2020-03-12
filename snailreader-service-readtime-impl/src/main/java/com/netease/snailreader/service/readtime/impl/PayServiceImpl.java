@@ -12,6 +12,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.joda.time.DateTime;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationAdapter;
@@ -19,7 +20,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.uri.UriBuilder;
 import com.netease.snailreader.service.common.api.YunXinService;
@@ -72,7 +73,8 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("redisKvService")
+    private KvService kvService;
 
     @Autowired
     private YunXinService yunXinService;
@@ -249,6 +251,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     }
 
     @Override
+    @SuppressWarnings({ "deprecation" })
     public void appleIapFinish(long userId, Set<String> transactionIds) throws ReadTimeServiceException {
         super.appleIapFinish(userId, transactionIds);
     }
@@ -411,7 +414,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     @Override
     public void onPayInspireUsed(PayInspire payInspire) {
         String key = keyMaker.make("usePayInspire", payInspire.getId());
-        if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
             throw new IllegalStateException("get lock fail");
         }
 
@@ -434,7 +437,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
                                       CommonConfig.DEV_MODE ? "https://test.du.163.com/coin/index"
                                                             : "https://du.163.com/coin/index"));
         } finally {
-            nkvService.remove(key);
+            kvService.remove(key);
         }
     }
 
@@ -453,7 +456,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     @Override
     public PayInspireResult getPayInspire(PayInspireRequest request) {
         String key = keyMaker.make("payInspire", request.getUserId());
-        if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
             return null;
         }
 
@@ -487,7 +490,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
             result.setCoins(newPayInspire.getCoins());
             return result;
         } finally {
-            nkvService.remove(key);
+            kvService.remove(key);
         }
     }
 

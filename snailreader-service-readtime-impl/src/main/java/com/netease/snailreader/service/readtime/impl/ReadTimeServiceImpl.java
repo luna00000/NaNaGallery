@@ -13,13 +13,14 @@ import org.apache.commons.lang3.time.DateUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.message.SendMessage;
-import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.ReadTimeService;
@@ -88,7 +89,8 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     private UserService userService;
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("redisKvService")
+    private KvService kvService;
 
     @Autowired
     private YunXinService yunXinService;
@@ -128,7 +130,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     public void grantDeadLineReadTime(long taskId, long userId, int days, String operator, String remark,
                                       String message) throws ReadTimeServiceException {
         String lockKey = keyMaker.make("grantDeadLineReadTime", userId + "#" + taskId);
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.error("error get lockKey for task : {}, userId : {}", taskId, userId);
             return;
         }
@@ -140,7 +142,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
             }
             doGrant(taskId, userId, days, operator, remark, message);
         } finally {
-            nkvService.remove(lockKey);
+            kvService.remove(lockKey);
         }
     }
 

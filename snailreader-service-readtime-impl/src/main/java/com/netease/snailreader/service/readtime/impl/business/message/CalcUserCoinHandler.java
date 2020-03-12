@@ -5,13 +5,14 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.netease.snailreader.common.component.adapter.ValueSupplier;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.util.VersionUtil;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.readlog.ReadLogMessageListenerAdapter;
@@ -39,7 +40,8 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
     private static final long switchTime = CommonConfig.DEV_MODE ? 1555344000000L : 1555603200000L;
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("redisKvService")
+    private KvService kvService;
 
     @Autowired
     private ReadDataAdapter readDataAdapter;
@@ -96,7 +98,7 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
                 return;
             }
 
-            if (!nkvService.getLock(keyMaker.make("initLock", userId), DateConstants.SECONDS_PER_MINUTE)) {
+            if (!kvService.getLock(keyMaker.make("initLock", userId), DateConstants.SECONDS_PER_MINUTE)) {
                 return;
             }
 
@@ -123,7 +125,7 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
                 }
             };
 
-            int leftReadTimes = nkvService.incrCounter(leftReadTimesKey, 0, supplier);
+            int leftReadTimes = kvService.incrCounter(leftReadTimesKey, 0, supplier);
             int hundredCoins = leftReadTimes / secondsPerHundredCoin;
             if (hundredCoins <= 0) {
                 return;
@@ -131,7 +133,7 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
 
             //使用nvk作为并发控制锁，当decr结果小于0时，nkv会抛出异常
             int consumeTimes = hundredCoins * secondsPerHundredCoin;
-            nkvService.decrCounter(leftReadTimesKey, consumeTimes, supplier);
+            kvService.decrCounter(leftReadTimesKey, consumeTimes, supplier);
 
             String platform = clientPlatform.getStringValue();
             int coinType = UserCoinType.FREELY.getIntValue();
@@ -142,7 +144,7 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
             localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, gainWay, relatedId, deviceId);
         } finally {
             for (int i = 0; i < 3; i++) {
-                if (nkvService.remove(leftReadTimesKey)) {
+                if (kvService.remove(leftReadTimesKey)) {
                     break;
                 }
             }
