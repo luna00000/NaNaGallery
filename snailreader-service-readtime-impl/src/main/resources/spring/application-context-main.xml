@@ -28,7 +28,6 @@
 
     <bean id="redisKvService" class="com.netease.snailreader.common.component.redis.RedisKvService">
         <constructor-arg name="redisTemplate" ref="kvRedisTemplate"/>
-        <constructor-arg name="stringRedisTemplate" ref="stringRedisTemplate"/>
     </bean>
 
     <bean id="redisCacheService" class="com.netease.snailreader.common.component.cache.CacheService">
