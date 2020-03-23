@@ -54,7 +54,7 @@ public abstract class AbstractReadLogStatisTask implements ReadLogMessageListene
     private final PropertyPlaceholderHelper helper = new PropertyPlaceholderHelper("${", "}");
 
     @Autowired
-    @Qualifier("redisKvService")
+    @Qualifier("unionKvService")
     protected KvService kvService;
 
     @Autowired

@@ -26,7 +26,7 @@ public class RechargeTradeService {
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(RechargeTradeService.class);
 
     @Autowired
-    @Qualifier("redisKvService")
+    @Qualifier("unionKvService")
     private KvService kvService;
 
     @Autowired

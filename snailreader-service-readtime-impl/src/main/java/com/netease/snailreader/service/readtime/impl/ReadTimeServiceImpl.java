@@ -89,7 +89,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
     private UserService userService;
 
     @Autowired
-    @Qualifier("redisKvService")
+    @Qualifier("unionKvService")
     private KvService kvService;
 
     @Autowired

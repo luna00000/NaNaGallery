@@ -61,7 +61,7 @@ class Activity1Y7DReadLogPostProcessor extends AbstractReadLogPostProcessor {
     private UserActivityRecordService userActivityRecordService;
 
     @Autowired
-    @Qualifier("redisKvService")
+    @Qualifier("unionKvService")
     private KvService kvService;
 
     @Autowired

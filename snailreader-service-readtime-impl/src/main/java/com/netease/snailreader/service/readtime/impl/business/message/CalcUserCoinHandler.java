@@ -40,7 +40,7 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
     private static final long switchTime = CommonConfig.DEV_MODE ? 1555344000000L : 1555603200000L;
 
     @Autowired
-    @Qualifier("redisKvService")
+    @Qualifier("unionKvService")
     private KvService kvService;
 
     @Autowired

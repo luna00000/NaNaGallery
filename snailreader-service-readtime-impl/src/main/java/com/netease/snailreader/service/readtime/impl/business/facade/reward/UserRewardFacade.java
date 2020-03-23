@@ -65,7 +65,7 @@ public class UserRewardFacade extends PaySupport {
     private LocalUserRewardService localUserRewardService;
 
     @Autowired
-    @Qualifier("redisKvService")
+    @Qualifier("unionKvService")
     private KvService kvService;
 
     @Autowired
