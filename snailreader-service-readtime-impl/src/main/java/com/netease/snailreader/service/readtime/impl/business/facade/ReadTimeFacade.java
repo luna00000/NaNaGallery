@@ -14,13 +14,14 @@ import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.message.SendMessage;
-import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.common.util.DateUtil;
@@ -64,7 +65,8 @@ public class ReadTimeFacade {
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(ReadTimeFacade.class);
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("unionKvService")
+    private KvService kvService;
 
     @Autowired
     private ReadTimeTradeService readTimeTradeService;
@@ -246,7 +248,7 @@ public class ReadTimeFacade {
         } catch (Exception e) {
             if (!lockKeys.isEmpty()) {
                 for (int i = 0; i < 3; i++) {
-                    if (nkvService.removeMulti(lockKeys)) {
+                    if (kvService.removeMulti(lockKeys)) {
                         break;
                     }
                 }
@@ -372,7 +374,7 @@ public class ReadTimeFacade {
         }
 
         String lockKey = keyMaker.make("iapTransactionLock", uni);
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.warn("transaction is in updating, purchaseInfo:{}, userId:{}", purchaseInfo.toJsonString(), userId);
             return false;
         }

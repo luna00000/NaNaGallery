@@ -19,7 +19,7 @@ import org.springframework.util.PropertyPlaceholderHelper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
@@ -54,7 +54,8 @@ public abstract class AbstractReadLogStatisTask implements ReadLogMessageListene
     private final PropertyPlaceholderHelper helper = new PropertyPlaceholderHelper("${", "}");
 
     @Autowired
-    protected NkvService nkvService;
+    @Qualifier("unionKvService")
+    protected KvService kvService;
 
     @Autowired
     protected BookService bookService;
@@ -255,7 +256,7 @@ public abstract class AbstractReadLogStatisTask implements ReadLogMessageListene
             boolean hasSend = propertiesService.getBoolean(userId, PropertyName.SEND_SHARE_READ_INVITE_MESSAGE, false);
             if (!hasSend) {
                 String key = keyMaker.make("sendShareReadInviteMessageLock", userId);
-                if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+                if (!kvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
                     return;
                 }
                 String config = propertiesService.get(PropertyName.SEND_SHARE_READ_INVITE_MESSAGE_CONFIG);

@@ -16,7 +16,7 @@
             <bean class="com.netease.snailreader.common.component.task.ScheduledTaskInterceptor">
                 <constructor-arg name="preemptService">
                     <bean class="com.netease.snailreader.common.component.task.PreemptService">
-                        <property name="nkvService" ref="nkvService"/>
+                        <property name="kvService" ref="unionKvService"/>
                     </bean>
                 </constructor-arg>
             </bean>
@@ -49,7 +49,7 @@
         <property name="order" value="10"/>
         <property name="advice">
             <bean class="com.netease.snailreader.common.component.cache.CacheInterceptor">
-                <property name="defaultCacheService" ref="nkvCacheService"/>
+                <property name="defaultCacheService" ref="unionCacheService"/>
             </bean>
         </property>
     </bean>

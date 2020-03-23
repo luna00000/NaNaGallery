@@ -10,11 +10,12 @@ import java.util.Set;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.util.CollectionUtil;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.UserMapper;
@@ -33,7 +34,8 @@ public class UserService {
     private UserMapper userMapper;
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("unionKvService")
+    private KvService kvService;
 
     public User getUser(Long userId) {
         if (userId == null || userId <= 0) {
@@ -67,7 +69,7 @@ public class UserService {
         for (Long userId : userIds) {
             keys.add(keyMaker.make(NAMESPACE_USER_ID, userId));
         }
-        List<Object> cachedUsers = nkvService.getMulti(keys);
+        List<Object> cachedUsers = kvService.getMulti(keys);
 
         Map<Long, User> result = new HashMap<Long, User>(userIds.size());
         for (Object obj : cachedUsers) {
@@ -90,6 +92,6 @@ public class UserService {
 
     private void setUserCache(User user) {
         String userIdKey = keyMaker.make(NAMESPACE_USER_ID, user.getUserId());
-        nkvService.set(userIdKey, user, DateConstants.SECONDS_PER_MINUTE);
+        kvService.set(userIdKey, user, DateConstants.SECONDS_PER_MINUTE);
     }
 }

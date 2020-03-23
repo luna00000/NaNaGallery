@@ -26,4 +26,16 @@
     <bean id="stringRedisTemplate" class="org.springframework.data.redis.core.StringRedisTemplate">
         <property name="connectionFactory" ref="redisConnectionFactory"/>
     </bean>
+
+    <bean id="stringRedisSerializer" class="org.springframework.data.redis.serializer.StringRedisSerializer"/>
+    <bean id="hessianRedisSerializer" class="com.netease.snailreader.common.component.cache.serializer.HessianSerializer"/>
+
+    <!-- KV服务和缓存服务用的redisTemplate -->
+    <bean id="kvRedisTemplate" class="org.springframework.data.redis.core.RedisTemplate">
+        <property name="connectionFactory" ref="redisConnectionFactory"/>
+        <property name="keySerializer" ref="stringRedisSerializer"/>
+        <property name="valueSerializer" ref="hessianRedisSerializer"/>
+        <property name="hashKeySerializer" ref="stringRedisSerializer"/>
+        <property name="hashValueSerializer" ref="hessianRedisSerializer"/>
+    </bean>
 </beans>

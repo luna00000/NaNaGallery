@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.google.common.collect.Sets;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlInsert;
 import com.netease.snailreader.common.component.sql.SqlQuery;
@@ -48,7 +48,8 @@ public abstract class AbstractReadLogService {
     private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
 
     @Autowired
-    protected NkvService nkvService;
+    @Qualifier("unionKvService")
+    protected KvService kvService;
 
     @Autowired
     @Qualifier("sharedExecutorService")
@@ -95,7 +96,7 @@ public abstract class AbstractReadLogService {
     private void restoreReadLog(final long userId) {
         executorService.execute(() -> {
             String key = keyMaker.make("restoreLock", userId);
-            if (!nkvService.getLock(key, DateConstants.SECONDS_PER_HOUR)) {
+            if (!kvService.getLock(key, DateConstants.SECONDS_PER_HOUR)) {
                 return;
             }
 

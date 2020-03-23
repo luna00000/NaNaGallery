@@ -10,12 +10,13 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.MallService;
@@ -84,7 +85,8 @@ public class MallServiceImpl extends PaySupport implements MallService {
     private MallRefundService mallRefundService;
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("unionKvService")
+    private KvService kvService;
 
     @Autowired
     private TransactionSupport transactionSupport;
@@ -223,7 +225,7 @@ public class MallServiceImpl extends PaySupport implements MallService {
     @Override
     public void applyRefund(MallRefundRequest refundRequest) throws MallException {
         String lockKey = keyMaker.make("applyRefund", refundRequest.getOrderId() + refundRequest.getSkuId());
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             return;
         }
         try {
@@ -282,7 +284,7 @@ public class MallServiceImpl extends PaySupport implements MallService {
         } catch (IOException e) {
             throw new MallNetworkException(e);
         } finally {
-            nkvService.remove(lockKey);
+            kvService.remove(lockKey);
         }
     }
 

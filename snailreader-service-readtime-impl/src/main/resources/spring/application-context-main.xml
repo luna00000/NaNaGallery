@@ -26,11 +26,33 @@
         <constructor-arg name="compressKey" value="true"/>
     </bean>
 
-    <bean id="nkvCacheService" class="com.netease.snailreader.common.component.cache.NkvCacheServiceAdapter">
-        <constructor-arg name="nkvService" ref="nkvService"/>
+    <bean id="unionKvService" class="com.netease.snailreader.common.component.kv.UnionKvService">
+        <constructor-arg name="beforeKvService" ref="nkvService"/>
+        <constructor-arg name="afterKvService" ref="redisKvService"/>
+        <property name="checkpointTime" value="1584990300000"/>  <!-- 2020/3/24 14:5:0 -->
     </bean>
-    <bean id="localCacheService" class="com.netease.snailreader.common.component.cache.LocalCacheService">
-        <property name="maximumSize" value="1000"/>
+
+    <bean id="unionCacheService" class="com.netease.snailreader.common.component.cache.CacheService">
+        <constructor-arg name="kvService" ref="unionKvService"/>
+        <property name="serviceName" value="nkvRedisUnionCache"/>
+    </bean>
+
+    <bean id="redisKvService" class="com.netease.snailreader.common.component.redis.RedisKvService">
+        <constructor-arg name="redisTemplate" ref="kvRedisTemplate"/>
+    </bean>
+
+    <bean id="redisCacheService" class="com.netease.snailreader.common.component.cache.CacheService">
+        <constructor-arg name="kvService" ref="redisKvService"/>
+        <property name="serviceName" value="redisCache"/>
+    </bean>
+
+    <bean id="localCacheService" class="com.netease.snailreader.common.component.cache.CacheService">
+        <constructor-arg name="kvService">
+            <bean class="com.netease.snailreader.common.component.cache.LocalGuavaKvService">
+                <property name="maximumSize" value="1000"/>
+            </bean>
+        </constructor-arg>
+        <property name="serviceName" value="localCache"/>
     </bean>
 
     <bean id="publicNosService" class="com.netease.snailreader.common.component.nos.NosService">

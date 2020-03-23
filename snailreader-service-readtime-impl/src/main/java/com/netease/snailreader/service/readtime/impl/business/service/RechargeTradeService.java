@@ -3,12 +3,15 @@ package com.netease.snailreader.service.readtime.impl.business.service;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
+import com.netease.snailreader.service.readtime.impl.RechargeServiceImpl;
+import com.netease.snailreader.service.readtime.impl.business.facade.RechargeFacade;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.RechargeTradeMapper;
 import com.netease.snailreader.service.readtime.impl.entity.RechargePayment;
@@ -23,14 +26,15 @@ public class RechargeTradeService {
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(RechargeTradeService.class);
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("unionKvService")
+    private KvService kvService;
 
     @Autowired
     private RechargeTradeMapper rechargeTradeMapper;
 
     public void addRechargeTrade(RechargeTrade trade) {
         String key = keyMaker.make("uniqueRechargeNo", trade.getRechargeNo());
-        if (!nkvService.getLock(key, DateConstants.SECONDS_FIVE_MINUTES)) {
+        if (!kvService.getLock(key, DateConstants.SECONDS_FIVE_MINUTES)) {
             throw new IllegalStateException("tradeNo exists, rechargeNo:" + trade.getRechargeNo());
         }
         rechargeTradeMapper.addRechargeTrade(trade);
@@ -46,7 +50,7 @@ public class RechargeTradeService {
 
     /**
      * 不建议直接调用，因为有一些额外的工作需要完成<br>
-     * 完整的过程参考 {@link com.netease.snailreader.service.readtime.impl.business.facade.RechargeFacade#updateRechargeTradeAsPaid(RechargeTrade, RechargePayment, long)}
+     * 完整的过程参考 {@link RechargeFacade#updateRechargeTradeAsPaid(RechargeTrade, RechargePayment, long)}
      */
     @Deprecated
     public void updateRechargeTradeAsPaid(long rechargeId, long payTime) {
@@ -58,7 +62,7 @@ public class RechargeTradeService {
 
     /**
      * 不建议直接调用，因为有一些额外的工作需要完成<br>
-     * 完整的过程参考 {@link com.netease.snailreader.service.readtime.impl.RechargeServiceImpl#confirmRefund(long, long, long)}
+     * 完整的过程参考 {@link RechargeServiceImpl#confirmRefund(long, long, long)}
      */
     @Deprecated
     public void updateRechargeTradeAsRefund(long rechargeId) {

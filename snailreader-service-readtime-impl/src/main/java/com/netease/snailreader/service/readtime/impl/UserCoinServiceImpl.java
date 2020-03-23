@@ -18,6 +18,7 @@ import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +26,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
@@ -72,7 +73,8 @@ public class UserCoinServiceImpl implements UserCoinService {
     private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("unionKvService")
+    private KvService kvService;
 
     @Autowired
     private TransactionSupport transactionSupport;
@@ -357,7 +359,7 @@ public class UserCoinServiceImpl implements UserCoinService {
             final int gainWay = UserCoinGainWay.SHARE_READ_AWARD.getIntValue();
             final String relatedId = String.valueOf(shareReadId);
 
-            int count = nkvService.incrCounter(key, 1, key1 -> {
+            int count = kvService.incrCounter(key, 1, key1 -> {
                 SqlQuery sqlQuery = new SqlQuery();
                 sqlQuery.whereEquals("UserId", userId).andEquals("GainWay", gainWay).andEquals("RelatedId", relatedId);
                 return localUserCoinService.countRecord(sqlQuery);
@@ -367,7 +369,7 @@ public class UserCoinServiceImpl implements UserCoinService {
                 localUserCoinService.addUserCoins(userId, platform, type, gainCoins, gainWay, relatedId, deviceId);
             }
         } finally {
-            nkvService.remove(key);
+            kvService.remove(key);
         }
     }
 
@@ -488,7 +490,7 @@ public class UserCoinServiceImpl implements UserCoinService {
         }
         int coinType = UserCoinType.FREELY.getIntValue();
         String lockKey = keyMaker.make("grantFreeCoins", userId + "#" + taskId);
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.error("error get lockKey for task : {}, userId : {}", taskId, userId);
             return;
         }
@@ -533,7 +535,7 @@ public class UserCoinServiceImpl implements UserCoinService {
                 }
             }
         } finally {
-            nkvService.remove(lockKey);
+            kvService.remove(lockKey);
         }
     }
 }
