@@ -119,7 +119,7 @@ public class WebReadLogStatisTask extends AbstractReadLogStatisTask {
 
     public void statisUserReadLog(long userId, long time) {
         String key = keyMaker.make("statisUserReadLog", userId);
-        if (!nkvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
             return;
         }
         new StatisTask(CollectionUtil.createList(userId), new DateTime(time)).run();
@@ -129,7 +129,7 @@ public class WebReadLogStatisTask extends AbstractReadLogStatisTask {
         List<Long> filteredBookIds = Lists.newLinkedList();
         for (Long bookId : bookIds) {
             String key = keyMaker.make("statisBookReadLog", bookId + "#" + DateUtil.getIntDate(time));
-            if (nkvService.getLock(key, DateConstants.SECONDS_FIVE_MINUTES)) {
+            if (kvService.getLock(key, DateConstants.SECONDS_FIVE_MINUTES)) {
                 filteredBookIds.add(bookId);
             }
         }

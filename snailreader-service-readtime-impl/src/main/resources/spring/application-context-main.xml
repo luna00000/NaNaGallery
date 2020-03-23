@@ -17,20 +17,31 @@
         <constructor-arg index="0" value="30"/>
     </bean>
 
-    <bean id="nkvService" class="com.netease.snailreader.common.component.nkv.NkvService">
-        <constructor-arg name="masterServerUrl" value="${nkv.server.master}"/>
-        <constructor-arg name="slaveServerUrl" value="${nkv.server.slave}"/>
-        <constructor-arg name="group_name" value="${nkv.group}"/>
-        <constructor-arg name="namespace" value="${nkv.ns}"/>
-        <constructor-arg name="timeout" value="1000"/>
-        <constructor-arg name="compressKey" value="true"/>
+    <!--    <bean id="nkvService" class="com.netease.snailreader.common.component.nkv.NkvService">-->
+    <!--        <constructor-arg name="masterServerUrl" value="${nkv.server.master}"/>-->
+    <!--        <constructor-arg name="slaveServerUrl" value="${nkv.server.slave}"/>-->
+    <!--        <constructor-arg name="group_name" value="${nkv.group}"/>-->
+    <!--        <constructor-arg name="namespace" value="${nkv.ns}"/>-->
+    <!--        <constructor-arg name="timeout" value="1000"/>-->
+    <!--        <constructor-arg name="compressKey" value="true"/>-->
+    <!--    </bean>-->
+
+    <bean id="redisKvService" class="com.netease.snailreader.common.component.redis.RedisKvService">
+        <constructor-arg name="redisTemplate" ref="kvRedisTemplate"/>
     </bean>
 
-    <bean id="nkvCacheService" class="com.netease.snailreader.common.component.cache.NkvCacheServiceAdapter">
-        <constructor-arg name="nkvService" ref="nkvService"/>
+    <bean id="redisCacheService" class="com.netease.snailreader.common.component.cache.CacheService">
+        <constructor-arg name="kvService" ref="redisKvService"/>
+        <property name="serviceName" value="redisCache"/>
     </bean>
-    <bean id="localCacheService" class="com.netease.snailreader.common.component.cache.LocalCacheService">
-        <property name="maximumSize" value="1000"/>
+
+    <bean id="localCacheService" class="com.netease.snailreader.common.component.cache.CacheService">
+        <constructor-arg name="kvService">
+            <bean class="com.netease.snailreader.common.component.cache.LocalGuavaKvService">
+                <property name="maximumSize" value="1000"/>
+            </bean>
+        </constructor-arg>
+        <property name="serviceName" value="localCache"/>
     </bean>
 
     <bean id="publicNosService" class="com.netease.snailreader.common.component.nos.NosService">

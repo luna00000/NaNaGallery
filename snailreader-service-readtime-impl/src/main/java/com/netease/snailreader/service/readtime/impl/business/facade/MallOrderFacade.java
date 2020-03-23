@@ -16,13 +16,14 @@ import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.message.SendMessage;
-import com.netease.snailreader.common.component.nkv.NkvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.common.util.NumberUtil;
@@ -120,7 +121,8 @@ public class MallOrderFacade implements MallMessageListener {
     private TransactionSupport transactionSupport;
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("redisKvService")
+    private KvService kvService;
 
     @Autowired
     private MallRefundService mallRefundService;
@@ -280,7 +282,7 @@ public class MallOrderFacade implements MallMessageListener {
         }
         if (cancelStatus == YanXuanCancelStatus.ALLOWED) {
             String lockKey = keyMaker.make("mallOrderCancelLock", orderId);
-            if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
                 return;
             }
             transactionSupport.doWithTransaction(() -> {
@@ -306,7 +308,7 @@ public class MallOrderFacade implements MallMessageListener {
                         mallOrderService.updateOrderAsCanceled(orderId, reason);
                     }
                 } finally {
-                    nkvService.remove(lockKey);
+                    kvService.remove(lockKey);
                 }
             });
         } else if (cancelStatus == YanXuanCancelStatus.AUDIT) {
@@ -460,7 +462,7 @@ public class MallOrderFacade implements MallMessageListener {
                 continue;
             }
             String lockKey = keyMaker.make("mallExpressPullFrequencyLock", express.getId());
-            if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
                 continue;
             }
             if (StringUtils.isEmpty(express.getPackageId()) || StringUtils.isEmpty(express.getExpressCompany()) ||
@@ -473,7 +475,7 @@ public class MallOrderFacade implements MallMessageListener {
                                                      express.getExpressCompany(), express.getExpressNo());
             } catch (IOException ex) {
                 logger.warn("pull express from yanxuan encounter exception", ex);
-                nkvService.remove(lockKey);
+                kvService.remove(lockKey);
                 continue;
             }
             if (!response.isSuccess()) {

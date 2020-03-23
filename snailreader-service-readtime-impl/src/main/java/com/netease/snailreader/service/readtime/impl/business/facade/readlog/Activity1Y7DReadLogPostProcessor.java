@@ -8,12 +8,13 @@ import org.joda.time.DateTimeConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.google.common.collect.ImmutableList;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.ReadTimeService;
@@ -60,7 +61,8 @@ class Activity1Y7DReadLogPostProcessor extends AbstractReadLogPostProcessor {
     private UserActivityRecordService userActivityRecordService;
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("redisKvService")
+    private KvService kvService;
 
     @Autowired
     private YunXinService yunXinService;
@@ -82,7 +84,7 @@ class Activity1Y7DReadLogPostProcessor extends AbstractReadLogPostProcessor {
             }
         }
 
-        if (!nkvService.getLock(keymaker.make("ConcurrentLock", userId), 30)) {
+        if (!kvService.getLock(keymaker.make("ConcurrentLock", userId), 30)) {
             return;
         }
 

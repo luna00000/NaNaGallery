@@ -2,11 +2,12 @@ package com.netease.snailreader.service.readtime.impl.business.service.activity;
 
 import org.apache.commons.lang3.RandomStringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.dao.mapper.activity.GiftCodeMapper;
@@ -21,7 +22,8 @@ public class GiftCodeService {
     private static final KeyMaker keymaker = KeyMakerFactory.getKeyMaker(GiftCodeService.class);
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("redisKvService")
+    private KvService kvService;
 
     @Autowired
     private GiftCodeMapper giftCodeMapper;
@@ -37,7 +39,7 @@ public class GiftCodeService {
         for (int i = 0; i < 10; i++) {
             String giftCode = RandomStringUtils
                     .random(10, "1234567890abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ");
-            if (nkvService.getLock(keymaker.make("giftCodeLock", giftCode), DateConstants.SECONDS_PER_MINUTE)) {
+            if (kvService.getLock(keymaker.make("giftCodeLock", giftCode), DateConstants.SECONDS_PER_MINUTE)) {
                 int count = addGiftCode(activityCode, giftCode);
                 if (count == 1) {
                     return giftCode;

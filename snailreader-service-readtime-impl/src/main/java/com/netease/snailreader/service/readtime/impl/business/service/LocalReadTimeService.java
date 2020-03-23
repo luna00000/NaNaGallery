@@ -3,6 +3,7 @@ package com.netease.snailreader.service.readtime.impl.business.service;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
@@ -10,7 +11,7 @@ import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCa
 import com.netease.snailreader.common.component.concurrent.annotation.SyncOption;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.DateUtil;
@@ -30,7 +31,8 @@ public class LocalReadTimeService {
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(LocalReadTimeService.class);
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("redisKvService")
+    private KvService kvService;
 
     @Autowired
     private ReadTimeMapper readTimeMapper;
@@ -87,7 +89,7 @@ public class LocalReadTimeService {
 
     public boolean alreadyGranted(long userId, ReadTimeGainWay gainWay) {
         String key = keyMaker.make("alreadyGranted", userId + "#" + gainWay);
-        Boolean first = (Boolean) nkvService.get(key);
+        Boolean first = (Boolean) kvService.get(key);
         if (first != null && first) {
             return true;
         }
@@ -96,7 +98,7 @@ public class LocalReadTimeService {
         sqlQuery.whereEquals("UserId", userId).andEquals("GainWay", gainWay);
         int count = countBySqlQuery(sqlQuery);
         if (count > 0) {
-            nkvService.set(key, true, DateConstants.SECONDS_PER_HOUR);
+            kvService.set(key, true, DateConstants.SECONDS_PER_HOUR);
             return true;
         }
         return false;

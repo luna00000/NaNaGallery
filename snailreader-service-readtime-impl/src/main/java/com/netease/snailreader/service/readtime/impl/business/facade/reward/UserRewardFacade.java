@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationAdapter;
@@ -19,7 +20,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
-import com.netease.snailreader.common.component.nkv.NkvService;
+import com.netease.snailreader.common.component.kv.KvService;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.sql.SqlUpdate;
 import com.netease.snailreader.common.util.BeanUtil;
@@ -64,7 +65,8 @@ public class UserRewardFacade extends PaySupport {
     private LocalUserRewardService localUserRewardService;
 
     @Autowired
-    private NkvService nkvService;
+    @Qualifier("redisKvService")
+    private KvService kvService;
 
     @Autowired
     private UserRewardCashOutTradeService userRewardCashOutTradeService;
@@ -91,7 +93,7 @@ public class UserRewardFacade extends PaySupport {
     public boolean addShareReadReward(RewardRequest rewardRequest) {
         //根据参与共读付款记录控制并发
         String lockKey = keymaker.make("addShareReadReward", rewardRequest.getRelatedId());
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.error("get addShareReadReward lock error for userBalanceRecord : {}", rewardRequest.getRelatedId());
             return false;
         }
@@ -111,7 +113,7 @@ public class UserRewardFacade extends PaySupport {
                                                     String.valueOf(rewardRecord.getId()));
             return true;
         } finally {
-            nkvService.remove(lockKey);
+            kvService.remove(lockKey);
         }
     }
 
@@ -149,21 +151,21 @@ public class UserRewardFacade extends PaySupport {
     @Transactional(rollbackFor = Exception.class)
     public boolean addBookReward(long userId, int dayTime) {
         String lockKey = keymaker.make("addBookReward", userId + "#" + dayTime);
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.error("get addBookReward lock error for user : {}, dayTime : {}", userId, dayTime);
             return false;
         }
         try {
             return doBookReward(userId, dayTime, UserRewardRecordStatus.PENDING, UserRewardGainWay.BOOK_REWARD);
         } finally {
-            nkvService.remove(lockKey);
+            kvService.remove(lockKey);
         }
     }
 
     @Transactional(rollbackFor = Exception.class)
     public boolean passCheat(long id, String operator, String remark) {
         String lockKey = keymaker.make("passCheat", id);
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.error("get passCheat lock error for id : {}", id);
             return false;
         }
@@ -183,7 +185,7 @@ public class UserRewardFacade extends PaySupport {
             return doBookReward(record.getUserId(), record.getDayTime(), UserRewardRecordStatus.VIOLATION,
                                 UserRewardGainWay.PASS_CHEAT);
         } finally {
-            nkvService.remove(lockKey);
+            kvService.remove(lockKey);
         }
     }
 
@@ -211,7 +213,7 @@ public class UserRewardFacade extends PaySupport {
     @Transactional(rollbackFor = Exception.class)
     public boolean revertCheat(long id, String operator, String remark, String message) throws IOException {
         String lockKey = keymaker.make("revertCheat", id);
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.error("get revertCheat lock error for id : {}", id);
             return false;
         }
@@ -233,7 +235,7 @@ public class UserRewardFacade extends PaySupport {
             sendMessage(record.getUserId(), message);
             return true;
         } finally {
-            nkvService.remove(lockKey);
+            kvService.remove(lockKey);
         }
     }
 
@@ -281,7 +283,7 @@ public class UserRewardFacade extends PaySupport {
 
     public boolean passCashOut(long id, String realName, String operator) {
         String lockKey = keymaker.make("passCashOut", id);
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.error("get passCashOut lock error for id : {}", id);
             return false;
         }
@@ -304,14 +306,14 @@ public class UserRewardFacade extends PaySupport {
             PayHelper payHelper = getPayHelper(payMethod);
             return payHelper.remit(trade, payMethod, realName, operator);
         } finally {
-            nkvService.remove(lockKey);
+            kvService.remove(lockKey);
         }
     }
 
     @Transactional(rollbackFor = Exception.class)
     public void cashOutSuccess(long id, String operator, String appId, long payTime, String paymentNo) {
         String lockKey = keymaker.make("cashOutSuccess", id);
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.error("get cashOutSuccess lock error for id : {}", id);
             return;
         }
@@ -334,14 +336,14 @@ public class UserRewardFacade extends PaySupport {
                                                     String.valueOf(id));
             accountService.updateIdentityStatus(trade.getUserId(), IdentityStatus.Pass.getIntValue());
         } finally {
-            nkvService.remove(lockKey);
+            kvService.remove(lockKey);
         }
     }
 
     @Transactional(rollbackFor = Exception.class)
     public void settleCashOut(long cashOutId, String operator) {
         String lockKey = keymaker.make("settleCashOut", cashOutId);
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.error("get settleCashOut lock error for id : {}", cashOutId);
             return;
         }
@@ -361,14 +363,14 @@ public class UserRewardFacade extends PaySupport {
             localUserRewardService.addRewardBalance(trade.getUserId(), -trade.getMoney(), UserRewardGainWay.CASH_OUT,
                                                     String.valueOf(cashOutId));
         } finally {
-            nkvService.remove(lockKey);
+            kvService.remove(lockKey);
         }
     }
 
     @Transactional(rollbackFor = Exception.class)
     public boolean rejectCashOut(long cashOutId, String operator, String remark, String message) throws IOException {
         String lockKey = keymaker.make("rejectCashOut", cashOutId);
-        if (!nkvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
             logger.error("get rejectCashOut lock error for id : {}", cashOutId);
             return false;
         }
@@ -387,7 +389,7 @@ public class UserRewardFacade extends PaySupport {
             sendMessage(trade.getUserId(), message);
             return true;
         } finally {
-            nkvService.remove(lockKey);
+            kvService.remove(lockKey);
         }
     }
 
