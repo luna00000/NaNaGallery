@@ -34,7 +34,7 @@ public class UserService {
     private UserMapper userMapper;
 
     @Autowired
-    @Qualifier("unionKvService")
+    @Qualifier("redisKvService")
     private KvService kvService;
 
     public User getUser(Long userId) {

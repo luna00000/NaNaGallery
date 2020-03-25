@@ -22,7 +22,7 @@ public class GiftCodeService {
     private static final KeyMaker keymaker = KeyMakerFactory.getKeyMaker(GiftCodeService.class);
 
     @Autowired
-    @Qualifier("unionKvService")
+    @Qualifier("redisKvService")
     private KvService kvService;
 
     @Autowired

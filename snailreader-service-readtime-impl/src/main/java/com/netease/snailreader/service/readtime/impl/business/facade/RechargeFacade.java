@@ -45,7 +45,7 @@ public class RechargeFacade {
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(RechargeFacade.class);
 
     @Autowired
-    @Qualifier("unionKvService")
+    @Qualifier("redisKvService")
     private KvService kvService;
 
     @Autowired

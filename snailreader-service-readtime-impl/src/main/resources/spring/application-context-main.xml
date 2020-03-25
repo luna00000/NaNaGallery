@@ -17,26 +17,6 @@
         <constructor-arg index="0" value="30"/>
     </bean>
 
-    <bean id="nkvService" class="com.netease.snailreader.common.component.nkv.NkvService">
-        <constructor-arg name="masterServerUrl" value="${nkv.server.master}"/>
-        <constructor-arg name="slaveServerUrl" value="${nkv.server.slave}"/>
-        <constructor-arg name="group_name" value="${nkv.group}"/>
-        <constructor-arg name="namespace" value="${nkv.ns}"/>
-        <constructor-arg name="timeout" value="1000"/>
-        <constructor-arg name="compressKey" value="true"/>
-    </bean>
-
-    <bean id="unionKvService" class="com.netease.snailreader.common.component.kv.UnionKvService">
-        <constructor-arg name="beforeKvService" ref="nkvService"/>
-        <constructor-arg name="afterKvService" ref="redisKvService"/>
-        <property name="checkpointTime" value="1584990300000"/>  <!-- 2020/3/24 14:5:0 -->
-    </bean>
-
-    <bean id="unionCacheService" class="com.netease.snailreader.common.component.cache.CacheService">
-        <constructor-arg name="kvService" ref="unionKvService"/>
-        <property name="serviceName" value="nkvRedisUnionCache"/>
-    </bean>
-
     <bean id="redisKvService" class="com.netease.snailreader.common.component.redis.RedisKvService">
         <constructor-arg name="redisTemplate" ref="kvRedisTemplate"/>
     </bean>
