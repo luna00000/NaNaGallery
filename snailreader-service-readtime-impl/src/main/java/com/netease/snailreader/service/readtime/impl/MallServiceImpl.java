@@ -85,7 +85,7 @@ public class MallServiceImpl extends PaySupport implements MallService {
     private MallRefundService mallRefundService;
 
     @Autowired
-    @Qualifier("unionKvService")
+    @Qualifier("redisKvService")
     private KvService kvService;
 
     @Autowired

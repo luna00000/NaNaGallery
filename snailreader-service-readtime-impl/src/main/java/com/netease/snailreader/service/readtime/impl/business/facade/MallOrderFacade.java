@@ -121,7 +121,7 @@ public class MallOrderFacade implements MallMessageListener {
     private TransactionSupport transactionSupport;
 
     @Autowired
-    @Qualifier("unionKvService")
+    @Qualifier("redisKvService")
     private KvService kvService;
 
     @Autowired

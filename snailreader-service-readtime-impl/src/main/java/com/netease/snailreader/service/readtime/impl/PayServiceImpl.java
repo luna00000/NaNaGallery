@@ -73,7 +73,7 @@ public class PayServiceImpl extends PayCallbackSupport implements PayService, Pa
     private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
 
     @Autowired
-    @Qualifier("unionKvService")
+    @Qualifier("redisKvService")
     private KvService kvService;
 
     @Autowired

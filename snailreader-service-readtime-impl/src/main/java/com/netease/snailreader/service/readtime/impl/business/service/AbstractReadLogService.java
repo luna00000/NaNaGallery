@@ -48,7 +48,7 @@ public abstract class AbstractReadLogService {
     private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
 
     @Autowired
-    @Qualifier("unionKvService")
+    @Qualifier("redisKvService")
     protected KvService kvService;
 
     @Autowired
