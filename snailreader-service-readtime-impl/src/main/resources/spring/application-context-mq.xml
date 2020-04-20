@@ -14,8 +14,10 @@
 
     <rabbit:annotation-driven container-factory="rabbitListenerContainerFactory" handler-method-factory="rabbitHandlerMethodFactory"/>
 
+    <rabbit:connection-factory id="consumerConnectionFactory" addresses="${rabbitmq.addresses}" username="${rabbitmq.username}" password="${rabbitmq.password}"/>
+
     <bean id="rabbitListenerContainerFactory" class="org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory">
-        <property name="connectionFactory" ref="rabbitConnectionFactory"/>
+        <property name="connectionFactory" ref="consumerConnectionFactory"/>
         <property name="concurrentConsumers" value="1"/>
         <property name="maxConcurrentConsumers" value="10"/>
         <property name="prefetchCount" value="10"/>
