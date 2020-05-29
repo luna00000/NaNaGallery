@@ -120,7 +120,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
                                       final String remark) throws ReadTimeServiceException {
         transactionSupport.doWithTransaction(() -> {
             for (long userId : userIds) {
-                doGrant(0, userId, days, operator, remark, null);
+                doGrantDeadLineReadTime(0, userId, days, operator, remark, null);
             }
         });
     }
@@ -140,13 +140,14 @@ public class ReadTimeServiceImpl implements ReadTimeService {
             if (readTimeGrantService.count(sqlQuery) > 0) {
                 return;
             }
-            doGrant(taskId, userId, days, operator, remark, message);
+            doGrantDeadLineReadTime(taskId, userId, days, operator, remark, message);
         } finally {
             kvService.remove(lockKey);
         }
     }
 
-    private void doGrant(long taskId, long userId, int days, String operator, String remark, String message) {
+    private void doGrantDeadLineReadTime(long taskId, long userId, int days, String operator, String remark,
+                                         String message) {
         long nowTime = System.currentTimeMillis();
         int gainWay = ReadTimeGainWay.AWARD.getIntValue();
         String platform = ClientPlatform.CLIENT.getStringValue();
@@ -157,6 +158,7 @@ public class ReadTimeServiceImpl implements ReadTimeService {
         grant.setRemark(remark);
         grant.setCreateTime(nowTime);
         grant.setTaskId(taskId);
+        grant.setType(ReadTimeType.DEAD_LINE.getIntValue());
         readTimeGrantService.addGrant(grant);
 
         String relatedId = String.valueOf(grant.getId());
