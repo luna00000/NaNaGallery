@@ -68,6 +68,18 @@ public interface ReadTimeService {
                                String message) throws ReadTimeServiceException;
 
     /**
+     * 后台赠送计时类型时长
+     *
+     * @param taskId   增减任务的主键id
+     * @param userId   操作的用户id
+     * @param seconds  增减的秒数
+     * @param operator 操作人
+     * @param remark   操作理由
+     * @param message  私信
+     */
+    void grantCountDownReadTime(long taskId, long userId, int seconds, String operator, String remark, String message);
+
+    /**
      * 获取APP计时类型时长
      *
      * @param userId  获取时长的用户id

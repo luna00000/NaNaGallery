@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
+import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -141,6 +142,51 @@ public class ReadTimeServiceImpl implements ReadTimeService {
                 return;
             }
             doGrantDeadLineReadTime(taskId, userId, days, operator, remark, message);
+        } finally {
+            kvService.remove(lockKey);
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void grantCountDownReadTime(long taskId, long userId, int seconds, String operator, String remark,
+                                       String message) {
+        String lockKey = keyMaker.make("grantCountDownReadTime", userId + "#" + taskId);
+        if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
+            logger.error("error get lockKey for task : {}, userId : {}", taskId, userId);
+            return;
+        }
+        try {
+            //查询此任务用户是否已经操作过
+            SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("taskId", taskId);
+            if (readTimeGrantService.count(sqlQuery) > 0) {
+                return;
+            }
+            long nowTime = System.currentTimeMillis();
+            ReadTimeGrant grant = new ReadTimeGrant();
+            grant.setUserId(userId);
+            grant.setOperator(operator);
+            grant.setRemark(remark);
+            grant.setCreateTime(nowTime);
+            grant.setTaskId(taskId);
+            grant.setType(ReadTimeType.COUNT_DOWN.getIntValue());
+            readTimeGrantService.addGrant(grant);
+            addCountDownReadTime(userId, seconds, ReadTimeGainWay.AWARD.getIntValue(), nowTime,
+                                 String.valueOf(grant.getId()), ClientPlatform.CLIENT.getStringValue(), null,
+                                 DateTime.now().withMillisOfDay(0).getMillis(),
+                                 DateTime.now().plusDays(1).withMillisOfDay(0).getMillis());
+            if (StringUtils.isNotBlank(message)) {
+                try {
+                    User user = userService.getUser(userId);
+                    if (user == null) {
+                        logger.error("error find user for task : {} , userId : {}", taskId, userId);
+                        return;
+                    }
+                    yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+                } catch (IOException e) {
+                    logger.error("error send message for task : {}, user : {}", taskId, userId);
+                }
+            }
         } finally {
             kvService.remove(lockKey);
         }
