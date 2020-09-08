@@ -4,8 +4,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.dubbo.config.annotation.Service;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.service.readtime.api.RechargeService;
 import com.netease.snailreader.service.readtime.api.entity.pay.PayInfo;
