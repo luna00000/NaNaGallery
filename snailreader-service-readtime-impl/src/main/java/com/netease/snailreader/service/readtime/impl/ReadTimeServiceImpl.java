@@ -61,7 +61,7 @@ import com.netease.snailreader.service.readtime.impl.entity.trade.ReadTimeTrade;
 /**
  * @author baizhichao
  */
-@Service
+@org.apache.dubbo.config.annotation.Service
 public class ReadTimeServiceImpl implements ReadTimeService {
 
     private final Logger logger = LoggerFactory.getLogger(getClass());

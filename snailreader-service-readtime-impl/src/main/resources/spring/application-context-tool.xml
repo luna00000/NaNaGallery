@@ -18,7 +18,7 @@
         <!--启用自带的HTTP服务器，需要引入jetty-server(7.0+)依赖支持-->
         <property name="httpServerEnabled" value="#{ '${mode}' == 'dev' }"/>
         <!--HTTP服务器的端口号，默认8080-->
-        <property name="httpPort" value="8080"/>
+        <property name="httpPort" value="9090"/>
         <!--映射到GET方法的Path，默认为/spel/interpreter-->
         <property name="httpPath" value="/spel/interpreter"/>
     </bean>
