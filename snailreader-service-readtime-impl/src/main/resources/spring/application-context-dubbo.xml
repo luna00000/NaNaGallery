@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <beans xmlns="http://www.springframework.org/schema/beans"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-       xmlns:dubbo="http://code.alibabatech.com/schema/dubbo"
+       xmlns:dubbo="http://dubbo.apache.org/schema/dubbo"
        xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
-        http://code.alibabatech.com/schema/dubbo http://dubbok.hz.netease.com/dubbo.xsd ">
+        http://dubbo.apache.org/schema/dubbo http://dubbo.apache.org/schema/dubbo/dubbo.xsd">
 
     <dubbo:application name="snailreader-service-readtime" organization="comic" logger="slf4j" environment="${dubbo.application.environment}"/>
     <dubbo:registry address="${dubbo.registry.address}" check="false" register="true" client="curator" file="${user.home}/.dubbo/snailreader-service-readtime/registry.cache"/>
-    <dubbo:protocol name="dubbo" port="-1" host="#{T(com.netease.comic.commons.dubbo.DubboUtils).getHost('${mode}' == 'dev')}" threads="500"/>
+    <dubbo:protocol name="dubbo" port="-1" threads="500"/>
+    <dubbo:metadata-report address="${dubbo.registry.address}"/>
+    <dubbo:annotation package="com.netease.snailreader.service.readtime.impl"/>
+
     <dubbo:provider delay="-1" group="${dubbo.provider.group}" retries="0" version="1.0.0" timeout="5000"/>
-
-    <bean class="com.netease.comic.commons.dubbo.DubboServiceExporter"/>
-
     <dubbo:consumer group="${dubbo.consumer.group}" version="1.0.0" retries="0"/>
 
     <!-- <dubbo:reference id="smsService" interface="com.netease.comic.service.yuedu.api.SmsService" version="1.0.0" /> -->

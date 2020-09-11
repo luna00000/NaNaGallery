@@ -3,8 +3,8 @@ package com.netease.snailreader.service.readtime.impl;
 import java.io.IOException;
 import java.util.List;
 
+import org.apache.dubbo.config.annotation.Service;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import com.netease.snailreader.common.util.BeanUtil;
 import com.netease.snailreader.service.readtime.api.UserRewardService;
