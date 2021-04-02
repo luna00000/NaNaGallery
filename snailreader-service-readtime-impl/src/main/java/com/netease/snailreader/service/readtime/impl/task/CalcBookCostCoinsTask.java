@@ -7,7 +7,6 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import com.google.common.collect.Lists;
 import com.netease.snailreader.common.component.sql.SqlQuery;
@@ -21,7 +20,7 @@ import com.netease.snailreader.service.readtime.impl.entity.Book;
  *
  * @author hzpengjunjian@corp.netease.com
  */
-@Service
+// @Service
 public class CalcBookCostCoinsTask extends BookMessageListenerAdapter {
 
     private static final Logger logger = LoggerFactory.getLogger(CalcBookCostCoinsTask.class);
