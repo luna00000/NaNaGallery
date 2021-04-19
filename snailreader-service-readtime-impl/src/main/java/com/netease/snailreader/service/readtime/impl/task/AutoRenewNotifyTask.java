@@ -39,7 +39,7 @@ import com.netease.snailreader.service.readtime.impl.entity.withhold.UserWithhol
 @Component
 public class AutoRenewNotifyTask {
 
-    private final Logger logger = LoggerFactory.getLogger(getClass());
+    private final Logger logger = LoggerFactory.getLogger("PAY");
 
     private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
 
@@ -107,6 +107,8 @@ public class AutoRenewNotifyTask {
         String msg = ios ? "亲爱的用户，您的自动续费还有五天到期，系统会在订阅周期到期前24小时内扣费，在此之前您可以在手机系统「设置」＞「Apple ID」＞「订阅」进行退订操作。如已退订，请忽略。"
                          : "亲爱的用户，您的自动续费还有五天到期，系统会在订阅周期到期前24小时内扣费，在此之前您可以在微信/支付宝取消自动续费服务。如已取消，请忽略。";
         yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), msg);
+
+        logger.info("send auto renew notify, userId:{}, msg:{}", user.getUserId(), msg);
     }
 
     @ScheduledTask
