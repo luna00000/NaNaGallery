@@ -341,6 +341,11 @@ public class UserCoinServiceImpl implements UserCoinService {
             int coinGainWay = UserCoinGainWay.BALANCE_BUY.getIntValue();
             localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, coinGainWay, relatedId, deviceId);
 
+            //购买蜗牛壳赠送等值免费蜗牛壳
+            coinType = UserCoinType.FREELY.getIntValue();
+            coinGainWay = UserCoinGainWay.BUY_AWARD.getIntValue();
+            localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, coinGainWay, relatedId, deviceId);
+
             int gainMoney = -good.getMoney();
             int balanceGainWay = UserBalanceGainWay.BUY_COIN.getIntValue();
             String description = UserBalanceGainWay.BUY_COIN.getDescription();

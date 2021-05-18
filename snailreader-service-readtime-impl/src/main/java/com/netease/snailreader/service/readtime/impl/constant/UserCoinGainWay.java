@@ -37,7 +37,8 @@ public enum UserCoinGainWay implements IntEnum {
     //支付激励
     PAY_INSPIRE(30),
 
-    ;
+    //购买赠送
+    BUY_AWARD(40);
 
     private UserCoinGainWay(int intValue) {
         this.intValue = intValue;
