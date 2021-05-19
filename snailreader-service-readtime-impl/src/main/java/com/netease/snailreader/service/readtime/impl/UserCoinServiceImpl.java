@@ -112,7 +112,7 @@ public class UserCoinServiceImpl implements UserCoinService {
     @Autowired
     private UserCoinGrantService userCoinGrantService;
 
-    private Comparator<UserCoin> userCoinComparator = (o1, o2) -> {
+    private final Comparator<UserCoin> userCoinComparator = (o1, o2) -> {
         Integer coinType1 = o1.getCoinType();
         Integer coinType2 = o2.getCoinType();
         return coinType2.compareTo(coinType1);
@@ -121,6 +121,16 @@ public class UserCoinServiceImpl implements UserCoinService {
     @Override
     public int getPlatformCoin(long userId, String platform) throws ReadTimeServiceException {
         return localUserCoinService.getPlatformCoin(userId, platform, true);
+    }
+
+    @Override
+    public Map<Integer, Integer> getPlatformCoinMap(long userId, String platform) throws ReadTimeServiceException {
+        Map<Integer, UserCoin> coinMap = localUserCoinService.getPlatformUserCoinMap(userId, platform, true);
+        Map<Integer, Integer> result = new HashMap<>();
+        for (Map.Entry<Integer, UserCoin> entry : coinMap.entrySet()) {
+            result.put(entry.getKey(), entry.getValue().getCoins());
+        }
+        return result;
     }
 
     @Override

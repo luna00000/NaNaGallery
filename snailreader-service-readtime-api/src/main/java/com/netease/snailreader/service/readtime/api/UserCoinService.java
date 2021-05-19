@@ -25,6 +25,15 @@ public interface UserCoinService {
     int getPlatformCoin(long userId, String platform) throws ReadTimeServiceException;
 
     /**
+     * 获取用户某一平台的蜗牛壳信息
+     *
+     * @param userId   用户id
+     * @param platform 平台信息
+     * @return 蜗牛壳类型 : 蜗牛壳数量
+     */
+    Map<Integer, Integer> getPlatformCoinMap(long userId, String platform) throws ReadTimeServiceException;
+
+    /**
      * 获取用户的蜗牛壳信息并根据平台分组
      *
      * @param userId 用户id
