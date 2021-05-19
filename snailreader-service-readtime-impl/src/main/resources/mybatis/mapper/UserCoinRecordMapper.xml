@@ -19,4 +19,11 @@
         ]]>
     </select>
 
+    <select id="getConvertedTimesByRange" parameterType="map" resultType="Integer">
+        <![CDATA[
+            select sum(RelatedId) from UserCoinRecord
+            where UserId = #{userId} and GainWay = 1 and CreateTime >= #{fromTime} and CreateTime < #{toTime}
+        ]]>
+    </select>
+
 </mapper>

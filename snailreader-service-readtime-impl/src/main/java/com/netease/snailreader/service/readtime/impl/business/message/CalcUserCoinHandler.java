@@ -2,6 +2,7 @@ package com.netease.snailreader.service.readtime.impl.business.message;
 
 import java.util.Set;
 
+import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +14,7 @@ import com.netease.snailreader.common.component.adapter.ValueSupplier;
 import com.netease.snailreader.common.component.keymaker.KeyMaker;
 import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.kv.KvService;
+import com.netease.snailreader.common.util.DateUtil;
 import com.netease.snailreader.common.util.VersionUtil;
 import com.netease.snailreader.service.readtime.impl.business.adapter.ReadDataAdapter;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.readlog.ReadLogMessageListenerAdapter;
@@ -37,7 +39,20 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
     private static final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(CalcUserCoinHandler.class);
 
     //切换蜗牛壳获取规则的时间：免费阅读的时长，不计入蜗牛壳
-    private static final long switchTime = CommonConfig.DEV_MODE ? 1555344000000L : 1555603200000L;
+    private static final long switchTime =
+            CommonConfig.DEV_MODE ? DateUtil.parseDateTime("2019-04-16 00:00:00").getMillis()
+                                  : DateUtil.parseDateTime("2019-04-19 00:00:00").getMillis();
+
+    //一小时一个蜗牛壳
+    private static final int SECONDS_PER_HUNDRED_COIN = DateConstants.SECONDS_PER_HOUR;
+
+    //切换蜗牛壳获取规则的时间：限制每周获取蜗牛壳数
+    private static final long switchTime2 =
+            CommonConfig.DEV_MODE ? DateUtil.parseDateTime("2021-05-24 00:00:00").getMillis()
+                                  : DateUtil.parseDateTime("2019-05-31 00:00:00").getMillis();
+
+    //每周不能超过10个蜗牛壳
+    private static final int MAX_CONVERTED_TIMES_PER_WEEK = 10 * SECONDS_PER_HUNDRED_COIN;
 
     @Autowired
     @Qualifier("redisKvService")
@@ -112,27 +127,48 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
     }
 
     private void doUserCoinCalc(final long userId, ClientPlatform clientPlatform, String deviceId) {
-        String leftReadTimesKey = keyMaker.make("leftReadTimes", userId);
+        DateTime dateTime = DateTime.now();
+        long now = dateTime.getMillis();
+
+        String leftReadTimesKey = keyMaker.make("leftReadTimes", userId + "#" + dateTime.getWeekOfWeekyear());
         try {
-            int secondsPerHundredCoin = DateConstants.SECONDS_PER_HOUR;
             ValueSupplier<Void, Integer> supplier = key -> {
-                int convertedTimes = localUserCoinService.getConvertedTimes(userId);
-                if (System.currentTimeMillis() < switchTime) {
-                    return readDataAdapter.getTotalReadTimes(userId) - convertedTimes;
-                } else {
+                if (now >= switchTime2) { // 每周兑换蜗牛壳限制
+                    String reachLimitKey = keyMaker.make("reachCoinLimit", userId + "#" + dateTime.getWeekOfWeekyear());
+                    if (kvService.get(reachLimitKey) != null) {
+                        return 0;
+                    }
+
+                    int convertedTimes = localUserCoinService.getWeekConvertedTimes(userId, now);
+                    if (convertedTimes >= MAX_CONVERTED_TIMES_PER_WEEK) {
+                        kvService.set(reachLimitKey, "true", DateConstants.SECONDS_PER_DAY);
+                        return 0;
+                    }
+
+                    //周一0点开始计算
+                    long fromTime = dateTime.withDayOfWeek(1).withMillisOfDay(0).getMillis();
+                    int leftReadTimes = readDataAdapter.getTotalReadTimesAfter(userId, fromTime) -
+                                        readDataAdapter.getTotalFreeReadTimes(userId, fromTime) - convertedTimes;
+                    leftReadTimes = Math.min(leftReadTimes, MAX_CONVERTED_TIMES_PER_WEEK - convertedTimes);
+                    return leftReadTimes;
+                } else if (now >= switchTime) { // 免费时长限制
+                    int convertedTimes = localUserCoinService.getConvertedTimes(userId);
                     return readDataAdapter.getTotalReadTimes(userId) -
                            readDataAdapter.getTotalFreeReadTimes(userId, switchTime) - convertedTimes;
+                } else {
+                    int convertedTimes = localUserCoinService.getConvertedTimes(userId);
+                    return readDataAdapter.getTotalReadTimes(userId) - convertedTimes;
                 }
             };
 
             int leftReadTimes = kvService.incrCounter(leftReadTimesKey, 0, supplier);
-            int hundredCoins = leftReadTimes / secondsPerHundredCoin;
+            int hundredCoins = leftReadTimes / SECONDS_PER_HUNDRED_COIN;
             if (hundredCoins <= 0) {
                 return;
             }
 
             //使用nvk作为并发控制锁，当decr结果小于0时，nkv会抛出异常
-            int consumeTimes = hundredCoins * secondsPerHundredCoin;
+            int consumeTimes = hundredCoins * SECONDS_PER_HUNDRED_COIN;
             kvService.decrCounter(leftReadTimesKey, consumeTimes, supplier);
 
             String platform = clientPlatform.getStringValue();

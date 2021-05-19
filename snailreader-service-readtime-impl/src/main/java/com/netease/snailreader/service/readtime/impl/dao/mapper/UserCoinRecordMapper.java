@@ -15,4 +15,7 @@ public interface UserCoinRecordMapper extends SelectCommonMapper<UserCoinRecord>
     int addRecord(UserCoinRecord record);
 
     Integer getConvertedTimes(@Param("userId") long userId);
+
+    Integer getConvertedTimesByRange(@Param("userId") long userId, @Param("fromTime") long fromTime,
+                                     @Param("toTime") long toTime);
 }
