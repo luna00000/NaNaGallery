@@ -26,4 +26,17 @@
         ]]>
     </select>
 
+    <select id="sumInFreeCoins" parameterType="map" resultType="Integer">
+        <![CDATA[
+            select sum(GainCoins) from UserCoinRecord
+            where UserId = #{userId} and Platform = #{platform} and CoinType = 0 and GainCoins > 0 and CreateTime < #{beforeTime}
+        ]]>
+    </select>
+
+    <select id="sumOutFreeCoins" parameterType="map" resultType="Integer">
+        <![CDATA[
+            select sum(GainCoins) from UserCoinRecord
+            where UserId = #{userId} and Platform = #{platform} and CoinType = 0 and GainCoins < 0 and CreateTime < #{beforeTime}
+        ]]>
+    </select>
 </mapper>

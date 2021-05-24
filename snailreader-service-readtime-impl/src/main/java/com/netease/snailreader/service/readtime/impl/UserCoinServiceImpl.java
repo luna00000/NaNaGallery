@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.dubbo.config.annotation.Service;
+import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +33,7 @@ import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.UserCoinService;
+import com.netease.snailreader.service.readtime.api.entity.UserCoinExpireInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.BookExchangeInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
@@ -61,6 +63,7 @@ import com.netease.snailreader.service.readtime.impl.entity.UserCoin;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoinGrant;
 import com.netease.snailreader.service.readtime.impl.entity.UserDevice;
 import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivityRecord;
+import com.netease.snailreader.service.readtime.impl.task.UserCoinExpireTask;
 import com.netease.snailreader.service.readtime.impl.util.PlatformUtil;
 
 /**
@@ -552,5 +555,18 @@ public class UserCoinServiceImpl implements UserCoinService {
         } finally {
             kvService.remove(lockKey);
         }
+    }
+
+    @Override
+    public UserCoinExpireInfo getUserCoinExpireInfo(long userId, String platform) {
+        long nextExpireTime = UserCoinExpireTask.getNextExpireTime(DateTime.now());
+        long beforeTime = new DateTime(nextExpireTime).plusYears(-1).getMillis();
+        int nextExpireCoins = localUserCoinService.getLeftFreeCoins(userId, platform, beforeTime);
+        UserCoinExpireInfo expireInfo = new UserCoinExpireInfo();
+        expireInfo.setUserId(userId);
+        expireInfo.setPlatform(platform);
+        expireInfo.setNextExpireTime(nextExpireTime);
+        expireInfo.setNextExpireCoins(nextExpireCoins);
+        return expireInfo;
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
 import com.netease.snailreader.common.component.concurrent.annotation.SyncOption;
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
@@ -199,5 +200,21 @@ public class LocalUserCoinService {
 
     public int countRecord(SqlQuery sqlQuery) {
         return userCoinRecordMapper.count(sqlQuery);
+    }
+
+    public int getLeftFreeCoins(long userId, String platform, long beforeTime) {
+        Integer inCoins = userCoinRecordMapper.sumInFreeCoins(userId, platform, beforeTime);
+        if (inCoins == null) {
+            inCoins = 0;
+        }
+        Integer outCoins = userCoinRecordMapper.sumOutFreeCoins(userId, platform, System.currentTimeMillis());
+        if (outCoins == null) {
+            outCoins = 0;
+        }
+        return Math.max(0, inCoins + outCoins);
+    }
+
+    public List<UserCoin> getByPageQuery(SqlPageQuery sqlPageQuery) {
+        return userCoinMapper.selectList(sqlPageQuery);
     }
 }

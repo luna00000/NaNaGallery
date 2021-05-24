@@ -18,4 +18,10 @@ public interface UserCoinRecordMapper extends SelectCommonMapper<UserCoinRecord>
 
     Integer getConvertedTimesByRange(@Param("userId") long userId, @Param("fromTime") long fromTime,
                                      @Param("toTime") long toTime);
+
+    Integer sumInFreeCoins(@Param("userId") long userId, @Param("platform") String platform,
+                           @Param("beforeTime") long beforeTime);
+
+    Integer sumOutFreeCoins(@Param("userId") long userId, @Param("platform") String platform,
+                            @Param("beforeTime") long beforeTime);
 }
