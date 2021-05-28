@@ -51,8 +51,9 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
             CommonConfig.DEV_MODE ? DateUtil.parseDateTime("2021-05-24 00:00:00").getMillis()
                                   : DateUtil.parseDateTime("2019-05-31 00:00:00").getMillis();
 
-    //每周不能超过10个蜗牛壳
-    private static final int MAX_CONVERTED_TIMES_PER_WEEK = 10 * SECONDS_PER_HUNDRED_COIN;
+    //每周不能超过10个蜗牛壳，测试环境2
+    private static final int MAX_CONVERTED_TIMES_PER_WEEK =
+            CommonConfig.DEV_MODE ? 2 * SECONDS_PER_HUNDRED_COIN : 10 * SECONDS_PER_HUNDRED_COIN;
 
     @Autowired
     @Qualifier("redisKvService")
