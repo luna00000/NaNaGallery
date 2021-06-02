@@ -44,7 +44,7 @@ public class UserCoinExpireTask implements UserMessageListener {
 
     private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
 
-    private final ExecutorService executorService = Executors.newFixedThreadPool(10);
+    private final ExecutorService executorService = Executors.newFixedThreadPool(20);
 
     @Autowired
     @Qualifier("redisKvService")
@@ -68,7 +68,7 @@ public class UserCoinExpireTask implements UserMessageListener {
     }
 
     private void doExecute(DateTime time, String platform) {
-        BlockingExecutor executor = new BlockingExecutor(5);
+        BlockingExecutor executor = new BlockingExecutor(10);
         executor.setExecutorService(executorService);
 
         long userId = 0;
