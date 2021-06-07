@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.joda.time.DateTime;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.netease.snailreader.common.component.cache.annotation.SingleCache;
 import com.netease.snailreader.common.component.cache.annotation.SingleInvalidCache;
 import com.netease.snailreader.common.component.concurrent.annotation.SyncOption;
+import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
@@ -40,6 +42,8 @@ public class LocalUserCoinService {
 
         private static final String NAMESPACE_CONVERTED_TIMES = "convertedTimes";
 
+        private static final String NAMESPACE_WEEK_CONVERTED_TIMES = "weekConvertedTimes";
+
         private static final String NAMESPACE_USER_COINS = "userCoins_v2";
 
         @Autowired
@@ -59,6 +63,21 @@ public class LocalUserCoinService {
 
         @SingleInvalidCache(namespace = NAMESPACE_CONVERTED_TIMES, key = "#userId", syncOption = @SyncOption)
         public void removeConvertedTimesCache(long userId) {
+        }
+
+        @SingleCache(namespace = NAMESPACE_WEEK_CONVERTED_TIMES,
+                     key = "#userId + '#' + #fromTime + '#' + #toTime",
+                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES,
+                     syncOption = @SyncOption)
+        public int getWeekConvertedTimes(long userId, long fromTime, long toTime) {
+            Integer result = userCoinRecordMapper.getConvertedTimesByRange(userId, fromTime, toTime);
+            return result == null ? 0 : result;
+        }
+
+        @SingleInvalidCache(namespace = NAMESPACE_WEEK_CONVERTED_TIMES,
+                            key = "#userId + '#' + #fromTime + '#' + #toTime",
+                            syncOption = @SyncOption)
+        public void removeWeekConvertedTimesCache(long userId, long fromTime, long toTime) {
         }
 
         @SingleCache(namespace = NAMESPACE_USER_COINS,
@@ -114,13 +133,23 @@ public class LocalUserCoinService {
         record.setRelatedId(relatedId);
         record.setOldCoins(oldCoins);
         record.setNewCoins(newCoins);
-        record.setCreateTime(System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        record.setCreateTime(now);
         userCoinRecordMapper.addRecord(record);
 
         if (UserCoinGainWay.READ_TIME_CONVERT.is(gainWay)) {
             delegate.removeConvertedTimesCache(userId);
+            long fromTime = new DateTime(now).withDayOfWeek(1).withMillisOfDay(0).getMillis();
+            long toTime = fromTime + DateConstants.MILLS_PER_DAY * 7;
+            delegate.removeWeekConvertedTimesCache(userId, fromTime, toTime);
         }
         delegate.removeUserCoinsCache(userId);
+    }
+
+    public int getWeekConvertedTimes(long userId, long now) {
+        long fromTime = new DateTime(now).withDayOfWeek(1).withMillisOfDay(0).getMillis();
+        long toTime = fromTime + DateConstants.MILLS_PER_DAY * 7;
+        return delegate.getWeekConvertedTimes(userId, fromTime, toTime);
     }
 
     /**
@@ -171,5 +200,21 @@ public class LocalUserCoinService {
 
     public int countRecord(SqlQuery sqlQuery) {
         return userCoinRecordMapper.count(sqlQuery);
+    }
+
+    public int getLeftFreeCoins(long userId, String platform, long beforeTime) {
+        Integer inCoins = userCoinRecordMapper.sumInFreeCoins(userId, platform, beforeTime);
+        if (inCoins == null) {
+            inCoins = 0;
+        }
+        Integer outCoins = userCoinRecordMapper.sumOutFreeCoins(userId, platform, System.currentTimeMillis());
+        if (outCoins == null) {
+            outCoins = 0;
+        }
+        return Math.max(0, inCoins + outCoins);
+    }
+
+    public List<UserCoin> getByPageQuery(SqlPageQuery sqlPageQuery) {
+        return userCoinMapper.selectList(sqlPageQuery);
     }
 }

@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.dubbo.config.annotation.Service;
+import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,12 +33,14 @@ import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.UserCoinService;
+import com.netease.snailreader.service.readtime.api.entity.UserCoinExpireInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.BookExchangeInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
 import com.netease.snailreader.service.readtime.api.exception.ReadTimeServiceException;
 import com.netease.snailreader.service.readtime.impl.business.service.BookExchangeService;
 import com.netease.snailreader.service.readtime.impl.business.service.BookService;
 import com.netease.snailreader.service.readtime.impl.business.service.CoinGoodService;
+import com.netease.snailreader.service.readtime.impl.business.service.ExpireReadTimeService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserBalanceService;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
 import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
@@ -61,6 +64,7 @@ import com.netease.snailreader.service.readtime.impl.entity.UserCoin;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoinGrant;
 import com.netease.snailreader.service.readtime.impl.entity.UserDevice;
 import com.netease.snailreader.service.readtime.impl.entity.activity.UserActivityRecord;
+import com.netease.snailreader.service.readtime.impl.task.UserCoinExpireTask;
 import com.netease.snailreader.service.readtime.impl.util.PlatformUtil;
 
 /**
@@ -112,7 +116,10 @@ public class UserCoinServiceImpl implements UserCoinService {
     @Autowired
     private UserCoinGrantService userCoinGrantService;
 
-    private Comparator<UserCoin> userCoinComparator = (o1, o2) -> {
+    @Autowired
+    private ExpireReadTimeService expireReadTimeService;
+
+    private final Comparator<UserCoin> userCoinComparator = (o1, o2) -> {
         Integer coinType1 = o1.getCoinType();
         Integer coinType2 = o2.getCoinType();
         return coinType2.compareTo(coinType1);
@@ -121,6 +128,16 @@ public class UserCoinServiceImpl implements UserCoinService {
     @Override
     public int getPlatformCoin(long userId, String platform) throws ReadTimeServiceException {
         return localUserCoinService.getPlatformCoin(userId, platform, true);
+    }
+
+    @Override
+    public Map<Integer, Integer> getPlatformCoinMap(long userId, String platform) throws ReadTimeServiceException {
+        Map<Integer, UserCoin> coinMap = localUserCoinService.getPlatformUserCoinMap(userId, platform, true);
+        Map<Integer, Integer> result = new HashMap<>();
+        for (Map.Entry<Integer, UserCoin> entry : coinMap.entrySet()) {
+            result.put(entry.getKey(), entry.getValue().getCoins());
+        }
+        return result;
     }
 
     @Override
@@ -341,6 +358,14 @@ public class UserCoinServiceImpl implements UserCoinService {
             int coinGainWay = UserCoinGainWay.BALANCE_BUY.getIntValue();
             localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, coinGainWay, relatedId, deviceId);
 
+            //会员用户购买蜗牛壳赠送等值免费蜗牛壳
+            if (expireReadTimeService.getExpireTime(userId, true) > System.currentTimeMillis()) {
+                coinType = UserCoinType.FREELY.getIntValue();
+                coinGainWay = UserCoinGainWay.BUY_AWARD.getIntValue();
+                localUserCoinService
+                        .addUserCoins(userId, platform, coinType, gainCoins, coinGainWay, relatedId, deviceId);
+            }
+
             int gainMoney = -good.getMoney();
             int balanceGainWay = UserBalanceGainWay.BUY_COIN.getIntValue();
             String description = UserBalanceGainWay.BUY_COIN.getDescription();
@@ -537,5 +562,18 @@ public class UserCoinServiceImpl implements UserCoinService {
         } finally {
             kvService.remove(lockKey);
         }
+    }
+
+    @Override
+    public UserCoinExpireInfo getUserCoinExpireInfo(long userId, String platform) {
+        long nextExpireTime = UserCoinExpireTask.getNextExpireTime(DateTime.now());
+        long beforeTime = new DateTime(nextExpireTime).plusYears(-1).getMillis();
+        int nextExpireCoins = localUserCoinService.getLeftFreeCoins(userId, platform, beforeTime);
+        UserCoinExpireInfo expireInfo = new UserCoinExpireInfo();
+        expireInfo.setUserId(userId);
+        expireInfo.setPlatform(platform);
+        expireInfo.setNextExpireTime(nextExpireTime);
+        expireInfo.setNextExpireCoins(nextExpireCoins);
+        return expireInfo;
     }
 }

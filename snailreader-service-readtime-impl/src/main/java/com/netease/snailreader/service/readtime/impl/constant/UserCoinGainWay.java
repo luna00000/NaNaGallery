@@ -7,6 +7,9 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  */
 public enum UserCoinGainWay implements IntEnum {
 
+    //过期
+    EXPIRE(-5),
+
     //后台操作
     BACKEND_GRANT(-4),
 
@@ -37,7 +40,8 @@ public enum UserCoinGainWay implements IntEnum {
     //支付激励
     PAY_INSPIRE(30),
 
-    ;
+    //购买赠送
+    BUY_AWARD(40);
 
     private UserCoinGainWay(int intValue) {
         this.intValue = intValue;
