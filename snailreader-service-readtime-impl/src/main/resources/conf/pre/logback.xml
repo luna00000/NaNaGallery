@@ -1,6 +1,18 @@
 <configuration>
     <property resource="constants.properties"/>
 
+    <logger name="COIN" level="DEBUG" additivity="false">
+        <appender class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>${catalina.base}/logs/coin/coin.log</file>
+            <encoder>
+                <pattern>%date %5level \(%file:%line\)[%method] - %msg%n</pattern>
+            </encoder>
+            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+                <fileNamePattern>${catalina.base}/logs/coin/coin.log-%d{yyyyMMdd}</fileNamePattern>
+            </rollingPolicy>
+        </appender>
+    </logger>
+
     <logger name="PAY" level="INFO" additivity="false">
         <appender class="ch.qos.logback.core.rolling.RollingFileAppender">
             <file>${catalina.base}/logs/pay/pay.log</file>

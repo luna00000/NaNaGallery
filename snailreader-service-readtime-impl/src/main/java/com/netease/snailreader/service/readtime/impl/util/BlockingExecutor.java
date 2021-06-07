@@ -13,13 +13,13 @@ public class BlockingExecutor {
 
     private int concurrentCount = 1;
 
-    private LinkedBlockingQueue<Object> blocks;
+    private final LinkedBlockingQueue<Object> blocks;
 
     private ExecutorService executorService;
 
     private Listener listener;
 
-    private AtomicInteger runningCount = new AtomicInteger(0);
+    private final AtomicInteger runningCount = new AtomicInteger(0);
 
     public BlockingExecutor(int concurrentCount) {
         if (concurrentCount <= 0) {

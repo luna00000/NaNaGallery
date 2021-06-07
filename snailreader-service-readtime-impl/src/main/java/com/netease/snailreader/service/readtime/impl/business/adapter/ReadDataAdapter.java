@@ -118,12 +118,21 @@ public class ReadDataAdapter {
         }
 
         @SingleCache(namespace = "readTimesBefore",
-                     key = "#userId + '#' + #thisObject.getDayZeroTime(#beforeTime)",
+                     key = "#userId + '#' + #beforeDate",
                      expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
-        public int getTotalReadTimesBefore(long userId, long beforeTime) {
-            int dayTime = DateUtil.getIntDate(beforeTime);
+        public int getTotalReadTimesBefore(long userId, int beforeDate) {
             SqlQuery sqlQuery = new SqlQuery();
-            sqlQuery.whereEquals("UserId", userId).andLessThan("DayTime", dayTime);
+            sqlQuery.whereEquals("UserId", userId).andLessThan("DayTime", beforeDate);
+            return readLogStatisService.sumReadTimes(sqlQuery);
+        }
+
+        @SingleCache(namespace = "readTimesBetween",
+                     key = "#userId + '#' + #startDate + '#' + #endDate",
+                     expireSeconds = DateConstants.SECONDS_FIVE_MINUTES)
+        public int getTotalReadTimesBetween(long userId, int startDate, int endDate) {
+            SqlQuery sqlQuery = new SqlQuery();
+            sqlQuery.whereEquals("UserId", userId).andGreaterThanEquals("DayTime", startDate)
+                    .andLessThan("DayTime", endDate);
             return readLogStatisService.sumReadTimes(sqlQuery);
         }
 
@@ -213,14 +222,29 @@ public class ReadDataAdapter {
         int totalDayReadTimes = localReadTimeService.getCountDownReadTimes(userId, time);
         int usedDayReadTimes = getUsedDayReadTimes(userId, time);
         int leftDayReadTimes = totalDayReadTimes - usedDayReadTimes;
-        return leftDayReadTimes <= 0 ? 0 : leftDayReadTimes;
+        return Math.max(leftDayReadTimes, 0);
     }
 
     /**
      * 获取某天之前的阅读时长，截止到当天的0点
      */
-    public int getTotalReadTimesBefore(long userId, long beforeTime) {
-        return delegate.getTotalReadTimesBefore(userId, beforeTime);
+    private int getTotalReadTimesBefore(long userId, long beforeTime) {
+        int beforeDate = DateUtil.getIntDate(beforeTime);
+        return delegate.getTotalReadTimesBefore(userId, beforeDate);
+    }
+
+    private int getTotalReadTimesBetween(long userId, long fromTime, long toTime) {
+        int startDate = DateUtil.getIntDate(fromTime);
+        int endDate = DateUtil.getIntDate(toTime);
+        if (startDate == endDate) {
+            return 0;
+        }
+        return delegate.getTotalReadTimesBetween(userId, startDate, endDate);
+    }
+
+    public int getTotalReadTimesAfter(long userId, long afterTime) {
+        long time = System.currentTimeMillis();
+        return getTotalReadTimesBetween(userId, afterTime, time) + getDayReadTimes(userId, time);
     }
 
     /**
@@ -248,9 +272,12 @@ public class ReadDataAdapter {
     /**
      * 获取某几天内的免费阅读时长，截止到当天的0点
      */
-    public int getTotalFreeReadTimesBetween(long userId, long fromTime, long toTime) {
+    private int getTotalFreeReadTimesBetween(long userId, long fromTime, long toTime) {
         int startDate = DateUtil.getIntDate(fromTime);
         int endDate = DateUtil.getIntDate(toTime);
+        if (startDate == endDate) {
+            return 0;
+        }
         return delegate.getTotalFreeReadTimesBetween(userId, startDate, endDate);
     }
 
