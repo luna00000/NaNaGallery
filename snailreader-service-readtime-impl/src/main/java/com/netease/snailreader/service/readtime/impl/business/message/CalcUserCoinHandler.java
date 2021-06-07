@@ -49,7 +49,7 @@ public class CalcUserCoinHandler extends ReadLogMessageListenerAdapter implement
     //切换蜗牛壳获取规则的时间：限制每周获取蜗牛壳数
     private static final long switchTime2 =
             CommonConfig.DEV_MODE ? DateUtil.parseDateTime("2021-05-24 00:00:00").getMillis()
-                                  : DateUtil.parseDateTime("2019-06-14 00:00:00").getMillis();
+                                  : DateUtil.parseDateTime("2021-06-14 00:00:00").getMillis();
 
     //每周不能超过10个蜗牛壳，测试环境2
     private static final int MAX_CONVERTED_TIMES_PER_WEEK =
