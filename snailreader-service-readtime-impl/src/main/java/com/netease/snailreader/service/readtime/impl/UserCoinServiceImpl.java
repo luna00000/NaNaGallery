@@ -122,7 +122,7 @@ public class UserCoinServiceImpl implements UserCoinService {
     private final Comparator<UserCoin> userCoinComparator = (o1, o2) -> {
         Integer coinType1 = o1.getCoinType();
         Integer coinType2 = o2.getCoinType();
-        return coinType2.compareTo(coinType1);
+        return coinType1.compareTo(coinType2);
     };
 
     @Override
