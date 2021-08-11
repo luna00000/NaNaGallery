@@ -15,7 +15,7 @@ public class OppoPayConstants {
     public static final String FAIL_MSG_PREFIX = "result=FAIL&resultMsg=";
 
     public static final String NOTIFY_URL =
-            (CommonConfig.DEV_MODE ? "https://testp.du.163.com/" : "https://p.du.163.com/") + "pay/callback/oppo";
+            (CommonConfig.DEV_MODE ? "http://testp.du.163.com/" : "https://p.du.163.com/") + "pay/callback/oppo";
 
     public static final String PUBLIC_KEY = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCmreYIkPwVovKR8rLHWlFVw7YDfm9uQOJKL89Smt6ypXGVdrAKKl0wNYc3/jecAoPi2ylChfa2iRu5gunJyNmpWZzlCNRIau55fxGW0XEu553IiprOZcaw5OuYGlf60ga8QT6qToP0/dpiL/ZbmNUO9kUhosIjEu22uFgR+5cYyQIDAQAB";
 }

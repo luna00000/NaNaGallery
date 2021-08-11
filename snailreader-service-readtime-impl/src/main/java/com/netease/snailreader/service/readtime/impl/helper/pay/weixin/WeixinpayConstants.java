@@ -23,9 +23,9 @@ public class WeixinpayConstants {
         if (CommonConfig.ENV.ONLINE_ENV) {
             host = "https://p.du.163.com";
         } else if (CommonConfig.ENV.PRE_ENV) {
-            host = "https://prep.du.163.com";
+            host = "http://prep.du.163.com";
         } else {
-            host = "https://testp.du.163.com";
+            host = "http://testp.du.163.com";
         }
         PAY_NOTIFY_URL = host + payCallbackSuffix;
         CONTRACT_NOTIFY_URL = host + contractCallbackSuffix;
