@@ -21,8 +21,11 @@ import org.springframework.stereotype.Service;
 import com.google.common.collect.ImmutableList;
 import com.netease.snailreader.common.component.cache.annotation.CacheKeys;
 import com.netease.snailreader.common.component.cache.annotation.MultiCache;
+import com.netease.snailreader.common.component.keymaker.KeyMaker;
+import com.netease.snailreader.common.component.keymaker.KeyMakerFactory;
 import com.netease.snailreader.common.component.message.SendMessage;
 import com.netease.snailreader.common.component.message.SendMessages;
+import com.netease.snailreader.common.component.redis.RedisKvService;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.readtime.api.entity.ReadLogResult;
 import com.netease.snailreader.service.readtime.impl.business.facade.readlog.ReadLogPostProcessor;
@@ -44,6 +47,11 @@ import com.netease.snailreader.service.statistics.api.entity.ActionLog;
 public class ReadLogFacade {
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
+
+    private final KeyMaker keyMaker = KeyMakerFactory.getKeyMaker(getClass());
+
+    @Autowired
+    private RedisKvService kvService;
 
     @Autowired
     private LocalReadLogService localReadLogService;
@@ -88,19 +96,28 @@ public class ReadLogFacade {
             readLog.setDeviceId(clientInfo.getDeviceId());
         }
 
-        //客户端可能重复上报，这个时候可能添加无效
-        removeRepeated(userId, readLogs);
-        if (CollectionUtils.isEmpty(readLogs)) {
-            return result;
+        String lockKey = keyMaker.make("addReadLogLock", userId);
+        boolean locked = kvService.tryLock(lockKey, 60, 300, 10);
+        if (!locked) {
+            throw new IllegalStateException("get add lock fail, userId:" + userId);
         }
-
-        if (freeTypeEvaluators != null) {
-            for (FreeTypeEvaluator freeTypeEvaluator : freeTypeEvaluators) {
-                freeTypeEvaluator.evaluate(userId, readLogs, clientInfo, clientIp, result);
+        try {
+            //客户端可能重复上报，这个时候可能添加无效
+            removeRepeated(userId, readLogs);
+            if (CollectionUtils.isEmpty(readLogs)) {
+                return result;
             }
-        }
 
-        localReadLogService.addReadLog(userId, readLogs, true);
+            if (freeTypeEvaluators != null) {
+                for (FreeTypeEvaluator freeTypeEvaluator : freeTypeEvaluators) {
+                    freeTypeEvaluator.evaluate(userId, readLogs, clientInfo, clientIp, result);
+                }
+            }
+
+            localReadLogService.addReadLog(userId, readLogs, true);
+        } finally {
+            kvService.remove(lockKey);
+        }
 
         final ImmutableList<ReadLog> immutableReadLogs = ImmutableList.copyOf(readLogs);//CME
         for (final ReadLogPostProcessor postProcessor : readLogPostProcessors) {
