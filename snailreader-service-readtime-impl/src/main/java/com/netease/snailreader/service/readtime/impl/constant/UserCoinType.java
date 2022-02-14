@@ -12,6 +12,9 @@ public enum UserCoinType implements IntEnum {
     //免费的，阅读时长折算得来等
     FREELY(0, false),
 
+    //免费的，永不过期
+    FREELY_NEVER_EXPIRE(1, false),
+
     //计入成本的，购买得来等
     COSTLY(10, true);
 
@@ -20,9 +23,9 @@ public enum UserCoinType implements IntEnum {
         this.cost = cost;
     }
 
-    private int intValue;
+    private final int intValue;
 
-    private boolean cost;
+    private final boolean cost;
 
     @Override
     @JsonValue

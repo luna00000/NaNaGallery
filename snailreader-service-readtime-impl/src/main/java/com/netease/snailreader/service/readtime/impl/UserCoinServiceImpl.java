@@ -251,10 +251,13 @@ public class UserCoinServiceImpl implements UserCoinService {
                 for (Map.Entry<Integer, Integer> entry : consumeCoinMap.entrySet()) {
                     int coinType = entry.getKey();
                     int gainCoins = -entry.getValue();
+                    if (gainCoins == 0) {
+                        continue;
+                    }
                     int gainWay = UserCoinGainWay.EXCHANGE_BOOK.getIntValue();
                     String relatedId = String.valueOf(record.getId());
-                    localUserCoinService
-                            .addUserCoins(userId, platform, coinType, gainCoins, gainWay, relatedId, deviceId);
+                    localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, gainWay, relatedId,
+                                                      deviceId);
                 }
             }
         });
@@ -362,16 +365,15 @@ public class UserCoinServiceImpl implements UserCoinService {
             if (expireReadTimeService.getExpireTime(userId, true) > System.currentTimeMillis()) {
                 coinType = UserCoinType.FREELY.getIntValue();
                 coinGainWay = UserCoinGainWay.BUY_AWARD.getIntValue();
-                localUserCoinService
-                        .addUserCoins(userId, platform, coinType, gainCoins, coinGainWay, relatedId, deviceId);
+                localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, coinGainWay, relatedId,
+                                                  deviceId);
             }
 
             int gainMoney = -good.getMoney();
             int balanceGainWay = UserBalanceGainWay.BUY_COIN.getIntValue();
             String description = UserBalanceGainWay.BUY_COIN.getDescription();
-            localUserBalanceService
-                    .addUserBalance(userId, gainMoney, balanceGainWay, relatedId, description, platform, deviceId,
-                                    good.getCoinGoodId());
+            localUserBalanceService.addUserBalance(userId, gainMoney, balanceGainWay, relatedId, description, platform,
+                                                   deviceId, good.getCoinGoodId());
         });
     }
 
@@ -527,8 +529,8 @@ public class UserCoinServiceImpl implements UserCoinService {
             }
             if (grantCoins < 0) {
                 String platform = PlatformUtil.toTradePlatform(clientPlatform.getStringValue());
-                Map<Integer, UserCoin> userCoinMap = localUserCoinService
-                        .getPlatformUserCoinMap(userId, platform, false);
+                Map<Integer, UserCoin> userCoinMap = localUserCoinService.getPlatformUserCoinMap(userId, platform,
+                                                                                                 false);
                 UserCoin userCoin = userCoinMap.get(coinType);
                 //若扣减平台没有免费蜗牛壳，则略过不扣减
                 if (userCoin == null) {
@@ -549,9 +551,8 @@ public class UserCoinServiceImpl implements UserCoinService {
 
             String relatedId = String.valueOf(grant.getId());
             int gainWay = UserCoinGainWay.BACKEND_GRANT.getIntValue();
-            localUserCoinService
-                    .addUserCoins(userId, clientPlatform.getStringValue(), coinType, grantCoins, gainWay, relatedId,
-                                  null);
+            localUserCoinService.addUserCoins(userId, clientPlatform.getStringValue(), coinType, grantCoins, gainWay,
+                                              relatedId, null);
             if (StringUtils.isNotBlank(message)) {
                 try {
                     yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);

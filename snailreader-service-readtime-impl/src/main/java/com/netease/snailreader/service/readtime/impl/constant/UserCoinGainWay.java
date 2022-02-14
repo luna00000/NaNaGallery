@@ -7,7 +7,10 @@ import com.netease.snailreader.common.component.enumeration.IntEnum;
  */
 public enum UserCoinGainWay implements IntEnum {
 
-    //过期
+    //补偿
+    COMPENSATE(-6),
+
+    //免费过期
     EXPIRE(-5),
 
     //后台操作
