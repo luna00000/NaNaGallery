@@ -252,9 +252,6 @@ public class UserCoinServiceImpl implements UserCoinService {
                 for (Map.Entry<Integer, Integer> entry : consumeCoinMap.entrySet()) {
                     int coinType = entry.getKey();
                     int gainCoins = -entry.getValue();
-                    if (gainCoins == 0) {
-                        continue;
-                    }
                     int gainWay = UserCoinGainWay.EXCHANGE_BOOK.getIntValue();
                     String relatedId = String.valueOf(record.getId());
                     localUserCoinService.addUserCoins(userId, platform, coinType, gainCoins, gainWay, relatedId,
