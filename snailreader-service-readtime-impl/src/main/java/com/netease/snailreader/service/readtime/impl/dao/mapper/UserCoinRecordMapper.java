@@ -19,9 +19,11 @@ public interface UserCoinRecordMapper extends SelectCommonMapper<UserCoinRecord>
     Integer getConvertedTimesByRange(@Param("userId") long userId, @Param("fromTime") long fromTime,
                                      @Param("toTime") long toTime);
 
+    //不包含永不过期的蜗牛壳
     Integer sumInFreeCoins(@Param("userId") long userId, @Param("platform") String platform,
                            @Param("beforeTime") long beforeTime);
 
+    //不包含永不过期的蜗牛壳
     Integer sumOutFreeCoins(@Param("userId") long userId, @Param("platform") String platform,
                             @Param("beforeTime") long beforeTime);
 }

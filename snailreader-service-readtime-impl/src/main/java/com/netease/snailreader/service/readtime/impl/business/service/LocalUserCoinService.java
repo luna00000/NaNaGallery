@@ -89,8 +89,8 @@ public class LocalUserCoinService {
             List<UserCoin> userCoins = userCoinMapper.getUserCoins(userId);
             Map<String, Map<Integer, UserCoin>> result = new HashMap<>();
             for (UserCoin userCoin : userCoins) {
-                Map<Integer, UserCoin> typeCoinMap = result
-                        .computeIfAbsent(userCoin.getPlatform(), k -> new HashMap<>());
+                Map<Integer, UserCoin> typeCoinMap = result.computeIfAbsent(userCoin.getPlatform(),
+                                                                            k -> new HashMap<>());
                 typeCoinMap.put(userCoin.getCoinType(), userCoin);
             }
             return result;
@@ -202,6 +202,7 @@ public class LocalUserCoinService {
         return userCoinRecordMapper.count(sqlQuery);
     }
 
+    //不包含永不过期的蜗牛壳
     public int getLeftFreeCoins(long userId, String platform, long beforeTime) {
         Integer inCoins = userCoinRecordMapper.sumInFreeCoins(userId, platform, beforeTime);
         if (inCoins == null) {

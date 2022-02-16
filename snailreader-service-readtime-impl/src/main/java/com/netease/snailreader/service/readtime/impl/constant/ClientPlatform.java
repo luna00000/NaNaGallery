@@ -51,11 +51,11 @@ public enum ClientPlatform implements StringEnum {
         this.defaultChannelId = defaultChannelId;
     }
 
-    private String stringValue;
+    private final String stringValue;
 
-    private String displayValue;
+    private final String displayValue;
 
-    private String defaultChannelId;
+    private final String defaultChannelId;
 
     @Override
     @JsonValue
