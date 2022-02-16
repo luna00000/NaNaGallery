@@ -33,6 +33,7 @@ import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.util.JacksonUtil;
 import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.api.UserCoinService;
+import com.netease.snailreader.service.readtime.api.entity.GrantCoinRequest;
 import com.netease.snailreader.service.readtime.api.entity.UserCoinExpireInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.BookExchangeInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
@@ -497,24 +498,40 @@ public class UserCoinServiceImpl implements UserCoinService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void grantFreeCoins(long taskId, long userId, int grantCoins, String operator, String remark,
                                String message) throws ReadTimeServiceException {
-        UserDevice userDevice = userDeviceService.getLatestDevice(userId);
-        if (userDevice == null) {
-            logger.error("error find userDevice for task : {}, userId : {}", taskId, userId);
-            return;
+        GrantCoinRequest request = new GrantCoinRequest().setTaskId(taskId).setUserId(userId).setGrantCoins(grantCoins)
+                                                         .setOperator(operator).setRemark(remark).setMessage(message);
+        grantFreeCoins(request);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void grantFreeCoins(GrantCoinRequest request) throws ReadTimeServiceException {
+        long taskId = request.getTaskId();
+        long userId = request.getUserId();
+        ClientPlatform clientPlatform = null;
+        if (StringUtils.isNotBlank(request.getPlatform())) {//指定平台
+            clientPlatform = ClientPlatform.parse(request.getPlatform());
+        } else {//没有指定平台，使用最近登录平台
+            UserDevice userDevice = userDeviceService.getLatestDevice(userId);
+            if (userDevice == null) {
+                logger.error("error find userDevice for task : {}, userId : {}", taskId, userId);
+                return;
+            }
+            clientPlatform = userDevice.getClientPlatform();
         }
-        ClientPlatform clientPlatform = userDevice.getClientPlatform();
         if (clientPlatform == null) {
             logger.error("error find clientPlatform for task : {}, userId : {}", taskId, userId);
             return;
         }
+
         User user = userService.getUser(userId);
         if (user == null) {
             logger.error("error find user for task : {} , userId : {}", taskId, userId);
             return;
         }
+
         int coinType = UserCoinType.FREELY.getIntValue();
         String lockKey = keyMaker.make("grantFreeCoins", userId + "#" + taskId);
         if (!kvService.getLock(lockKey, DateConstants.SECONDS_PER_MINUTE)) {
@@ -527,6 +544,8 @@ public class UserCoinServiceImpl implements UserCoinService {
             if (userCoinGrantService.count(sqlQuery) > 0) {
                 return;
             }
+
+            int grantCoins = request.getGrantCoins();
             if (grantCoins < 0) {
                 String platform = PlatformUtil.toTradePlatform(clientPlatform.getStringValue());
                 Map<Integer, UserCoin> userCoinMap = localUserCoinService.getPlatformUserCoinMap(userId, platform,
@@ -544,8 +563,8 @@ public class UserCoinServiceImpl implements UserCoinService {
             }
             UserCoinGrant grant = new UserCoinGrant();
             grant.setUserId(userId);
-            grant.setOperator(operator);
-            grant.setRemark(remark);
+            grant.setOperator(request.getOperator());
+            grant.setRemark(request.getRemark());
             grant.setTaskId(taskId);
             userCoinGrantService.insert(grant);
 
@@ -553,9 +572,9 @@ public class UserCoinServiceImpl implements UserCoinService {
             int gainWay = UserCoinGainWay.BACKEND_GRANT.getIntValue();
             localUserCoinService.addUserCoins(userId, clientPlatform.getStringValue(), coinType, grantCoins, gainWay,
                                               relatedId, null);
-            if (StringUtils.isNotBlank(message)) {
+            if (StringUtils.isNotBlank(request.getMessage())) {
                 try {
-                    yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+                    yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), request.getMessage());
                 } catch (IOException e) {
                     logger.error("error send message for task : {}, user : {}", taskId, userId);
                 }

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.netease.comic.commons.dubbo.annotation.DubboService;
+import com.netease.snailreader.service.readtime.api.entity.GrantCoinRequest;
 import com.netease.snailreader.service.readtime.api.entity.UserCoinExpireInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.BookExchangeInfo;
 import com.netease.snailreader.service.readtime.api.entity.pay.CoinGood;
@@ -215,6 +216,11 @@ public interface UserCoinService {
      */
     void grantFreeCoins(long taskId, long userId, int grantCoins, String operator, String remark,
                         String message) throws ReadTimeServiceException;
+
+    /**
+     * 后台增减用户蜗牛壳
+     */
+    void grantFreeCoins(GrantCoinRequest request) throws ReadTimeServiceException;
 
     /**
      * 获取用户即将过期的蜗牛壳信息
