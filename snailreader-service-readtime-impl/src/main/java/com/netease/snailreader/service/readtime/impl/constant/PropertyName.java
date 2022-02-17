@@ -61,7 +61,7 @@ public enum PropertyName implements StringEnum {
         this.stringValue = stringValue;
     }
 
-    private String stringValue;
+    private final String stringValue;
 
     @Override
     @JsonValue
@@ -87,5 +87,4 @@ public enum PropertyName implements StringEnum {
         }
         return defaultValue;
     }
-
 }

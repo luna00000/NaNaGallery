@@ -204,6 +204,7 @@ public class LocalUserCoinService {
 
     //不包含永不过期的蜗牛壳
     public int getLeftFreeCoins(long userId, String platform, long beforeTime) {
+        platform = PlatformUtil.toTradePlatform(platform);
         Integer inCoins = userCoinRecordMapper.sumInFreeCoins(userId, platform, beforeTime);
         if (inCoins == null) {
             inCoins = 0;

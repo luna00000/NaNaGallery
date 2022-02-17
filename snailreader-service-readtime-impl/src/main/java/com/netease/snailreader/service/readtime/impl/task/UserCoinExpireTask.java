@@ -1,8 +1,11 @@
 package com.netease.snailreader.service.readtime.impl.task;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
@@ -21,13 +24,17 @@ import com.netease.snailreader.common.component.page.SqlPageQuery;
 import com.netease.snailreader.common.component.sql.SqlQuery;
 import com.netease.snailreader.common.component.task.ScheduledTask;
 import com.netease.snailreader.common.util.DateUtil;
+import com.netease.snailreader.service.common.api.YunXinService;
 import com.netease.snailreader.service.readtime.impl.business.message.listener.user.UserMessageListener;
 import com.netease.snailreader.service.readtime.impl.business.service.LocalUserCoinService;
+import com.netease.snailreader.service.readtime.impl.business.service.PropertiesService;
+import com.netease.snailreader.service.readtime.impl.business.service.UserService;
 import com.netease.snailreader.service.readtime.impl.constant.ClientPlatform;
 import com.netease.snailreader.service.readtime.impl.constant.CommonConfig;
 import com.netease.snailreader.service.readtime.impl.constant.DateConstants;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinGainWay;
 import com.netease.snailreader.service.readtime.impl.constant.UserCoinType;
+import com.netease.snailreader.service.readtime.impl.entity.User;
 import com.netease.snailreader.service.readtime.impl.entity.UserCoin;
 import com.netease.snailreader.service.readtime.impl.util.BlockingExecutor;
 
@@ -53,21 +60,77 @@ public class UserCoinExpireTask implements UserMessageListener {
     @Autowired
     private LocalUserCoinService localUserCoinService;
 
+    @Autowired
+    private YunXinService yunXinService;
+
+    @Autowired
+    private PropertiesService propertiesService;
+
+    @Autowired
+    private UserService userService;
+
     @Scheduled(cron = "0 0 0,4,12 1 1,7 ?")
     @ScheduledTask
-    public void iphoneExecute() {
+    public void iphoneExpire() {
         DateTime now = DateTime.now();
-        doExecute(now, ClientPlatform.IPHONE.getStringValue());
+        ClientPlatform platform = ClientPlatform.IPHONE;
+        doExecute(platform, userCoin -> {
+            doCoinExpire(userCoin.getUserId(), userCoin.getPlatform(), now);
+        }, (userCoin, e) -> {
+            logger.error("coin expire fail, userId:{}, platform:{}", userCoin.getUserId(), userCoin.getPlatform());
+        });
     }
 
     @Scheduled(cron = "0 0 0,4,12 1 1,7 ?")
     @ScheduledTask
-    public void androidExecute() {
+    public void androidExpire() {
         DateTime now = DateTime.now();
-        doExecute(now, ClientPlatform.ANDROID.getStringValue());
+        ClientPlatform platform = ClientPlatform.ANDROID;
+        doExecute(platform, userCoin -> {
+            doCoinExpire(userCoin.getUserId(), userCoin.getPlatform(), now);
+        }, (userCoin, e) -> {
+            logger.error("coin expire fail, userId:{}, platform:{}", userCoin.getUserId(), userCoin.getPlatform());
+        });
     }
 
-    private void doExecute(DateTime time, String platform) {
+    @Scheduled(cron = "0 0 6,10,14 28,29 12,6 ?")
+    @ScheduledTask
+    public void iphoneExpireNotify() {
+        DateTime now = DateTime.now();
+        if (!(now.getMonthOfYear() == 6 && now.getDayOfMonth() == 28) &&
+            !(now.getMonthOfYear() == 12 && now.getDayOfMonth() == 29)) {
+            return;
+        }
+
+        ClientPlatform platform = ClientPlatform.IPHONE;
+        doExecute(platform, userCoin -> {
+            doCoinExpireNotify(userCoin.getUserId(), userCoin.getPlatform(), now);
+        }, (userCoin, e) -> {
+            logger.error("coin expire notify fail, userId:{}, platform:{}", userCoin.getUserId(),
+                         userCoin.getPlatform());
+        });
+    }
+
+    @Scheduled(cron = "0 0 6,10,14 28,29 12,6 ?")
+    @ScheduledTask
+    public void androidExpireNotify() {
+        DateTime now = DateTime.now();
+        if (!(now.getMonthOfYear() == 6 && now.getDayOfMonth() == 28) &&
+            !(now.getMonthOfYear() == 12 && now.getDayOfMonth() == 29)) {
+            return;
+        }
+
+        ClientPlatform platform = ClientPlatform.ANDROID;
+        doExecute(platform, userCoin -> {
+            doCoinExpireNotify(userCoin.getUserId(), userCoin.getPlatform(), now);
+        }, (userCoin, e) -> {
+            logger.error("coin expire notify fail, userId:{}, platform:{}", userCoin.getUserId(),
+                         userCoin.getPlatform());
+        });
+    }
+
+    private void doExecute(ClientPlatform platform, Consumer<UserCoin> consumer,
+                           BiConsumer<UserCoin, Exception> exceptionConsumer) {
         BlockingExecutor executor = new BlockingExecutor(10);
         executor.setExecutorService(executorService);
 
@@ -76,8 +139,9 @@ public class UserCoinExpireTask implements UserMessageListener {
         int coinType = UserCoinType.FREELY.getIntValue();
         while (true) {
             SqlPageQuery sqlPageQuery = new SqlPageQuery(1, limit).whereGreaterThan("userId", userId)
-                                                                  .andEquals("platform", platform)
-                                                                  .andEquals("CoinType", coinType).orderAsc("userId");
+                                                                  .andEquals("platform", platform.getStringValue())
+                                                                  .andEquals("CoinType", coinType)
+                                                                  .andGreaterThan("Coins", 0).orderAsc("userId");
             sqlPageQuery.setPageLimit(false);
             List<UserCoin> userCoinList = localUserCoinService.getByPageQuery(sqlPageQuery);
             if (ObjectUtils.isEmpty(userCoinList)) {
@@ -85,23 +149,19 @@ public class UserCoinExpireTask implements UserMessageListener {
             }
 
             for (UserCoin userCoin : userCoinList) {
-                if (userCoin.getCoins() <= 0) {
-                    continue;
-                }
                 executor.execute(() -> {
                     for (int i = 0; i < 3; i++) {
                         try {
-                            doCoinExpire(userCoin.getUserId(), platform, time);
+                            consumer.accept(userCoin);
                             break;
                         } catch (Exception e) {
-                            logger.error("coin expire fail, userId:{}, platform:{}", userCoin.getUserId(), platform);
+                            exceptionConsumer.accept(userCoin, e);
                         }
                     }
                 });
             }
 
             userId = userCoinList.get(userCoinList.size() - 1).getUserId();
-
             if (userCoinList.size() < limit) {
                 break;
             }
@@ -118,7 +178,6 @@ public class UserCoinExpireTask implements UserMessageListener {
         if (clientPlatform == null || clientPlatform.getTradePlatform() == null) {
             return;
         }
-
         doCoinExpire(userId, clientPlatform.getTradePlatform().getStringValue(), DateTime.now());
     }
 
@@ -134,7 +193,7 @@ public class UserCoinExpireTask implements UserMessageListener {
         }
 
         String key = keyMaker.make("coinExpireLock", userId + "#" + platform);
-        if (kvService.getLock(key, DateConstants.SECONDS_PER_MINUTE)) {
+        if (kvService.getLock(key, DateConstants.SECONDS_FIVE_MINUTES)) {
             String relatedId = DateUtil.formatTime(preExpireTime, "yyyyMMdd");
             SqlQuery sqlQuery = new SqlQuery().whereEquals("userId", userId).andEquals("platform", platform)
                                               .andEquals("gainWay", UserCoinGainWay.EXPIRE)
@@ -149,6 +208,37 @@ public class UserCoinExpireTask implements UserMessageListener {
                 logger.info("coin expire, userId:{}, platform:{}, coins:{}", userId, platform, -leftCoins);
                 localUserCoinService.addUserCoins(userId, platform, UserCoinType.FREELY.getIntValue(), -leftCoins,
                                                   UserCoinGainWay.EXPIRE.getIntValue(), relatedId, null);
+            }
+        }
+    }
+
+    private void doCoinExpireNotify(long userId, String platform, DateTime time) {
+        long preExpireTime = getPreExpireTime(time);
+        if (preExpireTime <= 0) {
+            return;
+        }
+
+        String key = keyMaker.make("coinExpireNotifyLock", userId + "#" + platform);
+        if (kvService.getLock(key, DateConstants.SECONDS_FIVE_MINUTES)) {
+            String relatedId = DateUtil.formatTime(preExpireTime, "yyyyMMdd");
+            String propertyName = String.format("COIN_EXPIRE_NOTIFY_%s_%s", platform, relatedId);
+            if (propertiesService.get(userId, propertyName) != null) {
+                return;
+            }
+
+            long beforeTime = new DateTime(preExpireTime).plusYears(-1).getMillis();
+            int leftCoins = localUserCoinService.getLeftFreeCoins(userId, platform, beforeTime);
+            if (leftCoins > 0) {
+                User user = userService.getUser(userId);
+                String message = String.format("你有%.2f蜗牛壳3天后就要过期了，请移步蜗牛壳页面查看并及时使用。", leftCoins / 100f);
+                try {
+                    yunXinService.sendMessage(CommonConfig.UserId.UUID_WELFARE, user.getUuid(), message);
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+
+                logger.info("coin expire notify, userId:{}, platform:{}, coins:{}", userId, platform, leftCoins);
+                propertiesService.insert(userId, propertyName, "1");
             }
         }
     }

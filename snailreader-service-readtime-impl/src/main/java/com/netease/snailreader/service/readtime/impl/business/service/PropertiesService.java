@@ -36,29 +36,29 @@ public class PropertiesService {
                      condition = CommonConfig.SPEL.PRODUCT_MODE,
                      expireSeconds = DateConstants.SECONDS_PER_MINUTE,
                      cacheNull = true)
-        public String get(long userId, PropertyName propertyName) {
+        public String get(long userId, String propertyName) {
             String value = userPropertiesMapper.getUserProperty(userId, propertyName);
             return value;
         }
 
         @SingleInvalidCache(namespace = NS_USER_PROPERTY, key = "#userId + '#' + #propertyName")
-        public void increment(long userId, PropertyName propertyName, int defaultValue) {
+        public void increment(long userId, String propertyName, int defaultValue) {
             insertIfAbsent(userId, propertyName, String.valueOf(defaultValue));
             userPropertiesMapper.incrementUserProperty(userId, propertyName);
         }
 
         @SingleInvalidCache(namespace = NS_USER_PROPERTY, key = "#userId + '#' + #propertyName")
-        public void decrement(long userId, PropertyName propertyName, int defaultValue) {
+        public void decrement(long userId, String propertyName, int defaultValue) {
             insertIfAbsent(userId, propertyName, String.valueOf(defaultValue));
             userPropertiesMapper.decrementUserProperty(userId, propertyName);
         }
 
         @SingleInvalidCache(namespace = NS_USER_PROPERTY, key = "#userId + '#' + #propertyName")
-        public void insert(long userId, PropertyName propertyName, String value) {
+        public void insert(long userId, String propertyName, String value) {
             userPropertiesMapper.addUserProperty(userId, propertyName, value);
         }
 
-        private void insertIfAbsent(long userId, PropertyName propertyName, String value) {
+        private void insertIfAbsent(long userId, String propertyName, String value) {
             if (get(userId, propertyName) == null) {
                 insert(userId, propertyName, value);
             }
@@ -84,6 +84,10 @@ public class PropertiesService {
      * 获取指定用户配置项
      */
     public String get(long userId, PropertyName propertyName) {
+        return delegate.get(userId, propertyName.getStringValue());
+    }
+
+    public String get(long userId, String propertyName) {
         return delegate.get(userId, propertyName);
     }
 
@@ -183,7 +187,7 @@ public class PropertiesService {
     }
 
     public void increment(long userId, PropertyName propertyName, int defaultValue) {
-        delegate.increment(userId, propertyName, defaultValue);
+        delegate.increment(userId, propertyName.getStringValue(), defaultValue);
     }
 
     public void decrement(long userId, PropertyName userProperties) {
@@ -191,10 +195,14 @@ public class PropertiesService {
     }
 
     public void decrement(long userId, PropertyName propertyName, int defaultValue) {
-        delegate.decrement(userId, propertyName, defaultValue);
+        delegate.decrement(userId, propertyName.getStringValue(), defaultValue);
     }
 
     private void insert(long userId, PropertyName propertyName, String value) {
+        delegate.insert(userId, propertyName.getStringValue(), value);
+    }
+
+    public void insert(long userId, String propertyName, String value) {
         delegate.insert(userId, propertyName, value);
     }
 }

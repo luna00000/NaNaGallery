@@ -580,7 +580,7 @@
                     <systemProperties>
                         <app.id>woniu-config</app.id>
                         <env>DEV</env>
-                        <apollo.meta>http://10.130.47.34:8765</apollo.meta>
+                        <apollo.meta>http://10.222.2.11:8765</apollo.meta>
                         <apollo.cacheDir>${user.home}/.apollo</apollo.cacheDir>
                         <apollo.cluster>dev</apollo.cluster>
                     </systemProperties>
