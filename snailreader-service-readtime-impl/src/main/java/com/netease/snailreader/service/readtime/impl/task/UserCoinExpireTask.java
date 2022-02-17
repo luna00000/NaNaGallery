@@ -221,7 +221,7 @@ public class UserCoinExpireTask implements UserMessageListener {
         String key = keyMaker.make("coinExpireNotifyLock", userId + "#" + platform);
         if (kvService.getLock(key, DateConstants.SECONDS_FIVE_MINUTES)) {
             String relatedId = DateUtil.formatTime(preExpireTime, "yyyyMMdd");
-            String propertyName = "COIN_EXPIRE_NOTIFY_" + relatedId;
+            String propertyName = String.format("COIN_EXPIRE_NOTIFY_%s_%s", platform, relatedId);
             if (propertiesService.get(userId, propertyName) != null) {
                 return;
             }
@@ -232,7 +232,7 @@ public class UserCoinExpireTask implements UserMessageListener {
                 User user = userService.getUser(userId);
                 String message = String.format("你有%.2f蜗牛壳3天后就要过期了，请移步蜗牛壳页面查看并及时使用。", leftCoins / 100f);
                 try {
-                    yunXinService.sendMessage(CommonConfig.UserId.UUID_WXN, user.getUuid(), message);
+                    yunXinService.sendMessage(CommonConfig.UserId.UUID_WELFARE, user.getUuid(), message);
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
