@@ -67,7 +67,7 @@ public class WithholdPayTask {
     private WeixinpayPay weixinpayPay;
 
     @ScheduledTask
-    @Scheduled(cron = "0 0 */1 * * ?")
+    // @Scheduled(cron = "0 0 */1 * * ?")
     public void execute() {
         long id = -1;
         long rechargeTime = new DateTime().plusDays(1).getMillis();
