@@ -242,7 +242,10 @@ public class PayCallbackSupport extends PaySupport {
                     // 首次扣费或中间发生了续费中断（用户账户余额不足等）
                     nextTime = payTime;
                 }
-                nextTime += withholdGood.getDays() * DateConstants.MILLS_PER_DAY;
+                nextTime += (long) withholdGood.getDays() * DateConstants.MILLS_PER_DAY;
+                if (nextTime < payTime) {
+                    logger.error("calc next withhold time error, userId: {}, tradeNo: {}", userId, notify.getTradeNo());
+                }
                 userWithholdGoodService.updateNextWithholdTime(userId, nextTime);
             }
         });
@@ -268,8 +271,8 @@ public class PayCallbackSupport extends PaySupport {
                     alipayId = ((AlipayContractNotify) notify).getAlipayUserId();
                 }
                 userWithholdContractService.updateSignContract(id, notify.getContractId(), wxPlanId, alipayId);
-                UserWithholdRecord record = UserWithholdRecord
-                        .newInstance(id, contract.getUserId(), notify.toJsonString());
+                UserWithholdRecord record = UserWithholdRecord.newInstance(id, contract.getUserId(),
+                                                                           notify.toJsonString());
                 userWithholdRecordService.addUserWithholdRecord(record);
                 userWithholdGoodService.updateContractGood(contract.getUserId(), contract.getId());
             } else if (contractAction.equals(PayContract.Action.DELETE.getStringValue())) {
