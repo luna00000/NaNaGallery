@@ -175,10 +175,18 @@ public class UserCoinExpireTask implements UserMessageListener {
             return;
         }
         ClientPlatform clientPlatform = ClientPlatform.parse(clientInfo.get("clientPlatform").asText());
-        if (clientPlatform == null || clientPlatform.getTradePlatform() == null) {
+        if (clientPlatform == null) {
             return;
         }
-        doCoinExpire(userId, clientPlatform.getTradePlatform().getStringValue(), DateTime.now());
+        ClientPlatform tradePlatform = null;
+        try {
+            tradePlatform = clientPlatform.getTradePlatform();
+        } catch (Exception ignore) {
+        }
+        if (tradePlatform == null) {
+            return;
+        }
+        doCoinExpire(userId, tradePlatform.getStringValue(), DateTime.now());
     }
 
     private void doCoinExpire(long userId, String platform, DateTime time) {
