@@ -90,8 +90,7 @@
         <dependency>
             <groupId>com.netease.sentry</groupId>
             <artifactId>sentry-javaagent-collector</artifactId>
-            <version>1.2.44</version>
-            <classifier>yaolu202009071113</classifier>
+            <version>1.2.61</version>
         </dependency>
 
         <!-- common -->
@@ -514,7 +513,7 @@
         <dependency>
             <groupId>com.alibaba</groupId>
             <artifactId>fastjson</artifactId>
-            <version>1.2.76</version>
+            <version>1.2.83</version>
         </dependency>
 
         <dependency>
