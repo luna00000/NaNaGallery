@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="modern">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>娜娜酱的艺术画廊</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@400;600;700&family=Ma+Shan+Zheng&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/themes/modern.css">
+  <link rel="stylesheet" href="css/themes/ink.css">
+  <link rel="stylesheet" href="css/themes/vintage.css">
+  <!-- 在 head 中立即恢复主题，防止闪烁 -->
+  <script>
+    (function() {
+      var saved = localStorage.getItem('gallery-theme');
+      if (saved) document.documentElement.setAttribute('data-theme', saved);
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- ========== Header ========== -->
+  <header class="site-header">
+    <div class="header-inner">
+      <h1 class="site-title">娜娜酱的艺术画廊</h1>
+      <div class="theme-switcher" id="themeSwitcher">
+        <button class="theme-btn" data-theme-target="modern" title="现代风">💫</button>
+        <button class="theme-btn" data-theme-target="ink" title="水墨风">🎨</button>
+        <button class="theme-btn" data-theme-target="vintage" title="复古风">📜</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========== Banner 轮播 ========== -->
+  <section class="banner-section" id="bannerSection">
+    <div class="banner-track" id="bannerTrack">
+      <!-- JS 动态渲染 -->
+    </div>
+    <div class="banner-indicators" id="bannerIndicators">
+      <!-- JS 动态渲染 -->
+    </div>
+  </section>
+
+  <!-- ========== 作品分类展示 ========== -->
+  <section class="gallery-section" id="gallerySection">
+    <h2 class="section-title">作品展示</h2>
+    <div class="gallery-tabs" id="galleryTabs">
+      <button class="tab-btn active" data-category="watercolor">水彩</button>
+      <button class="tab-btn" data-category="sketch">素描</button>
+      <button class="tab-btn" data-category="comic">条漫</button>
+      <button class="tab-btn" data-category="pastel">油画棒</button>
+      <button class="tab-btn" data-category="digital">板绘</button>
+      <button class="tab-btn" data-category="debut">处女座</button>
+    </div>
+    <div class="gallery-grid" id="galleryGrid">
+      <!-- JS 动态渲染 -->
+    </div>
+  </section>
+
+  <!-- ========== 艺术家介绍 ========== -->
+  <section class="artist-section" id="artistSection">
+    <h2 class="section-title">关于艺术家</h2>
+    <div class="artist-card">
+      <div class="artist-avatar">
+        <div class="avatar-placeholder">🎨</div>
+      </div>
+      <div class="artist-info">
+        <h3 class="artist-name">娜娜酱</h3>
+        <p class="artist-bio">
+          一个热爱绘画的创作者，擅长水彩、油画棒、板绘等多种媒介。
+          从最初的处女作到如今的条漫创作，用画笔记录生活中的点滴美好。
+          每一幅作品都承载着对艺术的热爱与对生活的感悟，
+          希望通过这些画作，能给你带来一丝温暖和感动。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 名人名言 ========== -->
+  <section class="quotes-section" id="quotesSection">
+    <div class="quotes-container" id="quotesContainer">
+      <!-- JS 动态渲染 -->
+    </div>
+  </section>
+
+  <!-- ========== 页脚 ========== -->
+  <footer class="site-footer">
+    <p class="footer-contact">联系我们：<a href="mailto:zhunana@163.com">zhunana@163.com</a></p>
+    <p class="footer-copyright">&copy; 2025 娜娜酱的艺术画廊. All Rights Reserved.</p>
+  </footer>
+
+  <!-- ========== Lightbox 弹窗 ========== -->
+  <div class="lightbox-overlay" id="lightboxOverlay">
+    <button class="lightbox-close" id="lightboxClose">&times;</button>
+    <button class="lightbox-arrow lightbox-prev" id="lightboxPrev">&#10094;</button>
+    <button class="lightbox-arrow lightbox-next" id="lightboxNext">&#10095;</button>
+    <div class="lightbox-content" id="lightboxContent">
+      <div class="lightbox-frame" id="lightboxFrame">
+        <img class="lightbox-img" id="lightboxImg" src="" alt="">
+      </div>
+      <p class="lightbox-title" id="lightboxTitle"></p>
+    </div>
+  </div>
+
+  <!-- JS 文件 -->
+  <script src="js/data.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/banner.js"></script>
+  <script src="js/gallery.js"></script>
+  <script src="js/lightbox.js"></script>
+  <script src="js/quotes.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
